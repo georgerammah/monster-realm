@@ -109,9 +109,9 @@ function skillDesc(id, L){
     case 'debuff': return `The foe deals ${pct(lv(s.v,L))} less damage for ${s.turns} turns.`;
     case 'heal': return s.hot?`Regrows ${pct(lv(s.hot,L))} of max life each turn for ${s.turns} turns.`:`Heals ${pct(lv(s.heal,L))} of max life${s.cleanse?' and removes burn, poison, storm and cripple':''}.`;
     case 'drain': return s.stealHp?`Steals ${Math.round(lv(s.stealHp,L))} life from the foe and heals your monster by that much.`:`Steals ${Math.round(lv(s.steal,L))} mana from a foe.`;
-    case 'passive': return ({pers:`Always on: deals ${pct(lv(s.v,L))} more damage while below 40% life.`, grounded:`Always on: takes ${pct(lv(s.v,L))} less lightning damage.`,
-      sweaty:`Always on: takes ${pct(lv(s.v,L))} less fire and water damage and often shrugs off burns.`, thick:`Always on: takes ${pct(lv(s.v,L))} less damage from everything.`,
-      hard:`Always on: takes ${pct(lv(s.v,L))} less physical damage.`, fury:`Always on: physical attacks deal ${pct(lv(s.v,L))} more damage.`, roots:`Always on: recovers ${pct(lv(s.v,L))} of max life after each of its turns.`, camel:`Always on: regains ${Math.round(lv(s.v,L))} extra mana every turn.`})[s.p];
+    case 'passive': return ({pers:`Deals ${pct(lv(s.v,L))} more damage while below 40% life.`, grounded:`Takes ${pct(lv(s.v,L))} less lightning damage.`,
+      sweaty:`Naturally has a ${pct(lv(s.v,L))} resistance to fire and water attacks.`, thick:`Takes ${pct(lv(s.v,L))} less damage from everything.`,
+      hard:`Takes ${pct(lv(s.v,L))} less physical damage.`, fury:`Physical attacks deal ${pct(lv(s.v,L))} more damage.`, roots:`Recovers ${pct(lv(s.v,L))} of max life after each of its turns.`, camel:`Regains ${Math.round(lv(s.v,L))} extra mana every turn.`})[s.p];
   }
   return '';
 }
@@ -389,7 +389,7 @@ function act(b, action){
   } else if(sk.k==='dot'){
     const d=b.sides[foe].mons[tgt];
     // DoTs can't be dodged
-    if(sk.dot==='burn' && d.pas.sweaty && rnd(b)<0.5){ log(b,`${d.n} shrugged off the burn!`); b.ev.push({k:'miss',s:foe,i:tgt}); }
+    if(false){}
     else { let mod=1; if(me.st.focus>0) mod*=1+me.st.focusV; d.st[sk.dot]=sk.turns; d.st[sk.dot+'D']=lv(sk.tick,L)*mod; if(sk.heal){ d.st[sk.dot+'H']=0; me.st.soulh=sk.turns; me.st.soulhV=Math.round(lv(sk.heal,L)); hot0.s=99; b.ev.push({k:'buff',s:a.s,i:a.i,b:'soulh'}); } b.ev.push({k:'buff',s:foe,i:tgt,b:sk.dot==='burn'?'burnt':sk.dot}); log(b,`${d.n} is ${sk.dot==='burn'?'burning':sk.dot==='poison'?'poisoned':'under a storm cloud'}!`); }
   } else if(sk.k==='shield'){
     me.st[sk.sh]=sk.turns; me.st[sk.sh+'Hp']=Math.round(lv(sk.amt,L)); b.ev.push({k:'buff',s:a.s,i:a.i,b:sk.sh});

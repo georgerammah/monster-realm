@@ -976,7 +976,7 @@ function openRestore(){
       if(!save||!save.name) return err('No game found for that code.');
       localStorage.setItem('mr-uid',code); if(ckey) localStorage.setItem('mr-key',ckey); localStorage.setItem(LS_KEY,JSON.stringify(save)); location.reload(); }catch(_){ err("Couldn't reach the server. Try again."); } }; }
 PANELS.menu=(function(prev){ return function(){ const c=myCode(); return prev()+`<div class="xfer"><b>Transfer code</b><span>Use it to move your game to another phone or to the home-screen app.</span><div class="xrow"><code id="xcode">${esc(c)}</code><button class="btn sm" id="xcopy">Copy</button></div><button class="btn ghost sm" id="xrest">Restore a game</button></div><div class="diag">${diagLine()}</div>`; }; })(PANELS.menu);
-function diagLine(){ const l=window.__lay||{}; return `v304 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
+function diagLine(){ const l=window.__lay||{}; return `v305 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
 bindView=(function(prev){ return function(v){ prev(v); v=v||document; const cp=v.querySelector('#xcopy'); if(cp) cp.onclick=()=>{ const c=myCode(); (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Copied'),()=>{ const r=document.createRange(); r.selectNodeContents(v.querySelector('#xcode')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Code selected'); }); };
   const rs=v.querySelector('#xrest'); if(rs) rs.onclick=openRestore; }; })(bindView);
 new MutationObserver(()=>{ const onb=[...document.querySelectorAll('.onb')].find(x=>!x.querySelector('#onbrst')); const go=onb&&onb.querySelector('#go'); if(!go) return; const b=document.createElement('button'); b.id='onbrst'; b.className='btn ghost sm'; b.textContent='Already playing? Restore your game'; b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); openRestore(); }; go.insertAdjacentElement('afterend',b); }).observe(document.documentElement,{childList:true,subtree:true});
@@ -2254,7 +2254,7 @@ function bearNew(c1,c2,c3,st,id){ const G=id+'a', R=id+'r', F=id+'f'; const pand
 (function(){ const P=(a,t)=>[a,+((t-a)/9).toFixed(4)];
   const A={
     pestilence:{n:'Pestilence',el:'nature',t:'enemy',k:'dot',mp:P(18,90),dot:'poison',tick:P(10,70),turns:4,desc:'Spreads a plague on the enemy, dealing {tick} nature damage each turn for {turns} turns.'},
-    spiky:{n:'Spiky',el:'neutral',t:'passive',k:'passive',p:'hard',v:P(.08,.25),desc:'Always on: spikes reduce physical damage taken by {v}.'},
+    spiky:{n:'Spiky',el:'neutral',t:'passive',k:'passive',p:'hard',v:P(.08,.25),desc:'Spikes reduce physical damage taken by {v}.'},
     explosivefist:{n:'Explosive Fist',el:'fire',t:'enemy',k:'hit',mp:P(14,80),m:P(1.1,1.6),desc:'An explosive punch that deals your regular attack plus extra fire damage.'},
     shell:{n:'Shell',el:'water',t:'self',k:'shield',mp:P(16,96),sh:'bubble',amt:P(45,260),turns:3,desc:'Hides in a hard shell that absorbs {amt} damage for {turns} turns.'},
     rubyshift:Object.assign({},SK.emeraldshift,{n:'Ruby Shift',el:'fire'}),
