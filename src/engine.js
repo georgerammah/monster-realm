@@ -221,6 +221,7 @@ function beginTurn(b){
     if(b.turnIdx>=b.order.length) startRound(b);
     const a = actor(b); const m=a.m;
     if(m.hp<=0){ b.turnIdx++; continue; }
+    b.turnSide=a.s; // whose turn this is; a KO never changes the alternation
     const st=m.st;
     ['bubble','lsh','fsh','fwall','nsh','ash','mshield','absorb','crit','focus','evade','cripple','pers','soak','scorch','eshift','crush','wcry','wdef'].forEach(k=>{ if(st[k]>0){ if(st[k+'F']){ st[k+'F']=0; return; } st[k]--; if(!st[k]&&st[k+'Hp']!=null) st[k+'Hp']=0; } }); tickStacks(st);
     for(const [k,el,nm] of [['burn','fire','its burn'],['poison','nature','poison'],['storm','bolt','the storm'],['frost','water','the blizzard'],['soul','nature','soul drain']]){
@@ -245,7 +246,7 @@ function pick(b,s,idx){
   if(!b.round&&b.firstOut==null){ b.firstOut=s; b.first=s; } // first monster out moves first
   b.pickQ.shift(); b.seq++;
   if(b.pickQ.length){ b.pickSide=b.pickQ[0]; return true; }
-  if(b.round>0&&b.koPick&&b.koPick.length===1) b.first=b.koPick[0]; b.koPick=null;
+  if(b.round>0&&b.koPick&&b.turnSide!=null) b.first=1-b.turnSide; b.koPick=null;
   b.phase='fight'; b.pickSide=null; startRound(b); beginTurn(b); return true;
 }
 function aiPick(b,s){ const foe=b.sides[1-s].mons[b.sides[1-s].active]; let best=null,bs=-1; benchOf(b,s).forEach(i=>{ const m=b.sides[s].mons[i]; let sc=m.hp/m.maxhp+ (foe?elemMult(m.el,foe.el)-elemMult(foe.el,m.el):0)+Math.random()*.3; if(sc>bs){bs=sc;best=i;} }); return best; }
