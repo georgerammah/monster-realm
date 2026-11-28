@@ -331,7 +331,7 @@ function animateBattle(root,b,animating){
       syncFighter(b,e.s,e.i);
     }, e._d);
   }); }
-  const fin=()=>{ if(!B||B.b!==b) return; if(B.pend) B.pend=new Map(); if(B.hideSt) B.hideSt=new Map(); b.sides.forEach((sd,s)=>sd.mons.forEach((m,i)=>syncFighter(b,s,i))); syncHud(b); };
+  const fin=()=>{ if(!B||B.b!==b) return; if(B.pend) B.pend=new Map(); if(B.hideSt) B.hideSt=new Map(); B._stBefore=null; b.sides.forEach((sd,s)=>sd.mons.forEach((m,i)=>syncFighter(b,s,i))); syncHud(b); };
   if(animating) setTimeout(fin, (b._animTotal||600)+80); else fin();
   B.prev={}; b.sides.forEach((sd,s)=>sd.mons.forEach((m,i)=>{ B.prev[s+'-'+i]={hp:m.hp,mp:m.mp}; }));
 }
