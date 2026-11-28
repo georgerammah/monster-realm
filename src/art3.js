@@ -9,7 +9,7 @@ function eye3(x,y,r,iris,st,tilt){
   tilt=tilt||0;
   const brow = st>=1?`<path d="M${x-r*1.2} ${y-r*0.95} Q${x} ${y-r*1.45} ${x+r*1.25} ${y-r*0.55}" fill="none" stroke="${OL3}" stroke-width="${1.6+st*0.4}" stroke-linecap="round"/>`:'';
   return `<g transform="rotate(${tilt} ${x} ${y})"><path d="M${x-r} ${y} Q${x-r*0.2} ${y-r*0.95} ${x+r} ${y-r*0.15} Q${x+r*0.2} ${y+r*0.85} ${x-r} ${y}Z" fill="#fffdf6" ${s3} stroke-width="1.5"/>
-    <circle cx="${x+r*0.22}" cy="${y-r*0.08}" r="${r*0.55}" fill="${iris}"/><circle cx="${x+r*0.3}" cy="${y-r*0.08}" r="${r*0.28}" fill="#120c08"/><circle cx="${x+r*0.42}" cy="${y-r*0.3}" r="${r*0.14}" fill="#fff"/></g>${brow}`;
+    ${st===2?`<path d="M${x-r*0.8} ${y} Q${x-r*0.15} ${y-r*0.78} ${x+r*0.82} ${y-r*0.14} Q${x+r*0.15} ${y+r*0.7} ${x-r*0.8} ${y}Z" fill="${iris}"/>`:`<circle cx="${x+r*0.22}" cy="${y-r*0.08}" r="${r*0.55}" fill="${iris}"/><circle cx="${x+r*0.3}" cy="${y-r*0.08}" r="${r*0.28}" fill="#120c08"/><circle cx="${x+r*0.42}" cy="${y-r*0.3}" r="${r*0.14}" fill="#fff"/>`}</g>${brow}`;
 }
 function leg3(x0,y0,x1,y1,x2,y2,w,fill,claws){
   // thigh -> joint -> paw

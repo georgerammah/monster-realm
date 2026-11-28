@@ -14,7 +14,7 @@ function eyeP(x,y,r,stage,mood){
   // profile eye looking right
   const ry=r*1.15;
   let s=`<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${ry}" fill="#fff" ${sw} stroke-width="1.8"/>
-    <circle cx="${x+r*0.32}" cy="${y+r*0.1}" r="${r*0.62}" fill="#1c1410"/><circle cx="${x+r*0.52}" cy="${y-r*0.28}" r="${r*0.24}" fill="#fff"/>`;
+    `+(stage>=2?`<ellipse cx="${x}" cy="${y}" rx="${r*0.8}" ry="${ry*0.82}" fill="#ffe680"/>`:`<circle cx="${x+r*0.32}" cy="${y+r*0.1}" r="${r*0.62}" fill="#1c1410"/><circle cx="${x+r*0.52}" cy="${y-r*0.28}" r="${r*0.24}" fill="#fff"/>`);
   if(stage>=1||mood==='fierce') s+=`<path d="M${x-r*1.1} ${y-ry*1.05} L${x+r*1.2} ${y-ry*0.55}" stroke="${OL}" stroke-width="${stage>=2?2.8:2.2}" stroke-linecap="round"/>`;
   return s;
 }

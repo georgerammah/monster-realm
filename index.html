@@ -2298,7 +2298,7 @@ function eyeP(x,y,r,stage,mood){
   // profile eye looking right
   const ry=r*1.15;
   let s=`<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${ry}" fill="#fff" ${sw} stroke-width="1.8"/>
-    <circle cx="${x+r*0.32}" cy="${y+r*0.1}" r="${r*0.62}" fill="#1c1410"/><circle cx="${x+r*0.52}" cy="${y-r*0.28}" r="${r*0.24}" fill="#fff"/>`;
+    `+(stage>=2?`<ellipse cx="${x}" cy="${y}" rx="${r*0.8}" ry="${ry*0.82}" fill="#ffe680"/>`:`<circle cx="${x+r*0.32}" cy="${y+r*0.1}" r="${r*0.62}" fill="#1c1410"/><circle cx="${x+r*0.52}" cy="${y-r*0.28}" r="${r*0.24}" fill="#fff"/>`);
   if(stage>=1||mood==='fierce') s+=`<path d="M${x-r*1.1} ${y-ry*1.05} L${x+r*1.2} ${y-ry*0.55}" stroke="${OL}" stroke-width="${stage>=2?2.8:2.2}" stroke-linecap="round"/>`;
   return s;
 }
@@ -2474,7 +2474,7 @@ function eye3(x,y,r,iris,st,tilt){
   tilt=tilt||0;
   const brow = st>=1?`<path d="M${x-r*1.2} ${y-r*0.95} Q${x} ${y-r*1.45} ${x+r*1.25} ${y-r*0.55}" fill="none" stroke="${OL3}" stroke-width="${1.6+st*0.4}" stroke-linecap="round"/>`:'';
   return `<g transform="rotate(${tilt} ${x} ${y})"><path d="M${x-r} ${y} Q${x-r*0.2} ${y-r*0.95} ${x+r} ${y-r*0.15} Q${x+r*0.2} ${y+r*0.85} ${x-r} ${y}Z" fill="#fffdf6" ${s3} stroke-width="1.5"/>
-    <circle cx="${x+r*0.22}" cy="${y-r*0.08}" r="${r*0.55}" fill="${iris}"/><circle cx="${x+r*0.3}" cy="${y-r*0.08}" r="${r*0.28}" fill="#120c08"/><circle cx="${x+r*0.42}" cy="${y-r*0.3}" r="${r*0.14}" fill="#fff"/></g>${brow}`;
+    ${st===2?`<path d="M${x-r*0.8} ${y} Q${x-r*0.15} ${y-r*0.78} ${x+r*0.82} ${y-r*0.14} Q${x+r*0.15} ${y+r*0.7} ${x-r*0.8} ${y}Z" fill="${iris}"/>`:`<circle cx="${x+r*0.22}" cy="${y-r*0.08}" r="${r*0.55}" fill="${iris}"/><circle cx="${x+r*0.3}" cy="${y-r*0.08}" r="${r*0.28}" fill="#120c08"/><circle cx="${x+r*0.42}" cy="${y-r*0.3}" r="${r*0.14}" fill="#fff"/>`}</g>${brow}`;
 }
 function leg3(x0,y0,x1,y1,x2,y2,w,fill,claws){
   // thigh -> joint -> paw
@@ -5040,7 +5040,7 @@ function splash(){
     const loading=()=>{
     const sparks=Array.from({length:26},()=>{ const s=(.5+Math.random()*1.3).toFixed(2); return `<i class="spark glow" style="left:${Math.random()*100}%;--dx:${(Math.random()*80-40).toFixed(0)}px;--s:${s};animation-duration:${(5+Math.random()*6).toFixed(1)}s;animation-delay:-${(Math.random()*10).toFixed(1)}s"></i>`; }).join('');
     el.innerHTML=`${sparks}<div class="sp-plate"><div class="sp-mon l">${monSVG('pyrodrake',22)}</div><div class="sp-mon r">${monSVG('thundra',22)}</div><div class="sp-title"><span>Monster</span><span>Realm</span></div></div>
-      <div class="ld-box"><div class="ld-t" id="sptxt">Checking Content...</div><div class="ld-bar"><i></i></div></div><div class="ld-studio">Tiny Tusk Studios</div><div class="ld-ver">v1.0 (307).0</div>`;
+      <div class="ld-box"><div class="ld-t" id="sptxt">Checking Content...</div><div class="ld-bar"><i></i></div></div><div class="ld-studio">Tiny Tusk Studios</div><div class="ld-ver">v1.0 (308).0</div>`;
     const bar=el.querySelector('.ld-bar i'), txt=el.querySelector('#sptxt');
     let done=false; const finish=()=>{ if(done) return; done=true; el.classList.add('out'); setTimeout(()=>{ el.remove(); res(); },500); };
     setTimeout(()=>{
@@ -6700,7 +6700,7 @@ function openRestore(){
       if(!save||!save.name) return err('No game found for that code.');
       localStorage.setItem('mr-uid',code); if(ckey) localStorage.setItem('mr-key',ckey); localStorage.setItem(LS_KEY,JSON.stringify(save)); location.reload(); }catch(_){ err("Couldn't reach the server. Try again."); } }; }
 PANELS.menu=(function(prev){ return function(){ const c=myCode(); return prev()+`<div class="xfer"><b>Transfer code</b><span>Use it to move your game to another phone or to the home-screen app.</span><div class="xrow"><code id="xcode">${esc(c)}</code><button class="btn sm" id="xcopy">Copy</button></div><button class="btn ghost sm" id="xrest">Restore a game</button></div><div class="diag">${diagLine()}</div>`; }; })(PANELS.menu);
-function diagLine(){ const l=window.__lay||{}; return `v307 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
+function diagLine(){ const l=window.__lay||{}; return `v308 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
 bindView=(function(prev){ return function(v){ prev(v); v=v||document; const cp=v.querySelector('#xcopy'); if(cp) cp.onclick=()=>{ const c=myCode(); (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Copied'),()=>{ const r=document.createRange(); r.selectNodeContents(v.querySelector('#xcode')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Code selected'); }); };
   const rs=v.querySelector('#xrest'); if(rs) rs.onclick=openRestore; }; })(bindView);
 new MutationObserver(()=>{ const onb=[...document.querySelectorAll('.onb')].find(x=>!x.querySelector('#onbrst')); const go=onb&&onb.querySelector('#go'); if(!go) return; const b=document.createElement('button'); b.id='onbrst'; b.className='btn ghost sm'; b.textContent='Already playing? Restore your game'; b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); openRestore(); }; go.insertAdjacentElement('afterend',b); }).observe(document.documentElement,{childList:true,subtree:true});
@@ -8426,6 +8426,10 @@ renderBattle=(function(prev){ return function(){ const old={};
   if(moves.length){ void document.body.offsetWidth; moves.forEach(([x,w])=>{ x.style.transition=''; x.style.width=w; }); }
   return r; }; })(renderBattle);
 
+// adults lose their pupils (MK): drop the dark pupil and its catch-light, leaving a solid iris or blank eye
+monSVG=(function(prev){ const PUP=/<(circle|ellipse)\b[^>]*fill="(#120c08|#1c1410|#1c1c1e)"[^>]*\/>(\s*<circle\b[^>]*fill="#fff"[^>]*\/>)?/g;
+  return function(spId,lvl,cls){ const s=prev.apply(this,arguments); if(stageOf(lvl||1)<2||typeof s!=='string') return s; const sp=SPI[spId]; if(sp&&/pengu/.test(sp.fam)) return s.replace(/(<circle\b[^>]*)fill="#120c08"([^>]*\/>)(\s*<circle\b[^>]*fill="#fff"[^>]*\/>)?/g,'$1fill="#fffdf6" stroke="#2a1d16" stroke-width="1.2"$2'); return s.replace(/(<(?:circle|ellipse)\b[^>]*)fill="#1a120c"([^>]*\/>)(\s*<circle\b[^>]*fill="#fff"[^>]*\/>)?/g,'$1fill="#fffdf6" stroke="#2a1d16" stroke-width="1.2"$2').replace(PUP,''); }; })(monSVG);
+
 // ===== ART4: redraws modeled on the Monster Kingdom look (original drawings, same creatures/colors/features) =====
 const ART4={};
 const A4OL='#2a1d16';
@@ -8433,6 +8437,7 @@ const a4s=(w)=>`stroke="${A4OL}" stroke-width="${w||1.8}" stroke-linejoin="round
 function a4g(id,c,top,bot){ // soft 3D: light from the upper left, shadow toward the lower right
   return `<radialGradient id="${id}" cx=".36" cy=".3" r=".85" fx=".32" fy=".24"><stop offset="0" stop-color="${shade(c,top==null?24:top)}"/><stop offset=".45" stop-color="${c}"/><stop offset=".85" stop-color="${shade(c,bot==null?-20:bot)}"/><stop offset="1" stop-color="${shade(c,(bot==null?-20:bot)-12)}"/></radialGradient>`; }
 function a4eye(x,y,r,iris,st,look){ look=look||0; const pr=r*(st===0?.62:.55);
+  if(st===2){ const h=(iris||"").replace("#",""), lum=h.length===6?(parseInt(h.slice(0,2),16)*.3+parseInt(h.slice(2,4),16)*.59+parseInt(h.slice(4),16)*.11)/255:1; if(lum<.3) iris="#fffdf6"; } if(st===2) return `<ellipse cx="${x}" cy="${y}" rx="${r*.82}" ry="${r}" fill="${iris}" ${a4s(1.4)}/><ellipse cx="${x-r*.15}" cy="${y-r*.35}" rx="${r*.42}" ry="${r*.3}" fill="#fff" opacity=".45"/>`;
   return `<ellipse cx="${x}" cy="${y}" rx="${r*.82}" ry="${r}" fill="#fffdf6" ${a4s(1.4)}/><circle cx="${x+look+r*.12}" cy="${y+r*.08}" r="${pr}" fill="${iris}"/><circle cx="${x+look+r*.16}" cy="${y+r*.1}" r="${pr*.55}" fill="#120c08"/><circle cx="${x+look+r*.32}" cy="${y-r*.18}" r="${pr*.3}" fill="#fff"/>`; }
 function a4brow(x,y,r,dir){ return `<path d="M${x-r} ${y-r*1.05+(dir>0?-1:1)} L${x+r} ${y-r*1.05+(dir>0?1.6:-1.6)}" stroke="${A4OL}" stroke-width="2" stroke-linecap="round"/>`; }
 function a4leg(x,top,bot,w,fill,paw){ paw=paw==null?w*.62:paw; const h=bot-top;
@@ -8620,7 +8625,7 @@ ART4.hound=function(sp,st,id){ const P=A4_HND[sp.id]||{b:sp.col[0],l:sp.col[2],l
   g+=a4sockLeg(baby?41:37,by1-10,`url(#${Bd})`,shade(P.leg,-12),lw,-1.5,1)+a4sockLeg(baby?57:61,by1-8,`url(#${Bd})`,shade(P.leg,-12),lw,2);
   // adult: second head behind the main one, each on its own neck
   if(adult){ const hx=70, hy=38, r=9.5; const B2=id+'c'; d+=a4g(B2,shade(P.b,-14)); const P2=Object.assign({},P,{b:shade(P.b,-14)});
-    [[-17,-13,.86,-26]].forEach(([dx,dy,sc,rot])=>{ const cx=hx+dx, cy=hy+dy;
+    [[-15,-9,.92,-14]].forEach(([dx,dy,sc,rot])=>{ const cx=hx+dx, cy=hy+dy;
       g+=`<path d="M${bx1-20} ${by0+6} C${cx-8} ${cy+14} ${cx-6} ${cy+4} ${cx-2} ${cy+2} C${cx+4} ${cy+2} ${cx+8} ${cy+8} ${cx+4} ${cy+12} C${cx+2} ${cy+18} ${bx1-8} ${by0} ${bx1-6} ${by0+8}Z" fill="url(#${B2})" ${a4s(1.6)}/>`;
       g+=`<g transform="translate(${cx} ${cy}) rotate(${rot}) scale(${sc}) translate(${-hx} ${-hy})">${a4foxHead(hx,hy,r,P2,st,id,false,B2)}</g>`; }); }
   // body

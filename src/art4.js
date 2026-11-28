@@ -5,6 +5,7 @@ const a4s=(w)=>`stroke="${A4OL}" stroke-width="${w||1.8}" stroke-linejoin="round
 function a4g(id,c,top,bot){ // soft 3D: light from the upper left, shadow toward the lower right
   return `<radialGradient id="${id}" cx=".36" cy=".3" r=".85" fx=".32" fy=".24"><stop offset="0" stop-color="${shade(c,top==null?24:top)}"/><stop offset=".45" stop-color="${c}"/><stop offset=".85" stop-color="${shade(c,bot==null?-20:bot)}"/><stop offset="1" stop-color="${shade(c,(bot==null?-20:bot)-12)}"/></radialGradient>`; }
 function a4eye(x,y,r,iris,st,look){ look=look||0; const pr=r*(st===0?.62:.55);
+  if(st===2){ const h=(iris||"").replace("#",""), lum=h.length===6?(parseInt(h.slice(0,2),16)*.3+parseInt(h.slice(2,4),16)*.59+parseInt(h.slice(4),16)*.11)/255:1; if(lum<.3) iris="#fffdf6"; } if(st===2) return `<ellipse cx="${x}" cy="${y}" rx="${r*.82}" ry="${r}" fill="${iris}" ${a4s(1.4)}/><ellipse cx="${x-r*.15}" cy="${y-r*.35}" rx="${r*.42}" ry="${r*.3}" fill="#fff" opacity=".45"/>`;
   return `<ellipse cx="${x}" cy="${y}" rx="${r*.82}" ry="${r}" fill="#fffdf6" ${a4s(1.4)}/><circle cx="${x+look+r*.12}" cy="${y+r*.08}" r="${pr}" fill="${iris}"/><circle cx="${x+look+r*.16}" cy="${y+r*.1}" r="${pr*.55}" fill="#120c08"/><circle cx="${x+look+r*.32}" cy="${y-r*.18}" r="${pr*.3}" fill="#fff"/>`; }
 function a4brow(x,y,r,dir){ return `<path d="M${x-r} ${y-r*1.05+(dir>0?-1:1)} L${x+r} ${y-r*1.05+(dir>0?1.6:-1.6)}" stroke="${A4OL}" stroke-width="2" stroke-linecap="round"/>`; }
 function a4leg(x,top,bot,w,fill,paw){ paw=paw==null?w*.62:paw; const h=bot-top;
@@ -192,7 +193,7 @@ ART4.hound=function(sp,st,id){ const P=A4_HND[sp.id]||{b:sp.col[0],l:sp.col[2],l
   g+=a4sockLeg(baby?41:37,by1-10,`url(#${Bd})`,shade(P.leg,-12),lw,-1.5,1)+a4sockLeg(baby?57:61,by1-8,`url(#${Bd})`,shade(P.leg,-12),lw,2);
   // adult: second head behind the main one, each on its own neck
   if(adult){ const hx=70, hy=38, r=9.5; const B2=id+'c'; d+=a4g(B2,shade(P.b,-14)); const P2=Object.assign({},P,{b:shade(P.b,-14)});
-    [[-17,-13,.86,-26]].forEach(([dx,dy,sc,rot])=>{ const cx=hx+dx, cy=hy+dy;
+    [[-15,-9,.92,-14]].forEach(([dx,dy,sc,rot])=>{ const cx=hx+dx, cy=hy+dy;
       g+=`<path d="M${bx1-20} ${by0+6} C${cx-8} ${cy+14} ${cx-6} ${cy+4} ${cx-2} ${cy+2} C${cx+4} ${cy+2} ${cx+8} ${cy+8} ${cx+4} ${cy+12} C${cx+2} ${cy+18} ${bx1-8} ${by0} ${bx1-6} ${by0+8}Z" fill="url(#${B2})" ${a4s(1.6)}/>`;
       g+=`<g transform="translate(${cx} ${cy}) rotate(${rot}) scale(${sc}) translate(${-hx} ${-hy})">${a4foxHead(hx,hy,r,P2,st,id,false,B2)}</g>`; }); }
   // body
