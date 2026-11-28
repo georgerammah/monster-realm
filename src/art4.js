@@ -96,7 +96,8 @@ ART4.volt=function(sp,st,id){ const P=A4_CAT[sp.id]||{b:sp.col[0],l:sp.col[2],ft
     g+=`<path d="M${hx-hr+2} ${hy-hr*.36} Q${hx} ${hy-hr*.8} ${hx+hr-1.6} ${hy-hr*.38}" fill="none" stroke="${A4OL}" stroke-width="4.2"/><path d="M${hx-hr+2} ${hy-hr*.36} Q${hx} ${hy-hr*.8} ${hx+hr-1.6} ${hy-hr*.38}" fill="none" stroke="#e8b830" stroke-width="2.4"/>`;
     g+=`<path d="M${hx+2.6} ${hy-hr*.72} q-1.6 -4 .6 -6.6 q2.6 1.4 1.4 6.4Z" fill="#e8b830" ${a4s(1.1)}/>`;
     g+=`<path d="M${hx+hr+1.4} ${hy-2} L${hx+hr+3.6} ${hy+9} L${hx+hr-.6} ${hy+9}Z" fill="url(#${N})" ${a4s(1.2)}/>`;
-    g+=`<path d="M${hx-hr*.62} ${hy-hr*1.2} L${hx-hr*.5} ${hy-hr*1.95} L${hx-hr*.1} ${hy-hr*1.1}Z" fill="url(#${B})" ${a4s(1.4)}/>`; }
+    g+=`<path d="M${hx-hr*.62} ${hy-hr*1.2} L${hx-hr*.5} ${hy-hr*1.95} L${hx-hr*.1} ${hy-hr*1.1}Z" fill="url(#${B})" ${a4s(1.4)}/>`;
+    g+=`<path d="M${hx+hr*.3} ${hy-hr*1.12} L${hx+hr*.72} ${hy-hr*1.95} L${hx+hr*.9} ${hy-hr*1.05}Z" fill="url(#${B})" ${a4s(1.4)}/>`; }
   return d+g; };
 // ---------- Tiger family: chunky cub -> prowling cat with spiked cuffs -> snarling sabertooth (Tigera grows a lion's mane) ----------
 const A4_TIG={
@@ -529,7 +530,9 @@ ART4.drake=function(sp,st,id){ const P=A4_DR[sp.id]||{b:sp.col[0],s:sp.col[1],w:
   const B=id+'b', Bd=id+'d', W=id+'w'; let d=`<defs>${a4g(B,P.b)}${a4g(Bd,shade(P.b,-22))}${a4g(W,P.w,20,-25)}</defs>`, g=''; const baby=st===0, adult=st===2;
   g+=a4shadow(48,baby?14:28);
   const jaw=(hx,hy,r,open)=>{ let s=`<path d="M${hx-r} ${hy} Q${hx-r} ${hy-r} ${hx} ${hy-r*1.02} Q${hx+r*1.2} ${hy-r*1.05} ${hx+r*2.1} ${hy-r*.15} Q${hx+r*2.3} ${hy+r*.25} ${hx+r*2.05} ${hy+r*.38} L${hx+r*.5} ${hy+r*.55} Q${hx-r*.6} ${hy+r*.9} ${hx-r} ${hy}Z" fill="url(#${B})" ${a4s()}/>`;
-    if(open){ s+=`<path d="M${hx+r*.4} ${hy+r*.5} L${hx+r*2} ${hy+r*.4} Q${hx+r*1.6} ${hy+r*1.2} ${hx+r*.7} ${hy+r*1.25}Z" fill="#7a1e1e" ${a4s(1.2)}/><path d="M${hx+r*.5} ${hy+r*1.25} Q${hx+r*1.3} ${hy+r*1.5} ${hx+r*1.9} ${hy+r*1}" fill="none" ${a4s(1.4)}/>`;
+    if(open){ s+=`<path d="M${hx+r*.3} ${hy+r*.5} L${hx+r*2} ${hy+r*.4} L${hx+r*1.85} ${hy+r*.98} Q${hx+r*1.1} ${hy+r*1.2} ${hx+r*.5} ${hy+r*.85}Z" fill="#7a1e1e" ${a4s(1.2)}/>`;
+      s+=`<path d="M${hx-r*.55} ${hy+r*.45} Q${hx+r*.2} ${hy+r*1.6} ${hx+r*1.95} ${hy+r*1.08} L${hx+r*1.85} ${hy+r*.9} Q${hx+r*1.1} ${hy+r*1.12} ${hx+r*.5} ${hy+r*.8} Q${hx+r*.1} ${hy+r*.62} ${hx-r*.2} ${hy+r*.3}Z" fill="url(#${B})" ${a4s(1.3)}/>`;
+      for(let i=0;i<3;i++) s+=`<path d="M${hx+r*(.85+i*.32)} ${hy+r*(1.02-i*.02)} l${r*.09} ${-r*.26} l${r*.09} ${r*.26}Z" fill="#fff" ${a4s(.6)}/>`;
       for(let i=0;i<4;i++) s+=`<path d="M${hx+r*(.7+i*.33)} ${hy+r*(.5-i*.03)} l${r*.09} ${r*.3} l${r*.09} ${-r*.3}Z" fill="#fff" ${a4s(.6)}/>`; }
     else s+=`<path d="M${hx+r*.8} ${hy+r*.45} Q${hx+r*1.5} ${hy+r*.55} ${hx+r*2} ${hy+r*.3}" fill="none" ${a4s(1.3)}/>`;
     s+=`<circle cx="${hx+r*1.85}" cy="${hy-r*.1}" r="${r*.08}" fill="${A4OL}"/>`;
