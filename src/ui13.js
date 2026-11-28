@@ -976,7 +976,7 @@ function openRestore(){
       if(!save||!save.name) return err('No game found for that code.');
       localStorage.setItem('mr-uid',code); if(ckey) localStorage.setItem('mr-key',ckey); localStorage.setItem(LS_KEY,JSON.stringify(save)); location.reload(); }catch(_){ err("Couldn't reach the server. Try again."); } }; }
 PANELS.menu=(function(prev){ return function(){ const c=myCode(); return prev()+`<div class="xfer"><b>Transfer code</b><span>Use it to move your game to another phone or to the home-screen app.</span><div class="xrow"><code id="xcode">${esc(c)}</code><button class="btn sm" id="xcopy">Copy</button></div><button class="btn ghost sm" id="xrest">Restore a game</button></div><div class="diag">${diagLine()}</div>`; }; })(PANELS.menu);
-function diagLine(){ const l=window.__lay||{}; return `v299 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
+function diagLine(){ const l=window.__lay||{}; return `v300 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
 bindView=(function(prev){ return function(v){ prev(v); v=v||document; const cp=v.querySelector('#xcopy'); if(cp) cp.onclick=()=>{ const c=myCode(); (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Copied'),()=>{ const r=document.createRange(); r.selectNodeContents(v.querySelector('#xcode')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Code selected'); }); };
   const rs=v.querySelector('#xrest'); if(rs) rs.onclick=openRestore; }; })(bindView);
 new MutationObserver(()=>{ const onb=[...document.querySelectorAll('.onb')].find(x=>!x.querySelector('#onbrst')); const go=onb&&onb.querySelector('#go'); if(!go) return; const b=document.createElement('button'); b.id='onbrst'; b.className='btn ghost sm'; b.textContent='Already playing? Restore your game'; b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); openRestore(); }; go.insertAdjacentElement('afterend',b); }).observe(document.documentElement,{childList:true,subtree:true});
@@ -1882,13 +1882,13 @@ animateBattle=(function(prev){ return function(root,b,animating){ const r=prev(r
   return r; }; })(animateBattle);
 // ---------- Sunzi (water foo-lion) and Trisaurus (triceratops): rares, shop only ----------
 (function(){
-  SK.bspray={n:'Blinding Spray', sn:'B. Spray', el:'water', t:'enemy', k:'hit', mp:[16,9.78], dmg:[22,15], blind:[.15,.0167]};
+  SK.bspray={n:'Blinding Spray', sn:'B. Spray', el:'water', t:'enemy', k:'hit', mp:[16,9.78], dmg:[13,7.667], blind:[.5,.0333]};
   DEFAULT_SK.bspray=JSON.parse(JSON.stringify(SK.bspray));
   ICON.mkbspray='<path d="M3 12c3-1.6 5-1.6 8 0M4 8.4c3 0 5 .8 7 2.4M4 15.6c3 0 5-.8 7-2.4" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/><circle cx="16" cy="12" r="4.6" fill="#fff"/><circle cx="19.6" cy="7.4" r="1.6" fill="#fff"/><circle cx="20.2" cy="16.6" r="1.4" fill="#fff"/>';
   skIconKey=(function(prev){ return function(id){ return id==='bspray'?'mkbspray':prev(id); }; })(skIconKey);
   ST_ICON.blind=['mkbspray','#2a8ae0']; BUFF_N.blind='Blinded';
-  stDesc=(function(prev){ return function(m,k){ if(k==='blind') return `${Math.round((m.st.blindV||0)*100)}% chance its attacks miss (${m.st.blind} turn${m.st.blind>1?'s':''})`; return prev(m,k); }; })(stDesc);
-  skillDesc=(function(prev){ return function(id,L){ if(id!=='bspray') return prev(id,L); const s=SK.bspray; return `Deals ${Math.round(skDmg('bspray',L||1))} water damage and blinds the foe: ${Math.round(lv(s.blind,L||1)*100)}% chance its attacks miss for 2 turns. Damage over time still lands.`; }; })(skillDesc);
+  stDesc=(function(prev){ return function(m,k){ if(k==='blind') return `${Math.round((m.st.blindV||0)*100)}% chance to miss its next attack`; return prev(m,k); }; })(stDesc);
+  skillDesc=(function(prev){ return function(id,L){ if(id!=='bspray') return prev(id,L); const s=SK.bspray; return `Spray water in your enemy's eyes, dealing ${Math.round(skDmg('bspray',L||1))} damage and giving them a ${Math.round(lv(s.blind,L||1)*100)}% chance to miss their next attack.`; }; })(skillDesc);
   FAM.sunzi={n:'Rare', el:'water', shape:'sunzi', base:{hp:80,atk:14,mp:56,spd:13}};
   FAM.trisaurus={n:'Rare', el:'neutral', shape:'trisaurus', base:{hp:90,atk:16,mp:46,spd:10}};
   const sunzi={id:'sunzi',n:'Sunzi',fam:'sunzi',col:['#d8803a','#2ac4b0','#f6dcb0'],tw:{},sk:['bspray','splash','wave','hardened'].filter(k=>SK[k]),rare:1};
@@ -1901,6 +1901,9 @@ animateBattle=(function(prev){ return function(root,b,animating){ const r=prev(r
   ICON.mkhard='<path d="M5.2 5h13.6v7.6c0 3.6-3 5.8-6.8 7.4C8.2 18.4 5.2 16.2 5.2 12.6Z" fill="#fff"/><rect x="8.6" y="10" width="6.8" height="2.6" rx="1" fill="#2fa84f"/>';
   Object.assign(MK_ICON,{sweaty:'mksweaty',hardened:'mkhard'});
 })();
+// Fire Focus: white "++" on red (MK)
+ICON.mkpp='<path d="M7 7.6v8.8M2.6 12h8.8M17 7.6v8.8M12.6 12h8.8" stroke="#fff" stroke-width="2.8" stroke-linecap="round" fill="none"/>';
+MK_ICON.firefocus='mkpp'; ST_ICON.focus=['mkpp',EL.fire.c];
 // everything above (every monster, incl. rares) is defined once this runs; only then may saves be cleaned up
 setTimeout(()=>{ window.__defsReady=true; try{ const n=purgeRetired(); fixTeam(); if(n) persist(); if(!B) render(); /* early renders ran before the rares existed, leaving empty roamers */ }catch(_){} },0);
 

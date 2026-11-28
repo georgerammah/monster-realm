@@ -263,7 +263,7 @@ const SHIELD_VS = {bubble:['neutral','fire','bolt'], lsh:null, fsh:['fire','neut
 function dealHit(b, as, ds, di, mult, el, dmgMods, pierce){
   const a=as.m; const d = b.sides[ds].mons[di]; if(d.hp<=0) return 0;
   if(d.st.evade>0 && rnd(b)<d.st.evadeV){ b.ev.push({k:'miss',s:ds,i:di}); log(b,`${a.n} missed!`); return 0; }
-  if(a.st && a.st.blind>0 && rnd(b)<a.st.blindV){ b.ev.push({k:'miss',s:ds,i:di}); log(b,`${a.n} is blinded and missed!`); return 0; }
+  if(b._blindMiss){ b.ev.push({k:'miss',s:ds,i:di}); log(b,`${a.n} is blinded and missed!`); return 0; }
   let dmg = mult*elemMult(el, d.el);
   dmg *= dmgMods;
   if(a.st.cripple>0) dmg*=1-a.st.crippleV;
@@ -342,6 +342,7 @@ function act(b, action){
     let mod=1; if(me.st.focus>0) mod*=1+me.st.focusV; if(me.st.charge>0){ mod*=1+me.st.chargeV; me.st.charge=0; }
     const targets = sk.t==='allE' ? (b.single?[b.sides[foe].active]:b.sides[foe].mons.map((m,i)=>i)).filter(i=>b.sides[foe].mons[i].hp>0) : [tgt];
     let tot=0; const ev0=b.ev.length;
+    b._blindMiss = me.st.blind>0 && rnd(b)<me.st.blindV; me.st.blind=0; // Blinding Spray: one roll for the next attack, then it's used up
     targets.forEach(ti=>{
       const d0=b.sides[foe].mons[ti]; let tm=mod;
       if(sk.fullBonus && d0.hp>=d0.maxhp) tm*=1+sk.fullBonus;
@@ -351,7 +352,7 @@ function act(b, action){
       b._sk=skId;
       b._noCrit=!!sk.noCrit;
       if(sk.trueDmg){ // fixed damage: ignores shields, resistances, buffs, items and crits (a dodge still dodges)
-        if((d0.st.evade>0 && rnd(b)<d0.st.evadeV)||(me.st.blind>0 && rnd(b)<me.st.blindV)){ b.ev.push({k:'miss',s:foe,i:ti}); }
+        if((d0.st.evade>0 && rnd(b)<d0.st.evadeV)||b._blindMiss){ b.ev.push({k:'miss',s:foe,i:ti}); }
         else { const v=Math.min(d0.hp,Math.round(skDmg(skId,L,me)*(b.sdMul||1))); d0.hp-=v; tot+=v; b.ev.push({k:'hit',s:foe,i:ti,v,el:sk.el,crit:false,eff:'',blocked:0}); }
       } else
       for(let h=0;h<(sk.hits||1);h++) tot+=dealHit(b,a,foe,ti,sk.pctCur?Math.max(1,Math.round(d0.hp*lv(sk.pctCur,L))):skDmg(skId,L,me),sk.el,tm,sk.pierce);
@@ -364,7 +365,7 @@ function act(b, action){
       if(d0.hp>0 && sk.taunt){ addStack(d0.st,'taunt',Array.isArray(sk.taunt)?lv(sk.taunt,L):sk.taunt,sk.tauntTurns||4,'taunt'); b.ev.push({k:'buff',s:foe,i:ti,b:'taunt'}); }
       if(d0.hp>0 && sk.crush){ d0.st.crush=sk.crushTurns||4; d0.st.crushF=1; d0.st.crushV=Array.isArray(sk.crush)?lv(sk.crush,L):sk.crush; b.ev.push({k:'buff',s:foe,i:ti,b:'crush'}); }
       if(d0.hp>0 && sk.scorch){ addStack(d0.st,'scorch',Array.isArray(sk.scorch)?lv(sk.scorch,L):sk.scorch,sk.scorchTurns||6,skId); b.ev.push({k:'buff',s:foe,i:ti,b:'scorch'}); }
-      if(d0.hp>0 && sk.blind){ d0.st.blind=2; d0.st.blindF=1; d0.st.blindV=Math.max(d0.st.blindV&&d0.st.blind>0?d0.st.blindV:0, lv(sk.blind,L)); b.ev.push({k:'buff',s:foe,i:ti,b:'blind'}); log(b,`${d0.n} is blinded!`); }
+      if(d0.hp>0 && sk.blind){ d0.st.blind=2; d0.st.blindF=1; d0.st.blindV=lv(sk.blind,L); b.ev.push({k:'buff',s:foe,i:ti,b:'blind'}); log(b,`${d0.n} is blinded!`); }
       if(d0.hp>0 && sk.weaken){ d0.st.cripple=2; d0.st.crippleF=1; d0.st.crippleV=Math.max(d0.st.crippleV||0, lv(sk.weaken,L)); b.ev.push({k:'buff',s:foe,i:ti,b:'cripple'}); }
       const d=b.sides[foe].mons[ti]; if(d.hp<=0) return;
       if(sk.burn && rnd(b)<lv(sk.burn,L) && !(d.pas.sweaty && rnd(b)<0.5)){ d.st.burn=3; d.st.burnD=sk.btick?lv(sk.btick,L):8; log(b,`${d.n} was burned!`); }
@@ -373,6 +374,7 @@ function act(b, action){
         // show the mana burn before the damage: slot it ahead of this target's hit
         if(x>0){ let hi=-1; for(let q=b.ev.length-1;q>=0;q--){ const e=b.ev[q]; if(e.k==='act') break; if(e.k==='hit'&&e.s===foe&&e.i===ti){ hi=q; break; } } const me2={k:'mana',s:foe,i:ti,v:-x,rv:-x,msh:1,burn:1}; if(hi>=0) b.ev.splice(hi,0,me2); else b.ev.push(me2); } }
     });
+    b._blindMiss=false;
     const landed=!b.ev.slice(ev0).some(e=>e.k==='miss'&&e.s===foe); // a hit for 0 still lands; a dodge doesn't
     if(sk.mpAtk && landed && me.hp>0){ const d1=b.sides[foe].mons[targets[0]]; const x=Math.min(d1?d1.mp:0, Math.round(me.atk*lv(sk.mpAtk,L))); if(x>0){ d1.mp-=x; const g=Math.min(me.maxmp-me.mp,x); me.mp+=g; if(x>0){ b.ev.push({k:'mana',s:foe,i:tgt,v:-x,rv:-x}); b.ev.push({k:'mana',s:a.s,i:a.i,v:x,rv:g,ph:2}); } } }
     if(sk.hotFlat && me.hp>0){ me.st.roots=sk.turns||2; me.st.rootsV=lv(sk.hotFlat,L)/me.maxhp; b.ev.push({k:'buff',s:a.s,i:a.i,b:'roots'}); if(sk.hotNow) hot0.r=99; }
@@ -404,7 +406,7 @@ function act(b, action){
     if(sk.cleanse){ ['burn','poison','storm','frost','cripple','blind','stun','soak','scorch','zap','acid','eshift','crush','taunt','soul','wcry'].forEach(k=>me.st[k]=0); me.st.soakS=[]; me.st.scorchS=[]; me.st.acidS=[]; me.st.tauntS=[]; me.st.zapS=[]; }
   } else if(sk.k==='drain' && sk.stealHp){
     const d=b.sides[foe].mons[tgt];
-    if((d.st.evade>0 && rnd(b)<d.st.evadeV)||(me.st.blind>0 && rnd(b)<me.st.blindV)){ b.ev.push({k:'miss',s:foe,i:tgt}); log(b,`${a.n} missed!`); }
+    if((d.st.evade>0 && rnd(b)<d.st.evadeV)||((x=>(me.st.blind=0,x))(me.st.blind>0 && rnd(b)<me.st.blindV))){ b.ev.push({k:'miss',s:foe,i:tgt}); log(b,`${a.n} missed!`); }
     else { const x=Math.min(d.hp, Math.max(1,Math.round(lv(sk.stealHp,L)))); d.hp-=x; b.ev.push({k:'hit',s:foe,i:tgt,v:x,el:'nature'}); const hv=Math.min(me.maxhp-me.hp,x); me.hp+=hv; b.ev.push({k:'heal',s:a.s,i:a.i,v:hv}); log(b,`${me.n} fed on ${d.n}!`); if(d.hp<=0) log(b,`${d.n} fainted.`); }
   } else if(sk.k==='drain'){
     const d=b.sides[foe].mons[tgt]; const x=Math.min(d.mp, Math.round(lv(sk.steal,L))); d.mp-=x; const g=Math.min(me.maxmp-me.mp,x); me.mp+=g; if(x>0){ b.ev.push({k:'mana',s:foe,i:tgt,v:-x,rv:-x}); b.ev.push({k:'mana',s:a.s,i:a.i,v:x,rv:g,ph:2,pre:1000,hyd:1}); } log(b,`${me.n} stole ${x} mana!`);
