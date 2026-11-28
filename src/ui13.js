@@ -229,10 +229,10 @@ animateBattle=(function(prev){ return function(root,b,animating){
   const r=prev(root,b,animating); if(!animating) return r;
   try{ const evs=b.ev||[]; const a=evs.find(e=>e.k==='act'); const sk=a&&SK[a.sk]; if(!sk) return r;
     const ac=fEl(a.s,a.i); if(!ac) return r; const [x0,y0]=fCenter(ac); const ar=localRect(ac.querySelector('.fart')); const size=Math.max(50,ar.width*.55);
-    const el=EL[sk.el]?sk.el:'neutral'; const hits=evs.filter(e=>(e.k==='hit'||e.k==='stun'||e.k==='miss')&&e.s!==a.s);
+    const el=EL[sk.el]?sk.el:'neutral'; const hits=evs.filter(e=>(e.k==='hit'||e.k==='stun'||e.k==='miss'||e.missed)&&e.s!==a.s);
     const tg=[...new Set(hits.map(h=>h.s+'-'+h.i))].map(k=>fEl(+k.split('-')[0],+k.split('-')[1])).filter(Boolean);
     if(sk.t==='enemy'||sk.t==='allE'){
-      if((a.sk==='basic'||a.sk==='acidbite')&&tg.length){ fxTackle(ac,tg[0],a.s===B.mySide); }
+      if((a.sk==='basic'||a.sk==='acidbite')&&tg.length){ fxTackle(ac,tg[0],a.s===B.mySide,hits.every(h=>h.missed||h.k==='miss')); }
       else if(el==='neutral'){ const left=a.s===B.mySide; ac.classList.remove('lunge-r','lunge-l'); void ac.offsetWidth; ac.classList.add(left?'lunge-r':'lunge-l'); setTimeout(()=>ac.classList.remove('lunge-r','lunge-l'),500);
         tg.forEach(t=>{ const [x1,y1]=fCenter(t); fxSlash(x1,y1,size,250); }); }
       else tg.forEach(t=>{ const [x1,y1]=fCenter(t);
@@ -278,10 +278,10 @@ renderBattle=(function(prev){ return function(){ prev(); if(!B||!B.b) return; co
     p.style.cursor='pointer'; p.onclick=e=>{ e.stopPropagation(); const sd=b.sides[s]; monInfo(b,s,sd.active!=null?sd.active:+hp.dataset.hi||0); }; }); }; })(renderBattle);
 
 // ---------- basic Attack: leap across in attack pose, foe flinches, hop back in regular pose ----------
-function fxTackle(ac,tgt,left){ const art=ac.querySelector('.fart'); if(!art) return; const [x0,y0]=fCenter(ac), [x1]=fCenter(tgt); const w=localRect(art).width;
+function fxTackle(ac,tgt,left,missed){ const art=ac.querySelector('.fart'); if(!art) return; const [x0,y0]=fCenter(ac), [x1]=fCenter(tgt); const w=localRect(art).width;
   const dir=x1>x0?1:-1, dx=(x1-x0)-dir*w*.6, h=w*.35; ac.classList.remove('lunge-r','lunge-l','cast','dash-r','dash-l'); ac.classList.add('pose-atk','tackling');
   const an=art.animate([{transform:'translate(0,0)'},{transform:`translate(${dx*.5}px,${-h}px)`,offset:.22},{transform:`translate(${dx}px,0)`,offset:.42},{transform:`translate(${dx-dir*w*.04}px,0)`,offset:.56},{transform:`translate(${dx*.5}px,${-h*.8}px)`,offset:.78},{transform:'translate(0,0)'}],{duration:820,easing:'ease-in-out'});
-  setTimeout(()=>{ tgt.classList.add('pose-hit'); setTimeout(()=>tgt.classList.remove('pose-hit'),280); const [tx,ty]=fCenter(tgt); fxFlash(tx-dir*w*.25,ty,'neutral',w*.9); fxBurst(tx-dir*w*.25,ty,'neutral',6,w*.45,340); },345);
+  setTimeout(()=>{ if(missed) return; tgt.classList.add('pose-hit'); setTimeout(()=>tgt.classList.remove('pose-hit'),280); const [tx,ty]=fCenter(tgt); fxFlash(tx-dir*w*.25,ty,'neutral',w*.9); fxBurst(tx-dir*w*.25,ty,'neutral',6,w*.45,340); },345);
   setTimeout(()=>ac.classList.remove('pose-atk'),470);
   an.onfinish=()=>ac.classList.remove('tackling'); setTimeout(()=>ac.classList.remove('tackling','pose-atk'),1000); }
 
@@ -976,7 +976,7 @@ function openRestore(){
       if(!save||!save.name) return err('No game found for that code.');
       localStorage.setItem('mr-uid',code); if(ckey) localStorage.setItem('mr-key',ckey); localStorage.setItem(LS_KEY,JSON.stringify(save)); location.reload(); }catch(_){ err("Couldn't reach the server. Try again."); } }; }
 PANELS.menu=(function(prev){ return function(){ const c=myCode(); return prev()+`<div class="xfer"><b>Transfer code</b><span>Use it to move your game to another phone or to the home-screen app.</span><div class="xrow"><code id="xcode">${esc(c)}</code><button class="btn sm" id="xcopy">Copy</button></div><button class="btn ghost sm" id="xrest">Restore a game</button></div><div class="diag">${diagLine()}</div>`; }; })(PANELS.menu);
-function diagLine(){ const l=window.__lay||{}; return `v301 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
+function diagLine(){ const l=window.__lay||{}; return `v302 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
 bindView=(function(prev){ return function(v){ prev(v); v=v||document; const cp=v.querySelector('#xcopy'); if(cp) cp.onclick=()=>{ const c=myCode(); (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Copied'),()=>{ const r=document.createRange(); r.selectNodeContents(v.querySelector('#xcode')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Code selected'); }); };
   const rs=v.querySelector('#xrest'); if(rs) rs.onclick=openRestore; }; })(bindView);
 new MutationObserver(()=>{ const onb=[...document.querySelectorAll('.onb')].find(x=>!x.querySelector('#onbrst')); const go=onb&&onb.querySelector('#go'); if(!go) return; const b=document.createElement('button'); b.id='onbrst'; b.className='btn ghost sm'; b.textContent='Already playing? Restore your game'; b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); openRestore(); }; go.insertAdjacentElement('afterend',b); }).observe(document.documentElement,{childList:true,subtree:true});

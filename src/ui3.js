@@ -297,7 +297,7 @@ function animateBattle(root,b,animating){
     const ac=fEl(actE.s,actE.i); const left = actE.s===B.mySide;
     const nm=document.createElement('div'); nm.className='castname '+(left?'l':'r'); nm.textContent=sk.n; root.appendChild(nm); setTimeout(()=>nm.remove(),1300);
     const acf=fEl(actE.s,actE.i); if(acf){ acf.classList.add('casting'); setTimeout(()=>acf.classList.remove('casting'),1300); }
-    const hits=evs.filter(e=>e.k==='hit' && e.s!==actE.s);
+    const hits=evs.filter(e=>(e.k==='hit'||e.k==='miss'||e.missed) && e.s!==actE.s);
     const ranged = sk.pow && sk.el!=='neutral';
     if(ac) ac.classList.add(sk.pow&&!ranged?(left?'dash-r':'dash-l'):sk.pow?(left?'lunge-r':'lunge-l'):'cast');
     if(ac && !sk.pow && sk.t==='self'){ const sw=document.createElement('i'); sw.className='swoosh '+(left?'l':'r'); ac.appendChild(sw); setTimeout(()=>sw.remove(),900); }
