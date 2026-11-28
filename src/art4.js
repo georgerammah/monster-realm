@@ -801,3 +801,75 @@ ART4.paleozar=function(sp,st,id){ const baby=st===0, adult=st===2;
       head:adult?`<path d="M${80} 50 L88 44 L84 54Z M66 48 L64 40 L70 46Z" fill="#f4eee0" ${a4s(1.1)}/>`:''});
     return d+g; }
   return null; };
+
+// ---------- Sunzi: fiery foo-lion with a teal bead collar and a water orb ----------
+ART4.sunzi=function(sp,st,id){ const baby=st===0, adult=st===2;
+  const b='#d8803a', l='#f6dcb0', mane='#f05a24', mane2='#ffa23a', teal='#2ac4b0';
+  const B=id+'b', Bd=id+'d', M=id+'m'; let d=`<defs>${a4g(B,b)}${a4g(Bd,shade(b,-24))}${a4g(M,mane2,20,-30)}</defs>`, g=a4shadow(48,baby?20:28);
+  const sc=baby?.9:adult?1.08:.96; g+=`<g transform="translate(48 92) scale(${sc}) translate(-48 -92)">`;
+  // flame tail
+  const tn=baby?2:adult?4:3; let tl=`M24 ${baby?74:62} Q12 ${baby?70:58} 10 ${baby?62:48}`; for(let i=0;i<tn;i++){ const y=(baby?62:48)-i*5; tl+=` q${-4+i} -6 ${2+i*2} -8 q-1 5 ${3} 6`; } tl+=` Q22 ${baby?64:52} 28 ${baby?70:58}Z`;
+  g+=`<path d="${tl}" fill="url(#${M})" ${a4s(1.4)}/>`;
+  const top=baby?74:66, lw=baby?5.6:7.4;
+  g+=a4sockLeg(32,top,`url(#${Bd})`,null,lw,-1.5,1)+a4sockLeg(58,top+1,`url(#${Bd})`,null,lw,2);
+  const body=baby?'M26 84 Q22 70 36 68 Q50 64 60 70 Q66 78 60 86 Q44 90 26 84Z':'M20 76 Q14 56 32 52 Q50 46 64 50 Q74 56 70 70 Q66 80 52 80 Q34 82 20 76Z';
+  g+=`<path d="${body}" fill="url(#${B})" ${a4s()}/>`;
+  if(!baby) g+=[30,40].map(x=>`<path d="M${x} 56 q4 6 0 12 q5 -2 6 -8" fill="${mane}" opacity=".85"/>`).join('');
+  g+=a4sockLeg(26,top+2,`url(#${B})`,null,lw+.8,-2,1);
+  // front leg resting on a water orb
+  if(!baby) g+=`<circle cx="66" cy="${adult?86:87}" r="${adult?6:5}" fill="#3a8ae8" ${a4s(1.4)}/><circle cx="64" cy="${adult?84:85}" r="1.8" fill="#bfe4ff"/>`;
+  g+=a4sockLeg(baby?54:60,top+1,`url(#${B})`,null,lw+.8,3);
+  if(!baby) g+=`<path d="M56 89 l2 -4 l1.6 4 l1.6 -4 l1.6 4" fill="#fff" ${a4s(.8)}/>`;
+  // mane: petal ring + teal bead collar
+  const hx=baby?62:68, hy=baby?60:46, r=baby?12:10, R=adult?r+15:baby?r+5:r+10, N=adult?14:baby?9:11;
+  if(!baby){ let m=''; for(let i=0;i<=N;i++){ const a=-3.9+i*(4.4/N); const rr=i%2?R*.72:R; m+=(i?' L':'M')+(hx-4+Math.cos(a)*rr).toFixed(1)+' '+(hy+4+Math.sin(a)*rr).toFixed(1); }
+    g+=`<path d="${m}Z" fill="${mane}" ${a4s(1.4)}/>`;
+    let m2=''; for(let i=0;i<=N;i++){ const a=-3.9+i*(4.4/N); const rr=(i%2?R*.6:R*.85); m2+=(i?' L':'M')+(hx-4+Math.cos(a)*rr).toFixed(1)+' '+(hy+4+Math.sin(a)*rr).toFixed(1); }
+    g+=`<path d="${m2}Z" fill="url(#${M})"/>`;
+    const bn=adult?11:8; for(let i=0;i<bn;i++){ const a=-3.5+i*(3.6/(bn-1)); g+=`<circle cx="${(hx-3+Math.cos(a)*(r+3)).toFixed(1)}" cy="${(hy+4+Math.sin(a)*(r+3)).toFixed(1)}" r="${adult?2.8:2.4}" fill="${teal}" ${a4s(1)}/>`; } }
+  else g+=`<path d="M${hx-12} ${hy-6} q-6 6 0 14 q-4 -8 4 -10Z M${hx-6} ${hy-13} q-2 -6 6 -6 q-4 3 -2 8Z" fill="${mane}" ${a4s(1.2)}/>`;
+  // ears
+  g+=`<path d="M${hx-r*.6} ${hy-r*.6} L${hx-r*.5} ${hy-r*1.5} L${hx+r*.05} ${hy-r*.85}Z M${hx+r*.15} ${hy-r*.85} L${hx+r*.55} ${hy-r*1.55} L${hx+r*.75} ${hy-r*.55}Z" fill="url(#${B})" ${a4s(1.3)}/>`;
+  // head with blunt muzzle
+  g+=`<path d="M${hx-r} ${hy} Q${hx-r} ${hy-r} ${hx} ${hy-r} Q${hx+r} ${hy-r} ${hx+r*1.15} ${hy-r*.2} L${hx+r*1.5} ${hy+r*.15} Q${hx+r*1.6} ${hy+r*.7} ${hx+r*1.2} ${hy+r*.85} Q${hx+r*.4} ${hy+r*1.15} ${hx-r*.3} ${hy+r*.9} Q${hx-r} ${hy+r*.7} ${hx-r} ${hy}Z" fill="url(#${B})" ${a4s()}/>`;
+  g+=`<ellipse cx="${hx+r*.95}" cy="${hy+r*.55}" rx="${r*.55}" ry="${r*.35}" fill="${l}"/><ellipse cx="${hx+r*1.45}" cy="${hy+r*.18}" rx="2.2" ry="1.6" fill="${A4OL}"/>`;
+  g+=`<path d="M${hx+r*.6} ${hy-r*.62} q3 -3 7 0" fill="none" stroke="${mane}" stroke-width="2.2" stroke-linecap="round"/>`;
+  if(st>=1) g+=`<path d="M${hx+r*.7} ${hy+r*.78} l1 3.6 l1.4 -3.4 M${hx+r*1.15} ${hy+r*.76} l.9 3 l1.2 -3" fill="#fff" ${a4s(.6)}/>`;
+  g+=a4eye(hx+r*.25,hy-r*.2,baby?4.2:3,'#2a9ad8',st,.5);
+  if(st>=1) g+=`<path d="M${hx+r*.25-3.4} ${hy-r*.2-3.2} L${hx+r*.25+3.6} ${hy-r*.2-1.2}" stroke="${A4OL}" stroke-width="1.8" stroke-linecap="round"/>`;
+  return d+g+'</g>'; };
+
+// ---------- Trisaurus: teal striped triceratops with a red-banded frill and golden horns ----------
+ART4.trisaurus=function(sp,st,id){ const baby=st===0, adult=st===2;
+  const b='#38b89a', st2='#1e7a68', fr='#c8325a', gold='#f2c84a';
+  const B=id+'b', Bd=id+'d', F=id+'f', H=id+'h'; let d=`<defs>${a4g(B,b)}${a4g(Bd,shade(b,-22))}${a4g(F,'#46c8a8')}${a4g(H,gold,30,-25)}</defs>`, g=a4shadow(46,baby?20:30);
+  const sc=baby?.9:adult?1.1:.98; g+=`<g transform="translate(48 92) scale(${sc}) translate(-48 -92)">`;
+  const top=baby?74:68, lw=baby?6.4:8.4;
+  g+=`<path d="M${baby?28:22} ${baby?76:68} Q8 ${baby?78:72} 4 ${baby?70:62} Q14 ${baby?70:64} ${baby?28:22} ${baby?70:60}Z" fill="url(#${B})" ${a4s()}/>`;
+  g+=a4sockLeg(32,top,`url(#${Bd})`,null,lw,-1,1)+a4sockLeg(56,top+1,`url(#${Bd})`,null,lw,1.5);
+  const body=baby?'M24 84 Q20 68 36 66 Q50 62 60 68 Q66 76 60 86 Q42 90 24 84Z':'M18 76 Q12 52 34 48 Q52 44 64 52 Q72 60 68 72 Q64 82 50 82 Q32 84 18 76Z';
+  const CL=id+'cl'; d+=`<clipPath id="${CL}"><path d="${body}"/></clipPath>`;
+  g+=`<path d="${body}" fill="url(#${B})"/><g clip-path="url(#${CL})">${(baby?[34,44,52]:[26,34,42,50,58]).map(x=>`<path d="M${x} 40 q-3 14 2 30" stroke="${st2}" stroke-width="${baby?3:4}" fill="none" stroke-linecap="round" opacity=".75"/>`).join('')}<ellipse cx="50" cy="${baby?86:80}" rx="16" ry="6" fill="#9ae0c8" opacity=".7"/></g><path d="${body}" fill="none" ${a4s()}/>`;
+  if(!baby) g+=(adult?[24,31,38,45]:[28,36,44]).map((x,i)=>`<path d="M${x-3} ${50-i*.8} L${x} ${43-i} L${x+3} ${49-i*.8}Z" fill="${gold}" ${a4s(1.1)}/>`).join('');
+  g+=a4sockLeg(27,top+2,`url(#${B})`,null,lw+.8,-1.5,1)+a4sockLeg(baby?54:58,top+2,`url(#${B})`,null,lw+.8,2);
+  g+=`<path d="M${baby?22:21} 89 l2 -3 l1.6 3 M${baby?28:29} 89 l1.6 -3 l1.6 3 M${baby?50:54} 89 l2 -3 l1.6 3 M${baby?56:62} 89 l1.6 -3 l1.6 3" fill="${l2()}" ${a4s(.8)}/>`;
+  function l2(){ return '#fff4d0'; }
+  // frill
+  const hx=baby?62:68, hy=baby?66:58, fr0=baby?11:adult?20:16;
+  if(!baby){ let m=''; const N=adult?9:7; for(let i=0;i<=N;i++){ const a=-2.9+i*(2.2/N); m+=(i?' L':'M')+(hx-6+Math.cos(a)*fr0).toFixed(1)+' '+(hy-2+Math.sin(a)*fr0).toFixed(1); }
+    g+=`<path d="M${hx-4} ${hy+8} ${m.replace('M','L')} L${hx+6} ${hy-6}Z" fill="url(#${F})" ${a4s()}/>`;
+    for(let i=0;i<(adult?3:2);i++){ const R2=fr0*(.45+i*.2); g+=`<path d="M${(hx-6+Math.cos(-2.6)*R2).toFixed(1)} ${(hy-2+Math.sin(-2.6)*R2).toFixed(1)} A${R2} ${R2} 0 0 1 ${(hx-6+Math.cos(-1)*R2).toFixed(1)} ${(hy-2+Math.sin(-1)*R2).toFixed(1)}" fill="none" stroke="${fr}" stroke-width="${adult?3.4:3}" stroke-linecap="round"/>`; }
+    for(let i=0;i<=(adult?9:7);i++){ const a=-2.9+i*(2.2/(adult?9:7)); const x=hx-6+Math.cos(a)*fr0, y=hy-2+Math.sin(a)*fr0; g+=`<path d="M${(x+Math.cos(a+1.4)*2.4).toFixed(1)} ${(y+Math.sin(a+1.4)*2.4).toFixed(1)} L${(x+Math.cos(a)*(adult?6:4)).toFixed(1)} ${(y+Math.sin(a)*(adult?6:4)).toFixed(1)} L${(x+Math.cos(a-1.4)*2.4).toFixed(1)} ${(y+Math.sin(a-1.4)*2.4).toFixed(1)}Z" fill="${gold}" ${a4s(1)}/>`; } }
+  else g+=`<path d="M${hx-8} ${hy+4} Q${hx-14} ${hy-10} ${hx-2} ${hy-12} Q${hx+4} ${hy-12} ${hx+4} ${hy-6}Z" fill="url(#${F})" ${a4s(1.4)}/><path d="M${hx-10} ${hy-2} Q${hx-10} ${hy-9} ${hx-3} ${hy-10}" fill="none" stroke="${fr}" stroke-width="2.4" stroke-linecap="round"/>`;
+  // head with beak
+  const r=baby?9:10;
+  g+=`<path d="M${hx-r} ${hy+2} Q${hx-r*.8} ${hy-r} ${hx+r*.2} ${hy-r*.8} Q${hx+r*1.2} ${hy-r*.5} ${hx+r*1.6} ${hy+r*.2} L${hx+r*2} ${hy+r*.6} Q${hx+r*1.8} ${hy+r*1.2} ${hx+r*1.2} ${hy+r*1.2} Q${hx} ${hy+r*1.3} ${hx-r*.6} ${hy+r} Q${hx-r} ${hy+r*.7} ${hx-r} ${hy+2}Z" fill="url(#${B})" ${a4s()}/>`;
+  g+=`<path d="M${hx+r*1.35} ${hy+r*.1} L${hx+r*2.05} ${hy+r*.6} L${hx+r*1.45} ${hy+r*.95}Z" fill="#e8d8a8" ${a4s(1.1)}/>`;
+  g+=`<path d="M${hx+r*.3} ${hy+r*.8} Q${hx+r*.9} ${hy+r*.95} ${hx+r*1.4} ${hy+r*.8}" fill="none" ${a4s(1.2)}/>`;
+  // horns
+  if(baby) g+=`<path d="M${hx+r*1.1} ${hy-r*.3} l2 -4 l1.6 4Z" fill="url(#${H})" ${a4s(1)}/>`;
+  else { const hl=adult?24:15; g+=`<path d="M${hx+r*1.3} ${hy-r*.15} l1 -5 l3 3Z" fill="url(#${H})" ${a4s(1)}/>`;
+    [[0,0],[6,2]].forEach(([dx,dy],k)=>{ const x0=hx+dx-2, y0=hy-r*.6+dy; g+=`<path d="M${x0-3} ${y0} Q${x0+hl*.3} ${y0-hl*.7} ${x0+hl*.75} ${y0-hl} Q${x0+hl*.35} ${y0-hl*.4} ${x0+3} ${y0+1}Z" fill="url(#${H})" ${a4s(1.3)}/>`; }); }
+  g+=a4eye(hx+r*.25,hy-r*.1,baby?3.8:2.8,'#e8a020',st,.5);
+  if(st>=1) g+=`<path d="M${hx+r*.25-3.2} ${hy-r*.1-3} L${hx+r*.25+3.4} ${hy-r*.1-1}" stroke="${A4OL}" stroke-width="1.8" stroke-linecap="round"/>`;
+  return d+g+'</g>'; };

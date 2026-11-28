@@ -269,7 +269,7 @@ monInfo=function(b,s,i){
       <div class="lb mana"><i style="width:${m.mp/m.maxmp*100}%"></i><b>${m.mp} / ${m.maxmp} mana</b></div>
       <div class="mi-atk">Attack <b>${m.atk}</b></div>
       </div>
-    <div class="mi2-r">${eff.length?`<h3 id="mi-effects">Effects</h3><div class="mi2-eff">${stList(m).map(x=>`<div class="pab ${x.exp?'exp':''}"><span class="mi2-it">${x.ic(34)}</span><div class="pab-t"><b>${x.name} <span class="sl">${x.t} turn${x.t>1?'s':''}</span></b><span>${esc(String(x.tip).replace(/ \(\d+ turns?\)$/,''))}</span></div></div>`).join('')}</div>`:''}<h3>Abilities</h3><div class="pabil">${all.map(id=>{ const k=SK[id]; if(!k) return ''; const L=(m.skl&&m.skl[id])||1, c=skCost(id,L);
+    <div class="mi2-r">${eff.length?`<h3 id="mi-effects">Effects</h3><div class="mi2-eff">${stList(m).map(x=>`<div class="pab ${x.exp?'exp':''}"><span class="mi2-it">${x.ic(34)}</span><div class="pab-t"><b>${x.name} <span class="sl">${x.pas?'passive':x.t+' turn'+(x.t>1?'s':'')}</span></b><span>${esc(String(x.tip).replace(/ \(\d+ turns?\)$/,''))}</span></div></div>`).join('')}</div>`:''}<h3>Abilities</h3><div class="pabil">${all.map(id=>{ const k=SK[id]; if(!k) return ''; const L=(m.skl&&m.skl[id])||1, c=skCost(id,L);
         return `<div class="pab ${k.k==='passive'?'pas':''}">${icon(skIconKey(id),(EL[k.el]||EL.neutral).c,34)}<div class="pab-t"><b>${esc(k.n)} <span class="sl">Lv ${L}</span>${k.k==='passive'?' <span class="pastag">Passive</span>':''}</b><span>${skillDesc(id,L)}${c?` · ${c} mana`:''}</span></div></div>`; }).join('')}</div>
       ${items.length?`<h3>Items</h3><div class="mi2-items">${items.map(([id])=>`<div class="pab"><span class="mi2-it">${itemSVG(id)}</span><div class="pab-t"><b>${ITEMS[id].n}</b><span>${itemLine(id)}</span></div></div>`).join('')}</div>`:''}</div></div>`,{cls:'mi2sheet'});
   return sh; };
@@ -976,7 +976,7 @@ function openRestore(){
       if(!save||!save.name) return err('No game found for that code.');
       localStorage.setItem('mr-uid',code); if(ckey) localStorage.setItem('mr-key',ckey); localStorage.setItem(LS_KEY,JSON.stringify(save)); location.reload(); }catch(_){ err("Couldn't reach the server. Try again."); } }; }
 PANELS.menu=(function(prev){ return function(){ const c=myCode(); return prev()+`<div class="xfer"><b>Transfer code</b><span>Use it to move your game to another phone or to the home-screen app.</span><div class="xrow"><code id="xcode">${esc(c)}</code><button class="btn sm" id="xcopy">Copy</button></div><button class="btn ghost sm" id="xrest">Restore a game</button></div><div class="diag">${diagLine()}</div>`; }; })(PANELS.menu);
-function diagLine(){ const l=window.__lay||{}; return `v298 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
+function diagLine(){ const l=window.__lay||{}; return `v299 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
 bindView=(function(prev){ return function(v){ prev(v); v=v||document; const cp=v.querySelector('#xcopy'); if(cp) cp.onclick=()=>{ const c=myCode(); (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Copied'),()=>{ const r=document.createRange(); r.selectNodeContents(v.querySelector('#xcode')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Code selected'); }); };
   const rs=v.querySelector('#xrest'); if(rs) rs.onclick=openRestore; }; })(bindView);
 new MutationObserver(()=>{ const onb=[...document.querySelectorAll('.onb')].find(x=>!x.querySelector('#onbrst')); const go=onb&&onb.querySelector('#go'); if(!go) return; const b=document.createElement('button'); b.id='onbrst'; b.className='btn ghost sm'; b.textContent='Already playing? Restore your game'; b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); openRestore(); }; go.insertAdjacentElement('afterend',b); }).observe(document.documentElement,{childList:true,subtree:true});
@@ -1072,7 +1072,7 @@ function openPlayers(){
     wave:{dmg:P(20,123), soak:P(.06,.33), soakTurns:6, desc:"Deals {dmg} water damage and reduces enemy's water resistance by {soak} for 6 turns."},
     souleater:{m:P(.8,.84), mpAtk:P(.4,.42), mp:P(8,16)},
     mshield:{v:P(.13,.67), el:'water'},
-    aircurrent:{el:'bolt'}, flicker:{el:'fire'}, hardened:{el:'nature'}, invuln:{el:'nature'}, roots:{el:'neutral'}, sweaty:{el:'neutral'}
+    aircurrent:{el:'bolt'}, flicker:{el:'fire'}, hardened:{el:'nature'}, invuln:{el:'nature'}, roots:{el:'neutral'}, sweaty:{el:'neutral', v:P(.18,.36)}
   };
   Object.entries(SHEET).forEach(([id,f])=>{ if(!SK[id]) return; Object.entries(f).forEach(([k,v])=>{ if(v===null) delete SK[id][k]; else SK[id][k]=v; });
     DEFAULT_SK[id]=JSON.parse(JSON.stringify(SK[id])); });
@@ -1880,6 +1880,27 @@ animateBattle=(function(prev){ return function(root,b,animating){ const r=prev(r
     setTimeout(()=>fxShards(rr.left+rr.width/2,rr.top+rr.height/2,Math.max(50,ar.width*.55)),120);
     const g=evs.find(e=>e.hyd); if(g&&ac){ setTimeout(()=>fxAura(ar.left+ar.width/2,ar.top+ar.height/2,ar.height,'water',Math.max(50,ar.width*.55)),Math.max(0,(g._d||1400)-520)); } }catch(_){}
   return r; }; })(animateBattle);
+// ---------- Sunzi (water foo-lion) and Trisaurus (triceratops): rares, shop only ----------
+(function(){
+  SK.bspray={n:'Blinding Spray', sn:'B. Spray', el:'water', t:'enemy', k:'hit', mp:[16,9.78], dmg:[22,15], blind:[.15,.0167]};
+  DEFAULT_SK.bspray=JSON.parse(JSON.stringify(SK.bspray));
+  ICON.mkbspray='<path d="M3 12c3-1.6 5-1.6 8 0M4 8.4c3 0 5 .8 7 2.4M4 15.6c3 0 5-.8 7-2.4" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/><circle cx="16" cy="12" r="4.6" fill="#fff"/><circle cx="19.6" cy="7.4" r="1.6" fill="#fff"/><circle cx="20.2" cy="16.6" r="1.4" fill="#fff"/>';
+  skIconKey=(function(prev){ return function(id){ return id==='bspray'?'mkbspray':prev(id); }; })(skIconKey);
+  ST_ICON.blind=['mkbspray','#2a8ae0']; BUFF_N.blind='Blinded';
+  stDesc=(function(prev){ return function(m,k){ if(k==='blind') return `${Math.round((m.st.blindV||0)*100)}% chance its attacks miss (${m.st.blind} turn${m.st.blind>1?'s':''})`; return prev(m,k); }; })(stDesc);
+  skillDesc=(function(prev){ return function(id,L){ if(id!=='bspray') return prev(id,L); const s=SK.bspray; return `Deals ${Math.round(skDmg('bspray',L||1))} water damage and blinds the foe: ${Math.round(lv(s.blind,L||1)*100)}% chance its attacks miss for 2 turns. Damage over time still lands.`; }; })(skillDesc);
+  FAM.sunzi={n:'Rare', el:'water', shape:'sunzi', base:{hp:80,atk:14,mp:56,spd:13}};
+  FAM.trisaurus={n:'Rare', el:'neutral', shape:'trisaurus', base:{hp:90,atk:16,mp:46,spd:10}};
+  const sunzi={id:'sunzi',n:'Sunzi',fam:'sunzi',col:['#d8803a','#2ac4b0','#f6dcb0'],tw:{},sk:['bspray','splash','wave','hardened'].filter(k=>SK[k]),rare:1};
+  const tris={id:'trisaurus',n:'Trisaurus',fam:'trisaurus',col:['#38b89a','#c8325a','#f2c84a'],tw:{},sk:['trample','cripple','berserk','hardened'].filter(k=>SK[k]),rare:1};
+  SP.push(sunzi,tris); SPI.sunzi=sunzi; SPI.trisaurus=tris; ATK_MOUTH.sunzi=[1.4,1.9,1]; ATK_MOUTH.trisaurus=[1.5,2,1];
+})();
+// MK passive symbols: Sweaty (two raindrops, orange) and Hardened (shield with a bar, green), shown in the status row for the whole battle
+(function(){
+  ICON.mksweaty='<path d="M15 3.6C12.6 7.4 11 9.8 11 12.2a4 4 0 0 0 8 0c0-2.4-1.6-4.8-4-8.6Z" fill="#fff"/><path d="M8 10.4C6.4 13 5.4 14.6 5.4 16.2a2.6 2.6 0 0 0 5.2 0c0-1.6-1-3.2-2.6-5.8Z" fill="#fff"/>';
+  ICON.mkhard='<path d="M5.2 5h13.6v7.6c0 3.6-3 5.8-6.8 7.4C8.2 18.4 5.2 16.2 5.2 12.6Z" fill="#fff"/><rect x="8.6" y="10" width="6.8" height="2.6" rx="1" fill="#2fa84f"/>';
+  Object.assign(MK_ICON,{sweaty:'mksweaty',hardened:'mkhard'});
+})();
 // everything above (every monster, incl. rares) is defined once this runs; only then may saves be cleaned up
 setTimeout(()=>{ window.__defsReady=true; try{ const n=purgeRetired(); fixTeam(); if(n) persist(); if(!B) render(); /* early renders ran before the rares existed, leaving empty roamers */ }catch(_){} },0);
 
@@ -1926,7 +1947,7 @@ openFriends=(function(prev){ return function(tab){ prev(tab); const sh=PANEL_LAS
 (function(){
   const base=window.__aiBase||aiChoose; const clone=b=>JSON.parse(JSON.stringify(b));
   const DOTS=['burn','poison','storm','frost','soul'], MINE_GOOD=['bubble','lsh','fsh','nsh','mshield','pers','fwall','absorb','focus','charge','crit','evade','wcry','eshift','soulh','roots','zap'];
-  const FOE_BAD=['cripple','crush','taunt','acid'];
+  const FOE_BAD=['cripple','crush','taunt','acid','blind'];
   function settle(c){ let g=0; while(!c.over&&c.phase==='pick'&&g++<4){ const s=c.pickSide; const i=aiPick(c,s); if(i==null||!pick(c,s,i)) break; } }
   function monVal(c,m,sd,k,s){ if(m.hp<=0) return 0; const st=m.st||{}; let x=70+110*m.hp/m.maxhp+14*m.mp/Math.max(1,m.maxmp)+0.08*m.atk;
     const benched=c.single&&sd.active!==sd.mons.indexOf(m); DOTS.forEach(d=>{ if(st[d]>0) x-=(benched?0.4:1)*Math.min(70,((st[d+'D']||0)*st[d])/m.maxhp*100*0.75); });

@@ -180,7 +180,7 @@ renderBattle = function(){
   } else if(mine){
     const m=a.m; const opts=castable(m);
     dock=`<div class="dwho">${B.mode==='local'?esc(b.sides[a.s].name)+' · ':''}<b>${m.n}</b> · swipe up to cast</div><div class="abil">${opts.map(id=>{ const k=SK[id]; const c=skCost(id,m.skl[id]||1); const can=m.mp>=c;
-      return `<button class="ab" data-sk="${id}" ${can?'':'disabled'}><span class="ab-slot"></span>${icon(skIconKey(id),EL[k.el].c,58)}${c?`<em>${c}</em>`:''}<b>${k.n}</b></button>`; }).join('')}</div>`;
+      return `<button class="ab" data-sk="${id}" ${can?'':'disabled'}><span class="ab-slot"></span>${icon(skIconKey(id),EL[k.el].c,58)}${c?`<em>${c}</em>`:''}<b>${k.sn||k.n}</b></button>`; }).join('')}</div>`;
   } else if(a){
     center = B.ctl[a.s]==='remote'||B.ctl[a.s]==='ai' ? `<div class="await sm">${B.ctl[a.s]==='ai'?esc(a.m.n)+' is thinking...':'Waiting for opponent...'}</div>` : (B.auto?'<div class="await sm">Auto battle...</div>':'');
   }

@@ -231,7 +231,7 @@ function renderBattle(){
   else if(myTurn){
     const m=a.m; const opts=castable(m);
     dock=`<div class="dwho">${B.mode==='local'?esc(b.sides[a.s].name)+' · ':''}<b>${m.n}</b> · swipe up to cast</div><div class="abil">${opts.map(id=>{ const k=SK[id]; const c=skCost(id,m.skl[id]||1); const can=m.mp>=c;
-      return `<button class="ab" data-sk="${id}" ${can?'':'disabled'}><span class="ab-slot"></span>${icon(skIconKey(id),EL[k.el].c,58)}${c?`<em>${c}</em>`:''}<b>${k.n}</b></button>`; }).join('')}</div>`;
+      return `<button class="ab" data-sk="${id}" ${can?'':'disabled'}><span class="ab-slot"></span>${icon(skIconKey(id),EL[k.el].c,58)}${c?`<em>${c}</em>`:''}<b>${k.sn||k.n}</b></button>`; }).join('')}</div>`;
   } else {
     dock=`<div class="dmsg">${B.auto&&B.ctl[a.s]==='human'?'Auto battle…':B.net&&B.ctl[a.s]==='remote'?`Waiting for ${esc(b.sides[a.s].name)}…`:B.net?'Sending…':`${esc(a.m.n)} is thinking…`}</div>`;
   }
