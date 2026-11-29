@@ -976,7 +976,7 @@ function openRestore(){
       if(!save||!save.name) return err('No game found for that code.');
       localStorage.setItem('mr-uid',code); if(ckey) localStorage.setItem('mr-key',ckey); localStorage.setItem(LS_KEY,JSON.stringify(save)); location.reload(); }catch(_){ err("Couldn't reach the server. Try again."); } }; }
 PANELS.menu=(function(prev){ return function(){ const c=myCode(); return prev()+`<div class="xfer"><b>Transfer code</b><span>Use it to move your game to another phone or to the home-screen app.</span><div class="xrow"><code id="xcode">${esc(c)}</code><button class="btn sm" id="xcopy">Copy</button></div><button class="btn ghost sm" id="xrest">Restore a game</button></div><div class="diag">${diagLine()}</div>`; }; })(PANELS.menu);
-function diagLine(){ const l=window.__lay||{}; return `v322 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
+function diagLine(){ const l=window.__lay||{}; return `v323 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
 bindView=(function(prev){ return function(v){ prev(v); v=v||document; const cp=v.querySelector('#xcopy'); if(cp) cp.onclick=()=>{ const c=myCode(); (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Copied'),()=>{ const r=document.createRange(); r.selectNodeContents(v.querySelector('#xcode')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Code selected'); }); };
   const rs=v.querySelector('#xrest'); if(rs) rs.onclick=openRestore; }; })(bindView);
 new MutationObserver(()=>{ const onb=[...document.querySelectorAll('.onb')].find(x=>!x.querySelector('#onbrst')); const go=onb&&onb.querySelector('#go'); if(!go) return; const b=document.createElement('button'); b.id='onbrst'; b.className='btn ghost sm'; b.textContent='Already playing? Restore your game'; b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); openRestore(); }; go.insertAdjacentElement('afterend',b); }).observe(document.documentElement,{childList:true,subtree:true});
@@ -2795,3 +2795,10 @@ monSVG=(function(prev){ const PUP=/<(circle|ellipse)\b[^>]*fill="(#120c08|#1c141
   renderHUD=(function(prev){ return function(){ const r=prev.apply(this,arguments); syncNP(); return r; }; })(renderHUD);
   window.syncNP=syncNP;
 })();
+
+// Pollen Bloom (MK): restores mana, then life, on the turn it's used — nothing over time
+(function(){ if(!SK.pollenbloom) return; SK.pollenbloom={n:'Pollen Bloom', sn:'P. Bloom', el:'nature', t:'self', k:'heal', mp:[20,7], mpHeal:[43,14], healFlat:[31,9]};
+  DEFAULT_SK.pollenbloom=JSON.parse(JSON.stringify(SK.pollenbloom));
+  skillDesc=(function(prev){ return function(id,L){ if(id==='pollenbloom'){ L=L||1; return `Restores ${Math.round(lv(SK.pollenbloom.mpHeal,L))} mana and ${Math.round(lv(SK.pollenbloom.healFlat,L))} life.`; } return prev(id,L); }; })(skillDesc); })();
+ICON.mkpollen='<g fill="#fff">'+[0,30,60,90,120,150,180,210,240,270,300,330].map(a=>`<ellipse cx="12" cy="5.2" rx="1.4" ry="3" transform="rotate(${a} 12 9.6)"/>`).join('')+'<circle cx="12" cy="9.6" r="2.2" fill="#2f9e44" stroke="#fff" stroke-width="1"/>'+[[6,16],[9,18.6],[12,17],[15,18.6],[18,16],[10.5,21],[13.5,21]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="1"/>`).join('')+'</g>';
+MK_ICON.pollenbloom='mkpollen';
