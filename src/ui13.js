@@ -976,7 +976,7 @@ function openRestore(){
       if(!save||!save.name) return err('No game found for that code.');
       localStorage.setItem('mr-uid',code); if(ckey) localStorage.setItem('mr-key',ckey); localStorage.setItem(LS_KEY,JSON.stringify(save)); location.reload(); }catch(_){ err("Couldn't reach the server. Try again."); } }; }
 PANELS.menu=(function(prev){ return function(){ const c=myCode(); return prev()+`<div class="xfer"><b>Transfer code</b><span>Use it to move your game to another phone or to the home-screen app.</span><div class="xrow"><code id="xcode">${esc(c)}</code><button class="btn sm" id="xcopy">Copy</button></div><button class="btn ghost sm" id="xrest">Restore a game</button></div><div class="diag">${diagLine()}</div>`; }; })(PANELS.menu);
-function diagLine(){ const l=window.__lay||{}; return `v316 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
+function diagLine(){ const l=window.__lay||{}; return `v317 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
 bindView=(function(prev){ return function(v){ prev(v); v=v||document; const cp=v.querySelector('#xcopy'); if(cp) cp.onclick=()=>{ const c=myCode(); (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Copied'),()=>{ const r=document.createRange(); r.selectNodeContents(v.querySelector('#xcode')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Code selected'); }); };
   const rs=v.querySelector('#xrest'); if(rs) rs.onclick=openRestore; }; })(bindView);
 new MutationObserver(()=>{ const onb=[...document.querySelectorAll('.onb')].find(x=>!x.querySelector('#onbrst')); const go=onb&&onb.querySelector('#go'); if(!go) return; const b=document.createElement('button'); b.id='onbrst'; b.className='btn ghost sm'; b.textContent='Already playing? Restore your game'; b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); openRestore(); }; go.insertAdjacentElement('afterend',b); }).observe(document.documentElement,{childList:true,subtree:true});
@@ -2744,3 +2744,16 @@ renderBattle=(function(prev){ return function(){ const old={};
 // adults lose their pupils (MK): drop the dark pupil and its catch-light, leaving a solid iris or blank eye
 monSVG=(function(prev){ const PUP=/<(circle|ellipse)\b[^>]*fill="(#120c08|#1c1410|#1c1c1e)"[^>]*\/>(\s*<circle\b[^>]*fill="#fff"[^>]*\/>)?/g;
   return function(spId,lvl,cls){ const s=prev.apply(this,arguments); if(stageOf(lvl||1)<2||typeof s!=='string') return s; const sp=SPI[spId]; if(sp&&/pengu/.test(sp.fam)) return s.replace(/(<circle\b[^>]*)fill="#120c08"([^>]*\/>)(\s*<circle\b[^>]*fill="#fff"[^>]*\/>)?/g,'$1fill="#fffdf6" stroke="#2a1d16" stroke-width="1.2"$2'); return s.replace(/(<(?:circle|ellipse)\b[^>]*)fill="#1a120c"([^>]*\/>)(\s*<circle\b[^>]*fill="#fff"[^>]*\/>)?/g,'$1fill="#fffdf6" stroke="#2a1d16" stroke-width="1.2"$2').replace(PUP,''); }; })(monSVG);
+
+// MK: unread-mail pill at the end of the name bar (red, mail icon + count), mirrors the mailbox badge
+(function(){
+  const ICO='<svg viewBox="0 0 24 24" width="15" height="15"><rect x="3" y="6" width="18" height="12.5" rx="2" fill="#4aa8f0" stroke="#fff" stroke-width="1.6"/><path d="M3.8 7.2 12 13l8.2-5.8" fill="none" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+  function syncNP(){ try{ const mn=document.getElementById('mailn'); const n=mn&&mn.style.display!=='none'?(parseInt(mn.textContent,10)||0):0;
+    document.querySelectorAll('.hbar.name').forEach(bar=>{ let p=bar.querySelector('.npill');
+      if(!n){ if(p) p.remove(); return; }
+      if(!p){ p=document.createElement('button'); p.className='npill'; p.onclick=e=>{ e.stopPropagation(); openPanel('quests'); }; bar.appendChild(p); }
+      p.innerHTML=ICO+'<b>'+n+'</b>'; }); }catch(_){} }
+  render=(function(prev){ return function(){ const r=prev.apply(this,arguments); syncNP(); return r; }; })(render);
+  renderHUD=(function(prev){ return function(){ const r=prev.apply(this,arguments); syncNP(); return r; }; })(renderHUD);
+  window.syncNP=syncNP;
+})();
