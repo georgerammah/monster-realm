@@ -1887,7 +1887,7 @@ function skillDesc(id, L){
     case 'heal': return s.hot?`Regrows ${pct(lv(s.hot,L))} of max life each turn for ${s.turns} turns.`:`Heals ${pct(lv(s.heal,L))} of max life${s.cleanse?' and removes burn, poison, storm and cripple':''}.`;
     case 'drain': return s.stealHp?`Steals ${Math.round(lv(s.stealHp,L))} life from the foe and heals your monster by that much.`:`Steals ${Math.round(lv(s.steal,L))} mana from a foe.`;
     case 'passive': return ({pers:`Deals ${pct(lv(s.v,L))} more damage while below 40% life.`, grounded:`Takes ${pct(lv(s.v,L))} less lightning damage.`,
-      sweaty:`Naturally has a ${pct(lv(s.v,L))} resistance to fire and water attacks.`, thick:`Takes ${pct(lv(s.v,L))} less damage from everything.`,
+      sweaty:`Naturally has a ${pct(lv(s.v,L))} resistance to fire and water attacks.`, thick:`Naturally tough, reducing all physical damage taken by ${pct(lv(s.v,L))}.`,
       hard:`Takes ${pct(lv(s.v,L))} less physical damage.`, fury:`Physical attacks deal ${pct(lv(s.v,L))} more damage.`, roots:`Recovers ${pct(lv(s.v,L))} of max life after each of its turns.`, camel:`Regains ${Math.round(lv(s.v,L))} extra mana every turn.`})[s.p];
   }
   return '';
@@ -2077,7 +2077,7 @@ function dealHit(b, as, ds, di, mult, el, dmgMods, pierce){
   if(d.st.wrathf>0){ if(el==='fire'||el==='bolt') dmg*=1-(d.st.wrathfV||0); else if(el==='water'||el==='nature') dmg*=1+(d.st.wrathfrV||0); }
   const crit = !b._noCrit && a.st.crit>0 && rnd(b)<a.st.critV; if(crit) dmg*=2;
   if(a.pas.pounce) dmg*=1+a.pas.pounce;
-  if(d.pas.thick) dmg*=1-d.pas.thick;
+  if(d.pas.thick && (!el||el==='neutral')) dmg*=1-d.pas.thick; // Thick Skin: physical only
   if(el==='bolt' && d.pas.grounded) dmg*=1-d.pas.grounded;
   if((el==='fire'||el==='water') && d.pas.sweaty) dmg*=1-d.pas.sweaty;
   if(a.pas.fury && b._sk==='basic') dmg+=a.pas.fury;
@@ -5076,7 +5076,7 @@ function splash(){
     const loading=()=>{
     const sparks=Array.from({length:26},()=>{ const s=(.5+Math.random()*1.3).toFixed(2); return `<i class="spark glow" style="left:${Math.random()*100}%;--dx:${(Math.random()*80-40).toFixed(0)}px;--s:${s};animation-duration:${(5+Math.random()*6).toFixed(1)}s;animation-delay:-${(Math.random()*10).toFixed(1)}s"></i>`; }).join('');
     el.innerHTML=`${sparks}<div class="sp-plate"><div class="sp-mon l">${monSVG('pyrodrake',22)}</div><div class="sp-mon r">${monSVG('thundra',22)}</div><div class="sp-title"><span>Monster</span><span>Realm</span></div></div>
-      <div class="ld-box"><div class="ld-t" id="sptxt">Checking Content...</div><div class="ld-bar"><i></i></div></div><div class="ld-studio">Tiny Tusk Studios</div><div class="ld-ver">v1.0 (324).0</div>`;
+      <div class="ld-box"><div class="ld-t" id="sptxt">Checking Content...</div><div class="ld-bar"><i></i></div></div><div class="ld-studio">Tiny Tusk Studios</div><div class="ld-ver">v1.0 (325).0</div>`;
     const bar=el.querySelector('.ld-bar i'), txt=el.querySelector('#sptxt');
     let done=false; const finish=()=>{ if(done) return; done=true; el.classList.add('out'); setTimeout(()=>{ el.remove(); res(); },500); };
     setTimeout(()=>{
@@ -6736,7 +6736,7 @@ function openRestore(){
       if(!save||!save.name) return err('No game found for that code.');
       localStorage.setItem('mr-uid',code); if(ckey) localStorage.setItem('mr-key',ckey); localStorage.setItem(LS_KEY,JSON.stringify(save)); location.reload(); }catch(_){ err("Couldn't reach the server. Try again."); } }; }
 PANELS.menu=(function(prev){ return function(){ const c=myCode(); return prev()+`<div class="xfer"><b>Transfer code</b><span>Use it to move your game to another phone or to the home-screen app.</span><div class="xrow"><code id="xcode">${esc(c)}</code><button class="btn sm" id="xcopy">Copy</button></div><button class="btn ghost sm" id="xrest">Restore a game</button></div><div class="diag">${diagLine()}</div>`; }; })(PANELS.menu);
-function diagLine(){ const l=window.__lay||{}; return `v324 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
+function diagLine(){ const l=window.__lay||{}; return `v325 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
 bindView=(function(prev){ return function(v){ prev(v); v=v||document; const cp=v.querySelector('#xcopy'); if(cp) cp.onclick=()=>{ const c=myCode(); (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Copied'),()=>{ const r=document.createRange(); r.selectNodeContents(v.querySelector('#xcode')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Code selected'); }); };
   const rs=v.querySelector('#xrest'); if(rs) rs.onclick=openRestore; }; })(bindView);
 new MutationObserver(()=>{ const onb=[...document.querySelectorAll('.onb')].find(x=>!x.querySelector('#onbrst')); const go=onb&&onb.querySelector('#go'); if(!go) return; const b=document.createElement('button'); b.id='onbrst'; b.className='btn ghost sm'; b.textContent='Already playing? Restore your game'; b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); openRestore(); }; go.insertAdjacentElement('afterend',b); }).observe(document.documentElement,{childList:true,subtree:true});
@@ -7781,6 +7781,7 @@ Object.assign(SK.nshield,{amt:[46,12], turns:4}); DEFAULT_SK.nshield=JSON.parse(
 skillDesc=(function(prev){ return function(id,L){ if(id==='nshield') return `Reduces all attack damage by ${Math.round(lv(SK.nshield.amt,L||1))} for ${SK.nshield.turns} turns.`; return prev(id,L); }; })(skillDesc);
 stDesc=(function(prev){ return function(m,k){ if(k==='nsh') return `Reduces all attack damage by ${m.st.nshHp|0} (${m.st.nsh} turn${m.st.nsh>1?'s':''})`; return prev(m,k); }; })(stDesc);
 function itemAbilLine(id){ const f=(ITEMS[id]&&ITEMS[id].fx)||{}; if(f.dflat) return `Strike with all your might, increasing damage by ${f.dflat} but taking ${f.tflat|0} more damage.`; return itemLine(id)+(/[.!]$/.test(itemLine(id))?'':'.'); }
+SK.thickskin.v=[.16,.02]; DEFAULT_SK.thickskin=JSON.parse(JSON.stringify(SK.thickskin));
 // everything above (every monster, incl. rares) is defined once this runs; only then may saves be cleaned up
 setTimeout(()=>{ window.__defsReady=true; try{ const n=purgeRetired(); fixTeam(); if(n) persist(); if(!B) render(); /* early renders ran before the rares existed, leaving empty roamers */ }catch(_){} },0);
 

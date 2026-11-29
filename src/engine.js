@@ -110,7 +110,7 @@ function skillDesc(id, L){
     case 'heal': return s.hot?`Regrows ${pct(lv(s.hot,L))} of max life each turn for ${s.turns} turns.`:`Heals ${pct(lv(s.heal,L))} of max life${s.cleanse?' and removes burn, poison, storm and cripple':''}.`;
     case 'drain': return s.stealHp?`Steals ${Math.round(lv(s.stealHp,L))} life from the foe and heals your monster by that much.`:`Steals ${Math.round(lv(s.steal,L))} mana from a foe.`;
     case 'passive': return ({pers:`Deals ${pct(lv(s.v,L))} more damage while below 40% life.`, grounded:`Takes ${pct(lv(s.v,L))} less lightning damage.`,
-      sweaty:`Naturally has a ${pct(lv(s.v,L))} resistance to fire and water attacks.`, thick:`Takes ${pct(lv(s.v,L))} less damage from everything.`,
+      sweaty:`Naturally has a ${pct(lv(s.v,L))} resistance to fire and water attacks.`, thick:`Naturally tough, reducing all physical damage taken by ${pct(lv(s.v,L))}.`,
       hard:`Takes ${pct(lv(s.v,L))} less physical damage.`, fury:`Physical attacks deal ${pct(lv(s.v,L))} more damage.`, roots:`Recovers ${pct(lv(s.v,L))} of max life after each of its turns.`, camel:`Regains ${Math.round(lv(s.v,L))} extra mana every turn.`})[s.p];
   }
   return '';
@@ -300,7 +300,7 @@ function dealHit(b, as, ds, di, mult, el, dmgMods, pierce){
   if(d.st.wrathf>0){ if(el==='fire'||el==='bolt') dmg*=1-(d.st.wrathfV||0); else if(el==='water'||el==='nature') dmg*=1+(d.st.wrathfrV||0); }
   const crit = !b._noCrit && a.st.crit>0 && rnd(b)<a.st.critV; if(crit) dmg*=2;
   if(a.pas.pounce) dmg*=1+a.pas.pounce;
-  if(d.pas.thick) dmg*=1-d.pas.thick;
+  if(d.pas.thick && (!el||el==='neutral')) dmg*=1-d.pas.thick; // Thick Skin: physical only
   if(el==='bolt' && d.pas.grounded) dmg*=1-d.pas.grounded;
   if((el==='fire'||el==='water') && d.pas.sweaty) dmg*=1-d.pas.sweaty;
   if(a.pas.fury && b._sk==='basic') dmg+=a.pas.fury;
