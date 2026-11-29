@@ -5076,7 +5076,7 @@ function splash(){
     const loading=()=>{
     const sparks=Array.from({length:26},()=>{ const s=(.5+Math.random()*1.3).toFixed(2); return `<i class="spark glow" style="left:${Math.random()*100}%;--dx:${(Math.random()*80-40).toFixed(0)}px;--s:${s};animation-duration:${(5+Math.random()*6).toFixed(1)}s;animation-delay:-${(Math.random()*10).toFixed(1)}s"></i>`; }).join('');
     el.innerHTML=`${sparks}<div class="sp-plate"><div class="sp-mon l">${monSVG('pyrodrake',22)}</div><div class="sp-mon r">${monSVG('thundra',22)}</div><div class="sp-title"><span>Monster</span><span>Realm</span></div></div>
-      <div class="ld-box"><div class="ld-t" id="sptxt">Checking Content...</div><div class="ld-bar"><i></i></div></div><div class="ld-studio">Tiny Tusk Studios</div><div class="ld-ver">v1.0 (319).0</div>`;
+      <div class="ld-box"><div class="ld-t" id="sptxt">Checking Content...</div><div class="ld-bar"><i></i></div></div><div class="ld-studio">Tiny Tusk Studios</div><div class="ld-ver">v1.0 (320).0</div>`;
     const bar=el.querySelector('.ld-bar i'), txt=el.querySelector('#sptxt');
     let done=false; const finish=()=>{ if(done) return; done=true; el.classList.add('out'); setTimeout(()=>{ el.remove(); res(); },500); };
     setTimeout(()=>{
@@ -6736,7 +6736,7 @@ function openRestore(){
       if(!save||!save.name) return err('No game found for that code.');
       localStorage.setItem('mr-uid',code); if(ckey) localStorage.setItem('mr-key',ckey); localStorage.setItem(LS_KEY,JSON.stringify(save)); location.reload(); }catch(_){ err("Couldn't reach the server. Try again."); } }; }
 PANELS.menu=(function(prev){ return function(){ const c=myCode(); return prev()+`<div class="xfer"><b>Transfer code</b><span>Use it to move your game to another phone or to the home-screen app.</span><div class="xrow"><code id="xcode">${esc(c)}</code><button class="btn sm" id="xcopy">Copy</button></div><button class="btn ghost sm" id="xrest">Restore a game</button></div><div class="diag">${diagLine()}</div>`; }; })(PANELS.menu);
-function diagLine(){ const l=window.__lay||{}; return `v319 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
+function diagLine(){ const l=window.__lay||{}; return `v320 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
 bindView=(function(prev){ return function(v){ prev(v); v=v||document; const cp=v.querySelector('#xcopy'); if(cp) cp.onclick=()=>{ const c=myCode(); (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Copied'),()=>{ const r=document.createRange(); r.selectNodeContents(v.querySelector('#xcode')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Code selected'); }); };
   const rs=v.querySelector('#xrest'); if(rs) rs.onclick=openRestore; }; })(bindView);
 new MutationObserver(()=>{ const onb=[...document.querySelectorAll('.onb')].find(x=>!x.querySelector('#onbrst')); const go=onb&&onb.querySelector('#go'); if(!go) return; const b=document.createElement('button'); b.id='onbrst'; b.className='btn ghost sm'; b.textContent='Already playing? Restore your game'; b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); openRestore(); }; go.insertAdjacentElement('afterend',b); }).observe(document.documentElement,{childList:true,subtree:true});
@@ -7766,6 +7766,10 @@ MK_ICON.haymaker='mkko';
     if(k==='wrathf') return `Takes ${P(t.wrathfV||0)} less fire and lightning damage, ${P(t.wrathfR||0)} more water and nature damage ${T(t.wrathf)}`;
     return prev(m,k); }; })(stDesc);
 })();
+// Torvald (MK rare): viking penguin
+(function(){ FAM.torvald={n:'Rare', el:'water', shape:'torvald', base:{hp:86,atk:16,mp:40,spd:9}};
+  const sp={id:'torvald',n:'Torvald',fam:'torvald',col:['#3a3f50','#2f8a5a','#f4f6fa'],tw:{},sk:['calmfocus','wrathfocus','camelback','hardened'].filter(k=>SK[k]),rare:1};
+  SP.push(sp); SPI.torvald=sp; ATK_MOUTH.torvald=[1.5,1.9,1]; })();
 // everything above (every monster, incl. rares) is defined once this runs; only then may saves be cleaned up
 setTimeout(()=>{ window.__defsReady=true; try{ const n=purgeRetired(); fixTeam(); if(n) persist(); if(!B) render(); /* early renders ran before the rares existed, leaving empty roamers */ }catch(_){} },0);
 
@@ -9445,6 +9449,40 @@ ART4.trisaurus=function(sp,st,id){ const baby=st===0, adult=st===2;
     [[0,0],[6,2]].forEach(([dx,dy],k)=>{ const x0=hx+dx-2, y0=hy-r*.6+dy; g+=`<path d="M${x0-3} ${y0} Q${x0+hl*.3} ${y0-hl*.7} ${x0+hl*.75} ${y0-hl} Q${x0+hl*.35} ${y0-hl*.4} ${x0+3} ${y0+1}Z" fill="url(#${H})" ${a4s(1.3)}/>`; }); }
   g+=a4eye(hx+r*.25,hy-r*.1,baby?3.8:2.8,'#e8a020',st,.5);
   if(st>=1) g+=`<path d="M${hx+r*.25-3.2} ${hy-r*.1-3} L${hx+r*.25+3.4} ${hy-r*.1-1}" stroke="${A4OL}" stroke-width="1.8" stroke-linecap="round"/>`;
+  return d+g+'</g>'; };
+
+// ---------- Torvald: viking penguin (horned helmet, red beard, green cape, round shield, axe) ----------
+ART4.torvald=function(sp,st,id){ const baby=st===0, teen=st===1, adult=st===2;
+  const bk='#2a2e3a', wh='#f4f6fa', B=id+'b', W=id+'w'; let d=`<defs>${a4g(B,'#3a3f50')}${a4g(W,wh,25,-20)}</defs>`, g=a4shadow(48,baby?16:24);
+  const sc=baby?.78:teen?.9:1; g+=`<g transform="translate(48 92) scale(${sc}) translate(-48 -92)">`;
+  // cape behind
+  if(!baby) g+=`<path d="M34 46 Q18 62 22 86 L30 82 L34 88 L40 82 L44 86 Q42 64 50 46Z" fill="#2f8a5a" ${a4s(1.5)}/><path d="M24 82 l3 -3 l3 4 l3 -4 l3 4" fill="none" stroke="#1e5e3c" stroke-width="1.4"/>`;
+  // feet
+  g+=`<path d="M38 88 q-6 1 -8 4 h12Z M54 88 q6 1 8 4 h-12Z" fill="#f2a01e" ${a4s(1.3)}/>`;
+  // body
+  g+=`<path d="M48 ${baby?52:40} Q${baby?66:70} ${baby?56:44} ${baby?66:68} 72 Q66 90 48 90 Q30 90 30 72 Q${baby?30:28} ${baby?56:44} 48 ${baby?52:40}Z" fill="url(#${B})" ${a4s()}/>`;
+  g+=`<path d="M48 ${baby?60:52} Q${baby?60:62} ${baby?62:56} ${baby?60:62} 74 Q60 87 48 87 Q36 87 36 74 Q36 ${baby?62:56} 48 ${baby?60:52}Z" fill="url(#${W})"/>`;
+  if(!baby) g+=`<path d="M33 66 Q48 70 63 66 L63 70 Q48 74 33 70Z" fill="#7a5a3a" ${a4s(1.2)}/><rect x="45" y="66.6" width="6" height="5" rx="1" fill="#e8c43a" ${a4s(1)}/>`;
+  // axe (back hand)
+  if(!baby) g+=`<path d="M34 70 L26 86" stroke="#7a5a3a" stroke-width="3" stroke-linecap="round"/><path d="M28 80 q-8 -2 -10 6 q6 4 12 -1Z" fill="#d8dee8" ${a4s(1.3)}/>`;
+  // head
+  const hx=50, hy=baby?50:36;
+  g+=`<ellipse cx="${hx}" cy="${hy}" rx="${baby?13:11}" ry="${baby?12:10}" fill="url(#${B})" ${a4s()}/>`;
+  g+=`<path d="M${hx-6} ${hy+1} Q${hx} ${hy-4} ${hx+8} ${hy+1} Q${hx+6} ${hy+7} ${hx} ${hy+7} Q${hx-5} ${hy+6} ${hx-6} ${hy+1}Z" fill="${wh}"/>`;
+  g+=a4eye(hx+3,hy-1,baby?3.4:2.6,'#3a6ab8',st,.5);
+  // beak
+  g+=`<path d="M${hx+7} ${hy+2} L${hx+15} ${hy+4} L${hx+7} ${hy+6}Z" fill="#f2a01e" ${a4s(1.2)}/>`;
+  // red beard (teen small, adult big)
+  if(!baby){ const L=adult?18:10; let m=`M${hx-2} ${hy+5}`; for(let i=0;i<5;i++){ m+=` L${hx-2+i*2.6} ${hy+5+L-(i%2)*4} L${hx+.6+i*2.6} ${hy+6}`; } g+=`<path d="${m}Z" fill="#e0502a" ${a4s(1.2)}/>`;
+    g+=`<path d="M${hx-4} ${hy+5} Q${hx+4} ${hy+8} ${hx+12} ${hy+5}" fill="none" stroke="#e0502a" stroke-width="3.4" stroke-linecap="round"/>`; }
+  // helmet with horns
+  const hr=baby?0:adult?1:.6;
+  if(!baby){ g+=`<path d="M${hx-12} ${hy-3} Q${hx-12} ${hy-14} ${hx} ${hy-14} Q${hx+12} ${hy-14} ${hx+12} ${hy-3}Z" fill="#9a8a6a" ${a4s(1.4)}/><path d="M${hx-12.5} ${hy-3} H${hx+12.5}" stroke="${A4OL}" stroke-width="3.2"/><path d="M${hx-12.5} ${hy-3} H${hx+12.5}" stroke="#c8b07a" stroke-width="1.8"/><circle cx="${hx}" cy="${hy-11}" r="2" fill="#c8b07a" ${a4s(1)}/>`;
+    g+=`<path d="M${hx-11} ${hy-8} Q${hx-26*hr} ${hy-6} ${hx-24*hr} ${hy-26*hr} Q${hx-20*hr} ${hy-14} ${hx-9} ${hy-12}Z M${hx+11} ${hy-8} Q${hx+26*hr} ${hy-6} ${hx+24*hr} ${hy-26*hr} Q${hx+20*hr} ${hy-14} ${hx+9} ${hy-12}Z" fill="#f2ecd8" ${a4s(1.3)}/>`; }
+  else g+=`<path d="M${hx-2} ${hy-12} q-2 -6 3 -7 q-1 4 2 6Z" fill="url(#${B})" ${a4s(1)}/>`;
+  // round shield in front (teen small, adult big)
+  if(!baby){ const R=adult?14:10, cx=adult?66:64, cy=adult?66:68; g+=`<ellipse cx="${cx}" cy="${cy}" rx="${R*.75}" ry="${R}" fill="#a8743a" ${a4s(1.5)}/><ellipse cx="${cx}" cy="${cy}" rx="${R*.75-3}" ry="${R-3}" fill="none" stroke="#c8c8d0" stroke-width="2.4"/><circle cx="${cx}" cy="${cy}" r="${R*.28}" fill="#c8c8d0" ${a4s(1.1)}/>`; }
+  else g+=`<path d="M33 66 q-5 6 -2 12 M63 66 q5 6 2 12" stroke="${bk}" stroke-width="4" stroke-linecap="round"/>`;
   return d+g+'</g>'; };
 
 </script>
