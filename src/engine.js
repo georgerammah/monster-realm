@@ -228,7 +228,7 @@ function beginTurn(b){
     tagEv(); b._tgN=(b._tgN|0)+1;
     b.turnSide=a.s; // whose turn this is; a KO never changes the alternation
     const st=m.st;
-    ['bubble','lsh','fsh','fwall','nsh','ash','mshield','absorb','crit','focus','evade','cripple','blind','pers','soak','scorch','eshift','crush','wcry','wdef'].forEach(k=>{ if(st[k]>0){ if(st[k+'F']){ st[k+'F']=0; return; } st[k]--; if(!st[k]&&st[k+'Hp']!=null) st[k+'Hp']=0; } }); tickStacks(st);
+    ['bubble','lsh','fsh','fwall','nsh','ash','mshield','absorb','crit','focus','evade','cripple','blind','bers','pers','soak','scorch','eshift','crush','wcry','wdef'].forEach(k=>{ if(st[k]>0){ if(st[k+'F']){ st[k+'F']=0; return; } st[k]--; if(!st[k]&&st[k+'Hp']!=null) st[k+'Hp']=0; } }); tickStacks(st);
     const stunned=st.stun>0; if(stunned){ log(b,`${m.n} is stunned and can't move!`); b.ev.push({k:'stun',s:a.s,i:a.i,ph:1}); }
     for(const [k,el,nm] of [['burn','fire','its burn'],['poison','nature','poison'],['storm','bolt','the storm'],['frost','water','the blizzard'],['soul','nature','soul drain']]){
       if(st[k]>0 && m.hp>0){ const d=Math.min(m.hp,Math.max(1,Math.round(st[k+'D']*(b.sdMul||1)))); m.hp=Math.max(0,m.hp-d); st[k]--; b.ev.push({k:'dot',s:a.s,i:a.i,v:d,el,dk:k,ph:1}); log(b,`${m.n} is hurt by ${nm}.`);
@@ -299,6 +299,7 @@ function dealHit(b, as, ds, di, mult, el, dmgMods, pierce){
   if(el==='nature' && d.st.acid>0) dmg*=1+(d.st.acidV||0);
   if(a.st.eshift>0 && (el==='bolt'||el==='neutral')) dmg*=1-(a.st.eshiftV||0);
   if(d.st.eshift>0 && (el==='fire'||el==='water')) dmg*=1+(d.st.eshiftR||0);
+  if(d.st.bers>0) dmg*=1+(d.st.bersR||0);
   if(d.st.calmf>0){ if(el==='water'||el==='nature') dmg*=1-(d.st.calmfV||0); else if(el==='fire'||el==='bolt') dmg*=1+(d.st.calmfrV||0); }
   if(d.st.wrathf>0){ if(el==='fire'||el==='bolt') dmg*=1-(d.st.wrathfV||0); else if(el==='water'||el==='nature') dmg*=1+(d.st.wrathfrV||0); }
   const crit = !b._noCrit && a.st.crit>0 && rnd(b)<a.st.critV; if(crit) dmg*=2;
@@ -362,7 +363,7 @@ function act(b, action){
   log(b, `${a.m.n} used ${sk.n}.`);
   const foe = 1-a.s, me=a.m;
   if(sk.k==='hit'){
-    let mod=1; if(me.st.focus>0) mod*=1+me.st.focusV; if(me.st.charge>0){ mod*=1+me.st.chargeV; me.st.charge=0; }
+    let mod=1; if(me.st.focus>0) mod*=1+me.st.focusV; if(me.st.bers>0) mod*=1+(me.st.bersV||0); if(me.st.charge>0){ mod*=1+me.st.chargeV; me.st.charge=0; }
     const targets = sk.t==='allE' ? (b.single?[b.sides[foe].active]:b.sides[foe].mons.map((m,i)=>i)).filter(i=>b.sides[foe].mons[i].hp>0) : [tgt];
     let tot=0; const ev0=b.ev.length;
     b._blindMiss = me.st.blind>0 && rnd(b)<me.st.blindV; me.st.blind=0; // Blinding Spray: one roll for the next attack, then it's used up
