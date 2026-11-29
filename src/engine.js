@@ -235,7 +235,7 @@ function beginTurn(b){
         if(st[k+'H']&&st[k+'By']){ const c=b.sides[st[k+'By'][0]]&&b.sides[st[k+'By'][0]].mons[st[k+'By'][1]]; if(c&&c.hp>0){ const h=Math.min(c.maxhp-c.hp,st[k+'H']); c.hp+=h; b.ev.push({k:'heal',s:st[k+'By'][0],i:st[k+'By'][1],v:st[k+'H'],rv:h,ph:1}); } } }
     }
     // Soul Drain's heal is the caster's own buff: it ticks on the caster's turns (frozen while benched) and Purge keeps it
-    if(st.nsh>0 && m.hp>0){ const h=Math.min(m.maxhp-m.hp,Math.max(1,Math.round(m.maxhp*0.04))); m.hp+=h; b.ev.push({k:'heal',s:a.s,i:a.i,v:h,rv:h,end:1,ph:2}); }
+
     if(m.hp<=0){ log(b,`${m.n} fainted.`); if(checkOver(b)) return; if(b.single){ needPicks(b); return; } b.turnIdx++; continue; }
     if(stunned){ st.stun--; if(m.hp>0) endRegen(b,a,m,{s:999,r:999}); b.turnIdx++; continue; }
     b.swapped=false;
