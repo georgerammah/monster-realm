@@ -976,7 +976,7 @@ function openRestore(){
       if(!save||!save.name) return err('No game found for that code.');
       localStorage.setItem('mr-uid',code); if(ckey) localStorage.setItem('mr-key',ckey); localStorage.setItem(LS_KEY,JSON.stringify(save)); location.reload(); }catch(_){ err("Couldn't reach the server. Try again."); } }; }
 PANELS.menu=(function(prev){ return function(){ const c=myCode(); return prev()+`<div class="xfer"><b>Transfer code</b><span>Use it to move your game to another phone or to the home-screen app.</span><div class="xrow"><code id="xcode">${esc(c)}</code><button class="btn sm" id="xcopy">Copy</button></div><button class="btn ghost sm" id="xrest">Restore a game</button></div><div class="diag">${diagLine()}</div>`; }; })(PANELS.menu);
-function diagLine(){ const l=window.__lay||{}; return `v318 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
+function diagLine(){ const l=window.__lay||{}; return `v319 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
 bindView=(function(prev){ return function(v){ prev(v); v=v||document; const cp=v.querySelector('#xcopy'); if(cp) cp.onclick=()=>{ const c=myCode(); (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Copied'),()=>{ const r=document.createRange(); r.selectNodeContents(v.querySelector('#xcode')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Code selected'); }); };
   const rs=v.querySelector('#xrest'); if(rs) rs.onclick=openRestore; }; })(bindView);
 new MutationObserver(()=>{ const onb=[...document.querySelectorAll('.onb')].find(x=>!x.querySelector('#onbrst')); const go=onb&&onb.querySelector('#go'); if(!go) return; const b=document.createElement('button'); b.id='onbrst'; b.className='btn ghost sm'; b.textContent='Already playing? Restore your game'; b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); openRestore(); }; go.insertAdjacentElement('afterend',b); }).observe(document.documentElement,{childList:true,subtree:true});
@@ -1984,8 +1984,8 @@ ICON.mkpp='<path d="M7 8.6v7.2M3.4 12.2h7.2M17 8.6v7.2M13.4 12.2h7.2" stroke="#f
 MK_ICON.haymaker='mkko';
 // Calming Focus / Wrathful Focus (MK): trade resistances between element pairs
 (function(){
-  SK.calmfocus={n:'Calming Focus', sn:'C. Focus', el:'nature', t:'self', k:'buff', mp:[20,5], buff:'calmf', v:[.16,.01], v2:[.05,.01], turns:4};
-  SK.wrathfocus={n:'Wrathful Focus', sn:'W. Focus', el:'fire', t:'self', k:'buff', mp:[20,5], buff:'wrathf', v:[.16,.01], v2:[.05,.01], turns:4};
+  SK.calmfocus={n:'Calming Focus', sn:'C. Focus', el:'nature', dmgEl:'neutral', t:'enemy', k:'hit', m:[1,0], mp:[20,5], rstack:'calmf', v:[.16,.01], v2:[.05,.01]};
+  SK.wrathfocus={n:'Wrathful Focus', sn:'W. Focus', el:'fire', dmgEl:'neutral', t:'enemy', k:'hit', m:[1,0], mp:[20,5], rstack:'wrathf', v:[.16,.01], v2:[.05,.01]};
   ['calmfocus','wrathfocus'].forEach(k=>{ DEFAULT_SK[k]=JSON.parse(JSON.stringify(SK[k])); });
   ICON.mkcalm='<path d="M12 16.6a4.4 4.4 0 1 1 4.4-4.4c0 1.7-1.4 3-3 3s-2.6-1.1-2.6-2.4 1-2 2-2" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>'+[-150,-120,-90,-60,-30].map(a=>{ const r=a*Math.PI/180; return `<path d="M${(12+Math.cos(r)*7.4).toFixed(1)} ${(12.2+Math.sin(r)*7.4).toFixed(1)} L${(12+Math.cos(r)*9.6).toFixed(1)} ${(12.2+Math.sin(r)*9.6).toFixed(1)}" stroke="#fff" stroke-width="2" stroke-linecap="round"/>`; }).join('')+'<path d="M4.4 15.6l1.8-.6M19.6 15.6l-1.8-.6" stroke="#fff" stroke-width="2" stroke-linecap="round"/>';
   ICON.mkwrath='<path d="M3.6 12c2.4-4 5.4-5.6 8.6-5.6 3.4 0 6.2 1.8 8.2 5.6-2 3.8-4.8 5.6-8.2 5.6-3.2 0-6.2-1.6-8.6-5.6Z" fill="none" stroke="#fff" stroke-width="1.9" stroke-linejoin="round"/><circle cx="13.4" cy="11.6" r="2.6" fill="#fff"/><path d="M5 7.4c2-1.8 4.6-2.8 7.4-2.6M19 16.8c-1.6 1.4-3.6 2.4-6 2.6" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>';
@@ -1993,9 +1993,14 @@ MK_ICON.haymaker='mkko';
   ST_ICON.calmf=['mkcalm',EL.nature.c]; ST_ICON.wrathf=['mkwrath',EL.fire.c]; BUFF_N.calmf='Calming Focus'; BUFF_N.wrathf='Wrathful Focus';
   const P=v=>Math.round(v*100)+'%', T=t=>`(${t} turn${t>1?'s':''})`;
   skillDesc=(function(prev){ return function(id,L){ L=L||1; const s=SK[id];
-    if(id==='calmfocus') return `Increases your water and nature resistance by ${P(lv(s.v,L))} and decreases your fire and lightning resistance by ${P(lv(s.v2,L))} for ${s.turns} turns.`;
-    if(id==='wrathfocus') return `Increases your fire and lightning resistance by ${P(lv(s.v,L))} and decreases your water and nature resistance by ${P(lv(s.v2,L))} for ${s.turns} turns.`;
+    if(id==='calmfocus') return `Increases your water and nature resistance by ${P(lv(s.v,L))} and decreases your fire and lightning resistance by ${P(lv(s.v2,L))}. Deals your regular attack damage as physical damage.`;
+    if(id==='wrathfocus') return `Increases your fire and lightning resistance by ${P(lv(s.v,L))} and decreases your water and nature resistance by ${P(lv(s.v2,L))}. Deals your regular attack damage as physical damage.`;
     return prev(id,L); }; })(skillDesc);
+  stList0=(function(prev){ return function(m){ const out=prev(m).filter(x=>x.k!=='calmf'&&x.k!=='wrathf'); const P2=v=>Math.round(v*100)+'%';
+    [['calmf','calmfocus','water and nature','fire and lightning'],['wrathf','wrathfocus','fire and lightning','water and nature']].forEach(([k,id,up,dn])=>{ (m.st[k+'S']||[]).forEach(x=>{
+      out.push({k:k+'+', stack:1, at:x.at||0, t:99, exp:false, name:SK[id].n, ic:n=>icon(ST_ICON[k][0],ST_ICON[k][1],n), tip:`Increases ${up} resistance by ${P2(x.v)}`});
+      out.push({k:k+'-', stack:1, at:(x.at||0)+.5, t:99, exp:false, name:SK[id].n, ic:n=>icon(ST_ICON[k][0],ST_ICON[k][1],n), tip:`Decreases ${dn} resistance by ${P2(x.r)}`}); }); });
+    return out.sort((a,b)=>(a.at||0)-(b.at||0)); }; })(stList0);
   stDesc=(function(prev){ return function(m,k){ const t=m.st;
     if(k==='calmf') return `Takes ${P(t.calmfV||0)} less water and nature damage, ${P(t.calmfR||0)} more fire and lightning damage ${T(t.calmf)}`;
     if(k==='wrathf') return `Takes ${P(t.wrathfV||0)} less fire and lightning damage, ${P(t.wrathfR||0)} more water and nature damage ${T(t.wrathf)}`;

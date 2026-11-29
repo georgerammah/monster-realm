@@ -228,7 +228,7 @@ function beginTurn(b){
     tagEv(); b._tgN=(b._tgN|0)+1;
     b.turnSide=a.s; // whose turn this is; a KO never changes the alternation
     const st=m.st;
-    ['bubble','lsh','fsh','fwall','nsh','ash','mshield','absorb','crit','focus','evade','cripple','blind','calmf','wrathf','pers','soak','scorch','eshift','crush','wcry','wdef'].forEach(k=>{ if(st[k]>0){ if(st[k+'F']){ st[k+'F']=0; return; } st[k]--; if(!st[k]&&st[k+'Hp']!=null) st[k+'Hp']=0; } }); tickStacks(st);
+    ['bubble','lsh','fsh','fwall','nsh','ash','mshield','absorb','crit','focus','evade','cripple','blind','pers','soak','scorch','eshift','crush','wcry','wdef'].forEach(k=>{ if(st[k]>0){ if(st[k+'F']){ st[k+'F']=0; return; } st[k]--; if(!st[k]&&st[k+'Hp']!=null) st[k+'Hp']=0; } }); tickStacks(st);
     const stunned=st.stun>0; if(stunned){ log(b,`${m.n} is stunned and can't move!`); b.ev.push({k:'stun',s:a.s,i:a.i,ph:1}); }
     for(const [k,el,nm] of [['burn','fire','its burn'],['poison','nature','poison'],['storm','bolt','the storm'],['frost','water','the blizzard'],['soul','nature','soul drain']]){
       if(st[k]>0 && m.hp>0){ const d=Math.min(m.hp,Math.max(1,Math.round(st[k+'D']*(b.sdMul||1)))); m.hp=Math.max(0,m.hp-d); st[k]--; b.ev.push({k:'dot',s:a.s,i:a.i,v:d,el,dk:k,ph:1}); log(b,`${m.n} is hurt by ${nm}.`);
@@ -296,8 +296,8 @@ function dealHit(b, as, ds, di, mult, el, dmgMods, pierce){
   if(el==='nature' && d.st.acid>0) dmg*=1+(d.st.acidV||0);
   if(a.st.eshift>0 && (el==='bolt'||el==='neutral')) dmg*=1-(a.st.eshiftV||0);
   if(d.st.eshift>0 && (el==='fire'||el==='water')) dmg*=1+(d.st.eshiftR||0);
-  if(d.st.calmf>0){ if(el==='water'||el==='nature') dmg*=1-(d.st.calmfV||0); else if(el==='fire'||el==='bolt') dmg*=1+(d.st.calmfR||0); }
-  if(d.st.wrathf>0){ if(el==='fire'||el==='bolt') dmg*=1-(d.st.wrathfV||0); else if(el==='water'||el==='nature') dmg*=1+(d.st.wrathfR||0); }
+  if(d.st.calmf>0){ if(el==='water'||el==='nature') dmg*=1-(d.st.calmfV||0); else if(el==='fire'||el==='bolt') dmg*=1+(d.st.calmfrV||0); }
+  if(d.st.wrathf>0){ if(el==='fire'||el==='bolt') dmg*=1-(d.st.wrathfV||0); else if(el==='water'||el==='nature') dmg*=1+(d.st.wrathfrV||0); }
   const crit = !b._noCrit && a.st.crit>0 && rnd(b)<a.st.critV; if(crit) dmg*=2;
   if(a.pas.pounce) dmg*=1+a.pas.pounce;
   if(d.pas.thick) dmg*=1-d.pas.thick;
@@ -375,13 +375,14 @@ function act(b, action){
         if((d0.st.evade>0 && rnd(b)<d0.st.evadeV)||b._blindMiss){ b.ev.push({k:'miss',s:foe,i:ti}); }
         else { const v=Math.min(d0.hp,Math.round(skDmg(skId,L,me)*(b.sdMul||1))); d0.hp-=v; tot+=v; b.ev.push({k:'hit',s:foe,i:ti,v,el:sk.el,crit:false,eff:'',blocked:0}); }
       } else
-      for(let h=0;h<(sk.hits||1);h++) tot+=dealHit(b,a,foe,ti,sk.pctCur?Math.max(1,Math.round(d0.hp*lv(sk.pctCur,L))):skDmg(skId,L,me),sk.el,tm,sk.pierce);
+      for(let h=0;h<(sk.hits||1);h++) tot+=dealHit(b,a,foe,ti,sk.pctCur?Math.max(1,Math.round(d0.hp*lv(sk.pctCur,L))):skDmg(skId,L,me),sk.dmgEl||sk.el,tm,sk.pierce);
       b._noCrit=false;
       if(sk.stormTick && d0.hp>0){ d0.st.storm=sk.stormTurns; d0.st.stormD=lv(sk.stormTick,L); b.ev.push({k:'buff',s:foe,i:ti,b:'storm'}); }
       if(d0.hp>0 && sk.drainFrac){ const x=Math.min(d0.mp, Math.round(tot*sk.drainFrac)); d0.mp-=x; }
       if(d0.hp>0 && sk.acid){ addStack(d0.st,'acid',lv(sk.acid,L),sk.acidTurns||4,skId); b.ev.push({k:'buff',s:foe,i:ti,b:'acid'}); }
       if(d0.hp>0 && sk.zap){ addStack(d0.st,'zap',sk.zap,sk.zapTurns||6,skId); b.ev.push({k:'buff',s:foe,i:ti,b:'zap'}); }
       if(d0.hp>0 && sk.soak){ addStack(d0.st,'soak',Array.isArray(sk.soak)?lv(sk.soak,L):sk.soak,sk.soakTurns||6,skId); b.ev.push({k:'buff',s:foe,i:ti,b:'soak'}); }
+      if(sk.rstack&&ti===targets[0]){ const k=sk.rstack, S=me.st[k+'S']=(me.st[k+'S']||[]); S.push({v:lv(sk.v,L),r:lv(sk.v2,L),t:999,at:stSeq()}); me.st[k]=1; me.st[k+'V']=S.reduce((x,y)=>x+y.v,0); me.st[k+'rV']=S.reduce((x,y)=>x+y.r,0); b.ev.push({k:'buff',s:a.s,i:a.i,b:k}); }
       if(d0.hp>0 && sk.taunt){ addStack(d0.st,'taunt',Array.isArray(sk.taunt)?lv(sk.taunt,L):sk.taunt,sk.tauntTurns||4,'taunt'); b.ev.push({k:'buff',s:foe,i:ti,b:'taunt'}); }
       if(d0.hp>0 && sk.crush){ d0.st.crush=sk.crushTurns||4; d0.st.crushF=1; d0.st.crushV=Array.isArray(sk.crush)?lv(sk.crush,L):sk.crush; b.ev.push({k:'buff',s:foe,i:ti,b:'crush'}); }
       if(d0.hp>0 && sk.scorch){ addStack(d0.st,'scorch',Array.isArray(sk.scorch)?lv(sk.scorch,L):sk.scorch,sk.scorchTurns||6,skId); b.ev.push({k:'buff',s:foe,i:ti,b:'scorch'}); }
