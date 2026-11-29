@@ -224,6 +224,7 @@ function beginTurn(b){
     b.turnSide=a.s; // whose turn this is; a KO never changes the alternation
     const st=m.st;
     ['bubble','lsh','fsh','fwall','nsh','ash','mshield','absorb','crit','focus','evade','cripple','blind','pers','soak','scorch','eshift','crush','wcry','wdef'].forEach(k=>{ if(st[k]>0){ if(st[k+'F']){ st[k+'F']=0; return; } st[k]--; if(!st[k]&&st[k+'Hp']!=null) st[k+'Hp']=0; } }); tickStacks(st);
+    const stunned=st.stun>0; if(stunned){ log(b,`${m.n} is stunned and can't move!`); b.ev.push({k:'stun',s:a.s,i:a.i,ph:1}); }
     for(const [k,el,nm] of [['burn','fire','its burn'],['poison','nature','poison'],['storm','bolt','the storm'],['frost','water','the blizzard'],['soul','nature','soul drain']]){
       if(st[k]>0 && m.hp>0){ const d=Math.min(m.hp,Math.max(1,Math.round(st[k+'D']*(b.sdMul||1)))); m.hp=Math.max(0,m.hp-d); st[k]--; b.ev.push({k:'dot',s:a.s,i:a.i,v:d,el,dk:k,ph:1}); log(b,`${m.n} is hurt by ${nm}.`);
         if(st[k+'H']&&st[k+'By']){ const c=b.sides[st[k+'By'][0]]&&b.sides[st[k+'By'][0]].mons[st[k+'By'][1]]; if(c&&c.hp>0){ const h=Math.min(c.maxhp-c.hp,st[k+'H']); c.hp+=h; b.ev.push({k:'heal',s:st[k+'By'][0],i:st[k+'By'][1],v:st[k+'H'],rv:h,ph:1}); } } }
@@ -231,10 +232,21 @@ function beginTurn(b){
     // Soul Drain's heal is the caster's own buff: it ticks on the caster's turns (frozen while benched) and Purge keeps it
     if(st.nsh>0 && m.hp>0){ const h=Math.min(m.maxhp-m.hp,Math.max(1,Math.round(m.maxhp*0.04))); m.hp+=h; b.ev.push({k:'heal',s:a.s,i:a.i,v:h,rv:h,end:1,ph:2}); }
     if(m.hp<=0){ log(b,`${m.n} fainted.`); if(checkOver(b)) return; if(b.single){ needPicks(b); return; } b.turnIdx++; continue; }
-    if(st.stun>0){ st.stun--; log(b,`${m.n} is stunned and can't move!`); b.ev.push({k:'stun',s:a.s,i:a.i,ph:1}); b.turnIdx++; continue; }
+    if(stunned){ st.stun--; if(m.hp>0) endRegen(b,a,m,{s:999,r:999}); b.turnIdx++; continue; }
     b.swapped=false;
     return;
   }
+}
+function endRegen(b,a,me,hot0){
+    if(me.pas.roots!=null){ const v=me.pas.roots>=1?Math.round(me.pas.roots):Math.round(me.maxhp*me.pas.roots); const h=Math.min(me.maxhp-me.hp, v); me.hp+=h; b.ev.push({k:'heal',s:a.s,i:a.i,v:v,rv:h,end:1,ph:2}); }
+    // heal-over-time (Soul Drain, Regrowth, Devour) lands at the end of the monster's own turn
+    const newS=(me.st.soulh|0)>hot0.s, newR=(me.st.roots|0)>hot0.r;
+    if(me.st.soulh>0 && !newS && me.hp>0){ const h=Math.min(me.maxhp-me.hp,me.st.soulhV|0); me.hp+=h; me.st.soulh--; b.ev.push({k:'heal',s:a.s,i:a.i,v:me.st.soulhV|0,rv:h,end:1,ph:2}); }
+    if(me.st.roots>0 && !newR && me.hp>0){ const h=Math.min(me.maxhp-me.hp,Math.max(1,Math.round(me.maxhp*me.st.rootsV))); me.hp+=h; me.st.roots--; b.ev.push({k:'heal',s:a.s,i:a.i,v:h,rv:h,end:1,ph:2}); }
+    if(me.pas.camel){ const g=Math.min(me.maxmp-me.mp, Math.round(me.pas.camel)); me.mp+=g; b.ev.push({k:'mana',s:a.s,i:a.i,v:g,rv:g,end:1,ph:2}); }
+    if(me.fx.rhp&&me.hp>0){ const h=Math.min(me.maxhp-me.hp, me.fx.rhp); me.hp+=h; b.ev.push({k:'heal',s:a.s,i:a.i,v:me.fx.rhp,rv:h,end:1,ph:3}); }
+    if(me.fx.rmp&&me.hp>0){ const g=Math.min(me.maxmp-me.mp, me.fx.rmp); me.mp+=g; b.ev.push({k:'mana',s:a.s,i:a.i,v:me.fx.rmp,rv:g,end:1,ph:3}); }
+  
 }
 function needPicks(b){ const q=[]; b.sides.forEach((sd,s)=>{ const m=sd.mons[sd.active]; if(!m||m.hp<=0) q.push(s); }); if(q.length){ b.phase='pick'; b.pickQ=q; b.pickSide=q[0]; b.koPick=q.slice(); return true; } return false; }
 function benchOf(b,s){ const sd=b.sides[s]; return sd.mons.map((m,i)=>i).filter(i=>i!==sd.active&&sd.mons[i].hp>0); }
@@ -412,14 +424,7 @@ function act(b, action){
     const d=b.sides[foe].mons[tgt]; const x=Math.min(d.mp, Math.round(lv(sk.steal,L))); d.mp-=x; const g=Math.min(me.maxmp-me.mp,x); me.mp+=g; if(x>0){ b.ev.push({k:'mana',s:foe,i:tgt,v:-x,rv:-x}); b.ev.push({k:'mana',s:a.s,i:a.i,v:x,rv:g,ph:2,pre:1000,hyd:1}); } log(b,`${me.n} stole ${x} mana!`);
   }
   if(me.hp>0 && !b.over){
-    if(me.pas.roots!=null){ const v=me.pas.roots>=1?Math.round(me.pas.roots):Math.round(me.maxhp*me.pas.roots); const h=Math.min(me.maxhp-me.hp, v); me.hp+=h; b.ev.push({k:'heal',s:a.s,i:a.i,v:v,rv:h,end:1,ph:2}); }
-    // heal-over-time (Soul Drain, Regrowth, Devour) lands at the end of the monster's own turn
-    const newS=(me.st.soulh|0)>hot0.s, newR=(me.st.roots|0)>hot0.r;
-    if(me.st.soulh>0 && !newS && me.hp>0){ const h=Math.min(me.maxhp-me.hp,me.st.soulhV|0); me.hp+=h; me.st.soulh--; b.ev.push({k:'heal',s:a.s,i:a.i,v:me.st.soulhV|0,rv:h,end:1,ph:2}); }
-    if(me.st.roots>0 && !newR && me.hp>0){ const h=Math.min(me.maxhp-me.hp,Math.max(1,Math.round(me.maxhp*me.st.rootsV))); me.hp+=h; me.st.roots--; b.ev.push({k:'heal',s:a.s,i:a.i,v:h,rv:h,end:1,ph:2}); }
-    if(me.pas.camel){ const g=Math.min(me.maxmp-me.mp, Math.round(me.pas.camel)); me.mp+=g; b.ev.push({k:'mana',s:a.s,i:a.i,v:g,rv:g,end:1,ph:2}); }
-    if(me.fx.rhp&&me.hp>0){ const h=Math.min(me.maxhp-me.hp, me.fx.rhp); me.hp+=h; b.ev.push({k:'heal',s:a.s,i:a.i,v:me.fx.rhp,rv:h,end:1,ph:3}); }
-    if(me.fx.rmp&&me.hp>0){ const g=Math.min(me.maxmp-me.mp, me.fx.rmp); me.mp+=g; b.ev.push({k:'mana',s:a.s,i:a.i,v:me.fx.rmp,rv:g,end:1,ph:3}); }
+    endRegen(b,a,me,hot0);
   }
   b.seq++;
   if(checkOver(b)) return true;
