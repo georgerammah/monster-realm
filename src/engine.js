@@ -278,10 +278,13 @@ function validTargets(b, s, skId){
   return [];
 }
 const SHIELD_VS = {bubble:['neutral','fire','bolt'], lsh:null, fsh:['fire','neutral'], nsh:null, ash:null};
+// Krill's Sword: the extra damage its wearer takes still lands when an attack misses them (Hardened still cuts it)
+function missTake(b,ds,di){ const d=b.sides[ds].mons[di]; let t=(d.fx&&d.fx.tflat)|0; if(t<=0||d.hp<=0) return 0; if(d.pas.hardF>0) t-=Math.min(t,Math.round(d.pas.hardF)); if(t<=0) return 0;
+  const v=Math.min(d.hp,t); d.hp-=v; b.ev.push({k:'hit',s:ds,i:di,v,el:'neutral',crit:false,eff:'',blocked:0,missed:1}); return v; }
 function dealHit(b, as, ds, di, mult, el, dmgMods, pierce){
   const a=as.m; const d = b.sides[ds].mons[di]; if(d.hp<=0) return 0;
-  if(d.st.evade>0 && rnd(b)<d.st.evadeV){ b.ev.push({k:'miss',s:ds,i:di}); log(b,`${a.n} missed!`); return 0; }
-  if(b._blindMiss){ b.ev.push({k:'miss',s:ds,i:di}); log(b,`${a.n} is blinded and missed!`); return 0; }
+  if(d.st.evade>0 && rnd(b)<d.st.evadeV){ b.ev.push({k:'miss',s:ds,i:di}); log(b,`${a.n} missed!`); return missTake(b,ds,di); }
+  if(b._blindMiss){ b.ev.push({k:'miss',s:ds,i:di}); log(b,`${a.n} is blinded and missed!`); return missTake(b,ds,di); }
   let dmg = mult*elemMult(el, d.el);
   dmg *= dmgMods;
   if(a.st.cripple>0) dmg*=1-a.st.crippleV;
@@ -372,7 +375,7 @@ function act(b, action){
       b._sk=skId;
       b._noCrit=!!sk.noCrit;
       if(sk.trueDmg){ // fixed damage: ignores shields, resistances, buffs, items and crits (a dodge still dodges)
-        if((d0.st.evade>0 && rnd(b)<d0.st.evadeV)||b._blindMiss){ b.ev.push({k:'miss',s:foe,i:ti}); }
+        if((d0.st.evade>0 && rnd(b)<d0.st.evadeV)||b._blindMiss){ b.ev.push({k:'miss',s:foe,i:ti}); tot+=missTake(b,foe,ti); }
         else { const v=Math.min(d0.hp,Math.round(skDmg(skId,L,me)*(b.sdMul||1))); d0.hp-=v; tot+=v; b.ev.push({k:'hit',s:foe,i:ti,v,el:sk.el,crit:false,eff:'',blocked:0}); }
       } else
       for(let h=0;h<(sk.hits||1);h++) tot+=dealHit(b,a,foe,ti,sk.pctCur?Math.max(1,Math.round(d0.hp*lv(sk.pctCur,L))):skDmg(skId,L,me),sk.dmgEl||sk.el,tm,sk.pierce);
