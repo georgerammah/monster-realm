@@ -166,8 +166,9 @@ function pickItem(m,slot){
     <div class="pgrid">${ids.map(id=>`<button class="pitem ${sel===id?'sel':''}" data-pi="${id}">${itemSVG(id)}<b>${ITEMS[id].n}</b><span>${itemDesc(id).replace('Gives your monster ','')}</span><em>x${S.inv[id]}</em>${ITEMS[id].lv>m.lvl?`<i class="need">Lv ${ITEMS[id].lv}</i>`:''}</button>`).join('')}
       ${cur?`<button class="pitem ${sel===null?'sel':''}" data-pi="">${'<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="22" fill="none" stroke="#e57373" stroke-width="6"/><path d="M16 48 48 16" stroke="#e57373" stroke-width="6"/></svg>'}<b>Unequip</b><span>Take it off</span></button>`:''}
       ${!ids.length&&!cur?'<p class="muted center" style="grid-column:1/-1">You don\'t have any items yet.</p>':''}</div>
-    <div class="actions"><button class="btn gbtn" id="psel">Select</button></div></div>`);
-  sh.body.querySelectorAll('[data-pi]').forEach(x=>x.onclick=()=>{ sel=x.dataset.pi||null; sh.body.querySelectorAll('[data-pi]').forEach(y=>y.classList.toggle('sel',y===x)); });
+    <div class="actions"><div class="pinfo" id="pinfo"></div><button class="btn gbtn" id="psel">Select</button></div></div>`);
+  const info=()=>{ const el=sh.body.querySelector('#pinfo'); if(!el) return; el.innerHTML=sel&&ITEMS[sel]?`<b>${ITEMS[sel].n}</b>${itemDesc(sel)}`:(cur&&sel===null?'<b>Unequip</b>Take the item off':''); }; info();
+  sh.body.querySelectorAll('[data-pi]').forEach(x=>x.onclick=()=>{ sel=x.dataset.pi||null; sh.body.querySelectorAll('[data-pi]').forEach(y=>y.classList.toggle('sel',y===x)); info(); });
   sh.body.querySelector('#toshop').onclick=()=>{ sh.close(); MONSH&&MONSH.sh.close(); openShop({m,slot}); };
   sh.body.querySelector('#psel').onclick=()=>{
     if(sel && ITEMS[sel].lv>m.lvl) return toast(`Needs Lv ${ITEMS[sel].lv}`);
