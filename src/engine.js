@@ -217,10 +217,15 @@ function checkOver(b){
 }
 function beginTurn(b){
   let guard=0;
+  // each turn that starts here (a stunned turn that passes, then the next actor's start-of-turn ticks) plays after the action that came before it
+  const tagEv=()=>{ if(!b.ev) return; for(let j=b._tgFrom|0;j<b.ev.length;j++) if(b.ev[j].tg==null) b.ev[j].tg=b._tgN|0; b._tgFrom=b.ev.length; };
+  b._tgFrom=b.ev?b.ev.length:0;
+  try{
   while(!b.over && guard++<300){
     if(b.turnIdx>=b.order.length) startRound(b);
     const a = actor(b); const m=a.m;
     if(m.hp<=0){ b.turnIdx++; continue; }
+    tagEv(); b._tgN=(b._tgN|0)+1;
     b.turnSide=a.s; // whose turn this is; a KO never changes the alternation
     const st=m.st;
     ['bubble','lsh','fsh','fwall','nsh','ash','mshield','absorb','crit','focus','evade','cripple','blind','pers','soak','scorch','eshift','crush','wcry','wdef'].forEach(k=>{ if(st[k]>0){ if(st[k+'F']){ st[k+'F']=0; return; } st[k]--; if(!st[k]&&st[k+'Hp']!=null) st[k+'Hp']=0; } }); tickStacks(st);
@@ -236,6 +241,7 @@ function beginTurn(b){
     b.swapped=false;
     return;
   }
+  } finally { tagEv(); }
 }
 function endRegen(b,a,me,hot0){
     if(me.pas.roots!=null){ const v=me.pas.roots>=1?Math.round(me.pas.roots):Math.round(me.maxhp*me.pas.roots); const h=Math.min(me.maxhp-me.hp, v); me.hp+=h; b.ev.push({k:'heal',s:a.s,i:a.i,v:v,rv:h,end:1,ph:2}); }

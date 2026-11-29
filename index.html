@@ -1979,10 +1979,15 @@ function checkOver(b){
 }
 function beginTurn(b){
   let guard=0;
+  // each turn that starts here (a stunned turn that passes, then the next actor's start-of-turn ticks) plays after the action that came before it
+  const tagEv=()=>{ if(!b.ev) return; for(let j=b._tgFrom|0;j<b.ev.length;j++) if(b.ev[j].tg==null) b.ev[j].tg=b._tgN|0; b._tgFrom=b.ev.length; };
+  b._tgFrom=b.ev?b.ev.length:0;
+  try{
   while(!b.over && guard++<300){
     if(b.turnIdx>=b.order.length) startRound(b);
     const a = actor(b); const m=a.m;
     if(m.hp<=0){ b.turnIdx++; continue; }
+    tagEv(); b._tgN=(b._tgN|0)+1;
     b.turnSide=a.s; // whose turn this is; a KO never changes the alternation
     const st=m.st;
     ['bubble','lsh','fsh','fwall','nsh','ash','mshield','absorb','crit','focus','evade','cripple','blind','pers','soak','scorch','eshift','crush','wcry','wdef'].forEach(k=>{ if(st[k]>0){ if(st[k+'F']){ st[k+'F']=0; return; } st[k]--; if(!st[k]&&st[k+'Hp']!=null) st[k+'Hp']=0; } }); tickStacks(st);
@@ -1998,6 +2003,7 @@ function beginTurn(b){
     b.swapped=false;
     return;
   }
+  } finally { tagEv(); }
 }
 function endRegen(b,a,me,hot0){
     if(me.pas.roots!=null){ const v=me.pas.roots>=1?Math.round(me.pas.roots):Math.round(me.maxhp*me.pas.roots); const h=Math.min(me.maxhp-me.hp, v); me.hp+=h; b.ev.push({k:'heal',s:a.s,i:a.i,v:v,rv:h,end:1,ph:2}); }
@@ -5051,7 +5057,7 @@ function splash(){
     const loading=()=>{
     const sparks=Array.from({length:26},()=>{ const s=(.5+Math.random()*1.3).toFixed(2); return `<i class="spark glow" style="left:${Math.random()*100}%;--dx:${(Math.random()*80-40).toFixed(0)}px;--s:${s};animation-duration:${(5+Math.random()*6).toFixed(1)}s;animation-delay:-${(Math.random()*10).toFixed(1)}s"></i>`; }).join('');
     el.innerHTML=`${sparks}<div class="sp-plate"><div class="sp-mon l">${monSVG('pyrodrake',22)}</div><div class="sp-mon r">${monSVG('thundra',22)}</div><div class="sp-title"><span>Monster</span><span>Realm</span></div></div>
-      <div class="ld-box"><div class="ld-t" id="sptxt">Checking Content...</div><div class="ld-bar"><i></i></div></div><div class="ld-studio">Tiny Tusk Studios</div><div class="ld-ver">v1.0 (311).0</div>`;
+      <div class="ld-box"><div class="ld-t" id="sptxt">Checking Content...</div><div class="ld-bar"><i></i></div></div><div class="ld-studio">Tiny Tusk Studios</div><div class="ld-ver">v1.0 (312).0</div>`;
     const bar=el.querySelector('.ld-bar i'), txt=el.querySelector('#sptxt');
     let done=false; const finish=()=>{ if(done) return; done=true; el.classList.add('out'); setTimeout(()=>{ el.remove(); res(); },500); };
     setTimeout(()=>{
@@ -6447,7 +6453,7 @@ function evSchedule(b){ const evs=b.ev||[]; const a=evs.find(e=>e.k==='act'), sk
     else if((e.k==='buff'||e.k==='miss')&&a&&e.s!==a.s&&!(e.k==='miss'||e.missed)){ e._d=hitEnd>=0?hitEnd+450:T+900; deb=Math.max(deb,e._d); }
     else e._d=T+80; });
   let cur=Math.max(hitEnd>=0?hitEnd+700:T+500, deb>=0?deb+500:0);
-  [1,2,3].forEach(ph=>evs.forEach(e=>{ if(e.ph!==ph) return; if(ph===1){ e._fx=cur; e._d=cur+(e.k==='dot'?380:0); cur+=850; } else { e._d=cur+(e.pre||0); cur+=650+(e.pre||0); } }));
+  const grps=[...new Set(evs.map(e=>e.tg==null?-1:e.tg))].sort((x,y)=>x-y); grps.forEach(G=>[1,2,3].forEach(ph=>evs.forEach(e=>{ if(e.ph!==ph||(e.tg==null?-1:e.tg)!==G) return; if(ph===1){ e._fx=cur; e._d=cur+(e.k==='dot'?380:0); cur+=850; } else { e._d=cur+(e.pre||0); cur+=650+(e.pre||0); } })));
   const last=Math.max(0,...evs.map(e=>e._d||0)); b._animTotal=Math.max(cur, last+500); return b._animTotal; }
 syncHud=(function(prev){ return function(b){ prev(b); if(!B||!B.b) return;
   document.querySelectorAll('#battle .bhp').forEach(el=>{ const s=+el.dataset.hs, i=+el.dataset.hi; const m=b.sides[s]&&b.sides[s].mons[i]; if(!m) return;
@@ -6711,7 +6717,7 @@ function openRestore(){
       if(!save||!save.name) return err('No game found for that code.');
       localStorage.setItem('mr-uid',code); if(ckey) localStorage.setItem('mr-key',ckey); localStorage.setItem(LS_KEY,JSON.stringify(save)); location.reload(); }catch(_){ err("Couldn't reach the server. Try again."); } }; }
 PANELS.menu=(function(prev){ return function(){ const c=myCode(); return prev()+`<div class="xfer"><b>Transfer code</b><span>Use it to move your game to another phone or to the home-screen app.</span><div class="xrow"><code id="xcode">${esc(c)}</code><button class="btn sm" id="xcopy">Copy</button></div><button class="btn ghost sm" id="xrest">Restore a game</button></div><div class="diag">${diagLine()}</div>`; }; })(PANELS.menu);
-function diagLine(){ const l=window.__lay||{}; return `v311 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
+function diagLine(){ const l=window.__lay||{}; return `v312 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
 bindView=(function(prev){ return function(v){ prev(v); v=v||document; const cp=v.querySelector('#xcopy'); if(cp) cp.onclick=()=>{ const c=myCode(); (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Copied'),()=>{ const r=document.createRange(); r.selectNodeContents(v.querySelector('#xcode')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Code selected'); }); };
   const rs=v.querySelector('#xrest'); if(rs) rs.onclick=openRestore; }; })(bindView);
 new MutationObserver(()=>{ const onb=[...document.querySelectorAll('.onb')].find(x=>!x.querySelector('#onbrst')); const go=onb&&onb.querySelector('#go'); if(!go) return; const b=document.createElement('button'); b.id='onbrst'; b.className='btn ghost sm'; b.textContent='Already playing? Restore your game'; b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); openRestore(); }; go.insertAdjacentElement('afterend',b); }).observe(document.documentElement,{childList:true,subtree:true});
