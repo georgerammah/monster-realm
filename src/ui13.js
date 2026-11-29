@@ -271,7 +271,7 @@ monInfo=function(b,s,i){
       </div>
     <div class="mi2-r">${eff.length?`<h3 id="mi-effects">Effects</h3><div class="mi2-eff">${stList(m).map(x=>`<div class="pab ${x.exp?'exp':''}"><span class="mi2-it">${x.ic(34)}</span><div class="pab-t"><b>${x.name} <span class="sl">${x.pas?'passive':x.t+' turn'+(x.t>1?'s':'')}</span></b><span>${esc(String(x.tip).replace(/ \(\d+ turns?\)$/,''))}</span></div></div>`).join('')}</div>`:''}<h3>Abilities</h3><div class="pabil">${all.map(id=>{ const k=SK[id]; if(!k) return ''; const L=(m.skl&&m.skl[id])||1, c=skCost(id,L);
         return `<div class="pab ${k.k==='passive'?'pas':''}">${icon(skIconKey(id),(EL[k.el]||EL.neutral).c,34)}<div class="pab-t"><b>${esc(k.n)} <span class="sl">Lv ${L}</span>${k.k==='passive'?' <span class="pastag">Passive</span>':''}</b><span>${skillDesc(id,L)}${c?` · ${c} mana`:''}</span></div></div>`; }).join('')}</div>
-      ${items.length?`<h3>Items</h3><div class="mi2-items">${items.map(([id])=>`<div class="pab"><span class="mi2-it">${itemSVG(id)}</span><div class="pab-t"><b>${ITEMS[id].n}</b><span>${itemLine(id)}</span></div></div>`).join('')}</div>`:''}</div></div>`,{cls:'mi2sheet'});
+      ${(()=>{ const ab=items.filter(([id])=>{ const f=(ITEMS[id]&&ITEMS[id].fx)||{}; return Object.values(f).some(v=>v); }); return ab.length?`<h3>Abilities From Items</h3><div class="pabil">${ab.map(([id])=>`<div class="pab pas itm">${icon('star','#e8572a',34)}<div class="pab-t"><b>${esc(ITEMS[id].n)} <span class="pastag">Passive</span></b><span>${itemAbilLine(id)}</span></div></div>`).join('')}</div>`:''; })()}</div></div>`,{cls:'mi2sheet'});
   return sh; };
 renderBattle=(function(prev){ return function(){ prev(); if(!B||!B.b) return; const b=B.b;
   document.querySelectorAll('#battle .bhp .bpor').forEach(p=>{ if(p.id==='swapb') return; const hp=p.closest('.bhp'); if(!hp) return; const s=+hp.dataset.hs; if(s===B.mySide&&p.classList.contains('swapper')) return;
@@ -976,7 +976,7 @@ function openRestore(){
       if(!save||!save.name) return err('No game found for that code.');
       localStorage.setItem('mr-uid',code); if(ckey) localStorage.setItem('mr-key',ckey); localStorage.setItem(LS_KEY,JSON.stringify(save)); location.reload(); }catch(_){ err("Couldn't reach the server. Try again."); } }; }
 PANELS.menu=(function(prev){ return function(){ const c=myCode(); return prev()+`<div class="xfer"><b>Transfer code</b><span>Use it to move your game to another phone or to the home-screen app.</span><div class="xrow"><code id="xcode">${esc(c)}</code><button class="btn sm" id="xcopy">Copy</button></div><button class="btn ghost sm" id="xrest">Restore a game</button></div><div class="diag">${diagLine()}</div>`; }; })(PANELS.menu);
-function diagLine(){ const l=window.__lay||{}; return `v323 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
+function diagLine(){ const l=window.__lay||{}; return `v324 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
 bindView=(function(prev){ return function(v){ prev(v); v=v||document; const cp=v.querySelector('#xcopy'); if(cp) cp.onclick=()=>{ const c=myCode(); (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Copied'),()=>{ const r=document.createRange(); r.selectNodeContents(v.querySelector('#xcode')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Code selected'); }); };
   const rs=v.querySelector('#xrest'); if(rs) rs.onclick=openRestore; }; })(bindView);
 new MutationObserver(()=>{ const onb=[...document.querySelectorAll('.onb')].find(x=>!x.querySelector('#onbrst')); const go=onb&&onb.querySelector('#go'); if(!go) return; const b=document.createElement('button'); b.id='onbrst'; b.className='btn ghost sm'; b.textContent='Already playing? Restore your game'; b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); openRestore(); }; go.insertAdjacentElement('afterend',b); }).observe(document.documentElement,{childList:true,subtree:true});
@@ -2020,6 +2020,7 @@ MK_ICON.haymaker='mkko';
 Object.assign(SK.nshield,{amt:[46,12], turns:4}); DEFAULT_SK.nshield=JSON.parse(JSON.stringify(SK.nshield));
 skillDesc=(function(prev){ return function(id,L){ if(id==='nshield') return `Reduces all attack damage by ${Math.round(lv(SK.nshield.amt,L||1))} for ${SK.nshield.turns} turns.`; return prev(id,L); }; })(skillDesc);
 stDesc=(function(prev){ return function(m,k){ if(k==='nsh') return `Reduces all attack damage by ${m.st.nshHp|0} (${m.st.nsh} turn${m.st.nsh>1?'s':''})`; return prev(m,k); }; })(stDesc);
+function itemAbilLine(id){ const f=(ITEMS[id]&&ITEMS[id].fx)||{}; if(f.dflat) return `Strike with all your might, increasing damage by ${f.dflat} but taking ${f.tflat|0} more damage.`; return itemLine(id)+(/[.!]$/.test(itemLine(id))?'':'.'); }
 // everything above (every monster, incl. rares) is defined once this runs; only then may saves be cleaned up
 setTimeout(()=>{ window.__defsReady=true; try{ const n=purgeRetired(); fixTeam(); if(n) persist(); if(!B) render(); /* early renders ran before the rares existed, leaving empty roamers */ }catch(_){} },0);
 
@@ -2231,7 +2232,7 @@ function gorNew(c1,c2,c3,st,id){ const G=id+'a', P=id+'p', M=id+'m'; const face=
 })();
 // ability cards laid out like Monster Kingdom: icon with "level N" under it, then name, "mana cost: N" (or passive), then the description
 function mkAbilCard(p){ if(p._mk) return; const b=p.querySelector('.pab-t > b'); if(!b) return; const sl=b.querySelector('.sl'); const pas=!!b.querySelector('.pastag')||p.classList.contains('pas');
-  const locked=p.classList.contains('locked'); if(!(sl&&/^Lv\s*\d+/.test(sl.textContent))&&!locked) return; p._mk=1; p.classList.add('mkab');
+  const locked=p.classList.contains('locked'); if(!(sl&&/^Lv\s*\d+/.test(sl.textContent))&&!locked&&!p.classList.contains('itm')) return; p._mk=1; p.classList.add('mkab');
   const ic=p.firstElementChild; const lv=sl?sl.textContent.replace(/^Lv\s*/,''):'';
   if(ic&&!ic.classList.contains('pab-t')){ const w=document.createElement('div'); w.className='pab-ic'; p.insertBefore(w,ic); w.appendChild(ic); if(lv) w.insertAdjacentHTML('beforeend',`<em>level ${lv}</em>`); }
   if(sl) sl.remove(); const tag=b.querySelector('.pastag'); if(tag) tag.remove();
