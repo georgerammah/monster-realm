@@ -976,7 +976,7 @@ function openRestore(){
       if(!save||!save.name) return err('No game found for that code.');
       localStorage.setItem('mr-uid',code); if(ckey) localStorage.setItem('mr-key',ckey); localStorage.setItem(LS_KEY,JSON.stringify(save)); location.reload(); }catch(_){ err("Couldn't reach the server. Try again."); } }; }
 PANELS.menu=(function(prev){ return function(){ const c=myCode(); return prev()+`<div class="xfer"><b>Transfer code</b><span>Use it to move your game to another phone or to the home-screen app.</span><div class="xrow"><code id="xcode">${esc(c)}</code><button class="btn sm" id="xcopy">Copy</button></div><button class="btn ghost sm" id="xrest">Restore a game</button></div><div class="diag">${diagLine()}</div>`; }; })(PANELS.menu);
-function diagLine(){ const l=window.__lay||{}; return `v315 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
+function diagLine(){ const l=window.__lay||{}; return `v316 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
 bindView=(function(prev){ return function(v){ prev(v); v=v||document; const cp=v.querySelector('#xcopy'); if(cp) cp.onclick=()=>{ const c=myCode(); (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Copied'),()=>{ const r=document.createRange(); r.selectNodeContents(v.querySelector('#xcode')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Code selected'); }); };
   const rs=v.querySelector('#xrest'); if(rs) rs.onclick=openRestore; }; })(bindView);
 new MutationObserver(()=>{ const onb=[...document.querySelectorAll('.onb')].find(x=>!x.querySelector('#onbrst')); const go=onb&&onb.querySelector('#go'); if(!go) return; const b=document.createElement('button'); b.id='onbrst'; b.className='btn ghost sm'; b.textContent='Already playing? Restore your game'; b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); openRestore(); }; go.insertAdjacentElement('afterend',b); }).observe(document.documentElement,{childList:true,subtree:true});
@@ -1978,6 +1978,10 @@ MK_ICON.firefocus='mkpp'; ST_ICON.focus=['mkpp',EL.fire.c];
 // Fury Fist: white "+" beside a flame (MK)
 ICON.mkfury2='<path d="M6.4 5h2.2v2.6h2.6v2.2H8.6v2.6H6.4V9.8H3.8V7.6h2.6Z" fill="#fff"/><path d="M14.6 6.2c.6 2.4-2 3.8-3.2 6-1.4 2.6-.4 6.2 2.8 7-1.4-1.2-1.4-3.2-.2-4.6.2 1.4 1 2 1.6 2.2-.4-1.8.8-3 1.2-4 1 1.2 1.6 3 1 4.8 2.2-1 3-3.2 2.6-5.6-.6-2.6-3.4-3.8-5.8-5.8Z" fill="#fff"/><path d="M15.2 13.6c.8 1 1 2.4.4 3.6" fill="none" stroke="#e23838" stroke-width=".9" stroke-linecap="round"/>';
 MK_ICON.furyfist='mkfury2';
+// Haymaker: white "KO!" (MK); Fire Focus "++" with clear space between the pluses
+ICON.mkko='<g transform="rotate(-10 12 12)"><text x="11.6" y="15.2" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="10.5" fill="#fff" letter-spacing="-.4">KO!</text><path d="M5.4 17.6h12.4" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></g>';
+ICON.mkpp='<path d="M7 8.6v7.2M3.4 12.2h7.2M17 8.6v7.2M13.4 12.2h7.2" stroke="#fff" stroke-width="2.6" stroke-linecap="round" fill="none"/>';
+MK_ICON.haymaker='mkko';
 // everything above (every monster, incl. rares) is defined once this runs; only then may saves be cleaned up
 setTimeout(()=>{ window.__defsReady=true; try{ const n=purgeRetired(); fixTeam(); if(n) persist(); if(!B) render(); /* early renders ran before the rares existed, leaving empty roamers */ }catch(_){} },0);
 
