@@ -976,7 +976,7 @@ function openRestore(){
       if(!save||!save.name) return err('No game found for that code.');
       localStorage.setItem('mr-uid',code); if(ckey) localStorage.setItem('mr-key',ckey); localStorage.setItem(LS_KEY,JSON.stringify(save)); location.reload(); }catch(_){ err("Couldn't reach the server. Try again."); } }; }
 PANELS.menu=(function(prev){ return function(){ const c=myCode(); return prev()+`<div class="xfer"><b>Transfer code</b><span>Use it to move your game to another phone or to the home-screen app.</span><div class="xrow"><code id="xcode">${esc(c)}</code><button class="btn sm" id="xcopy">Copy</button></div><button class="btn ghost sm" id="xrest">Restore a game</button></div><div class="diag">${diagLine()}</div>`; }; })(PANELS.menu);
-function diagLine(){ const l=window.__lay||{}; return `v314 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
+function diagLine(){ const l=window.__lay||{}; return `v315 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
 bindView=(function(prev){ return function(v){ prev(v); v=v||document; const cp=v.querySelector('#xcopy'); if(cp) cp.onclick=()=>{ const c=myCode(); (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Copied'),()=>{ const r=document.createRange(); r.selectNodeContents(v.querySelector('#xcode')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Code selected'); }); };
   const rs=v.querySelector('#xrest'); if(rs) rs.onclick=openRestore; }; })(bindView);
 new MutationObserver(()=>{ const onb=[...document.querySelectorAll('.onb')].find(x=>!x.querySelector('#onbrst')); const go=onb&&onb.querySelector('#go'); if(!go) return; const b=document.createElement('button'); b.id='onbrst'; b.className='btn ghost sm'; b.textContent='Already playing? Restore your game'; b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); openRestore(); }; go.insertAdjacentElement('afterend',b); }).observe(document.documentElement,{childList:true,subtree:true});
@@ -1642,24 +1642,53 @@ var ZBOSS={peaks:'firescream'};
   FAM.hozi={n:'Rare', el:'nature', shape:'monkey', base:{hp:76,atk:14,mp:50,spd:13}};
   const sp={id:'hozi',n:'Hozi',fam:'hozi',col:['#b07a5a','#d84ac8','#f6dcc8'],tw:{},sk:['souldrain','poison','purge','sweaty'].filter(k=>SK[k]),rare:1};
   SP.push(sp); SPI.hozi=sp; ATK_MOUTH.monkey=[1.2,1.8,.9];
-  function monkeyNew(c1,c2,c3,st,id){ const G=id+'a', dk=shade(c1,-28); let d=`<defs>${grad(G,c1)}</defs>`, g='';
-    const tl=`M38 80 Q18 84 16 70 Q14 58 24 58 Q30 60 26 66 Q22 70 26 72`;
-    g+=`<path d="${tl}" fill="none" stroke="${OL3}" stroke-width="6.4" stroke-linecap="round"/><path d="${tl}" fill="none" stroke="${c1}" stroke-width="3.6" stroke-linecap="round"/>`;
-    if(st>=2){ g+=`<path d="M40 56 Q22 38 14 46 Q20 50 18 56 Q26 54 28 62 Q34 56 40 62Z" fill="#5fc8e8" ${s3} stroke-width="1.8"/><path d="M60 56 Q78 38 86 46 Q80 50 82 56 Q74 54 72 62 Q66 56 60 62Z" fill="#5fc8e8" ${s3} stroke-width="1.8"/>`; }
-    g+=leg3(44,80,42,86,40,91,5.6,dk)+leg3(56,80,58,86,60,91,5.6,dk);
-    g+=`<path d="M38 82 Q34 60 50 56 Q66 60 62 82 Q50 88 38 82Z" fill="url(#${G})" ${s3}/><ellipse cx="50" cy="72" rx="8" ry="10" fill="${c3}" opacity=".9"/>`;
-    g+=`<path d="M38 62 Q30 66 32 76" fill="none" stroke="${OL3}" stroke-width="6.4" stroke-linecap="round"/><path d="M38 62 Q30 66 32 76" fill="none" stroke="${c1}" stroke-width="3.8" stroke-linecap="round"/>`;
-    g+=`<path d="M62 62 Q70 66 68 76" fill="none" stroke="${OL3}" stroke-width="6.4" stroke-linecap="round"/><path d="M62 62 Q70 66 68 76" fill="none" stroke="${c1}" stroke-width="3.8" stroke-linecap="round"/>`;
-    g+=`<rect x="29.5" y="69" width="5" height="3" rx="1" fill="#f2c84a" stroke="${OL3}" stroke-width="1"/><rect x="65.5" y="69" width="5" height="3" rx="1" fill="#f2c84a" stroke="${OL3}" stroke-width="1"/>`;
-    [42,46,50,54,58].forEach((x,k)=>{ g+=`<circle cx="${x}" cy="${60+Math.abs(k-2)*-1+2}" r="1.9" fill="${['#5fc8e8','#f2c84a',c2,'#f2c84a','#5fc8e8'][k]}" stroke="${OL3}" stroke-width=".8"/>`; });
-    const hx=50, hy=42;
+  function monkeyNew(c1,c2,c3,st,id){ const G=id+'a', dk=shade(c1,-28), BL='#3aa8e0', BL2='#7fd4f2', PU='#a84ad0', PK='#e04aa8', YE='#f2c84a', S3N=`stroke="${OL3}" stroke-linejoin="round" stroke-linecap="round"`;
+    let d=`<defs>${grad(G,c1)}<linearGradient id="${id}w" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${BL2}"/><stop offset="1" stop-color="${BL}"/></linearGradient></defs>`, g='';
+    const stroke=(path,w,c)=>`<path d="${path}" fill="none" stroke="${OL3}" stroke-width="${w+2.6}" stroke-linecap="round"/><path d="${path}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
+    // big curled tail
+    const tl=st===0?`M40 84 Q20 88 16 76 Q12 62 24 60 Q32 61 30 69 Q28 74 23 72`:`M40 82 Q16 86 12 70 Q10 54 24 53 Q33 55 30 64 Q28 70 22 68`;
+    g+=stroke(tl,st===0?4:4.4,c1);
+    if(st===2) g+=`<path d="M20 66 q-8 -6 -6 -14 q4 6 9 8Z M23 68 q-2 -9 4 -14 q0 7 2 10Z" fill="${PK}" ${S3N} stroke-width="1.2"/><rect x="18" y="64" width="6" height="3" rx="1" fill="${YE}" stroke="${OL3}" stroke-width=".9"/>`;
+    // adult: layered feather wings behind
+    if(st===2){ const wing=(dir)=>{ let w=''; const cx=50+dir*10, cy=60; for(let k=0;k<6;k++){ const a=(-165+k*20)*Math.PI/180, L=40-k*3; const ax=dir<0?a:Math.PI-a;
+          const x1=cx+Math.cos(ax)*L, y1=cy+Math.sin(ax)*L*0.95; const nx=-Math.sin(ax)*7.5, ny=Math.cos(ax)*7.5;
+          w+=`<path d="M${cx} ${cy} Q${(cx+x1)/2+nx} ${(cy+y1)/2+ny} ${x1.toFixed(1)} ${y1.toFixed(1)} Q${(cx+x1)/2-nx} ${(cy+y1)/2-ny} ${cx} ${cy}Z" fill="url(#${id}w)" ${S3N} stroke-width="1.4"/>`; }
+        for(let k=0;k<4;k++){ const a=(-150+k*22)*Math.PI/180, L=24-k*2; const ax=dir<0?a:Math.PI-a; const x1=cx+Math.cos(ax)*L, y1=cy+Math.sin(ax)*L; const nx=-Math.sin(ax)*5.4, ny=Math.cos(ax)*5.4;
+          w+=`<path d="M${cx} ${cy} Q${(cx+x1)/2+nx} ${(cy+y1)/2+ny} ${x1.toFixed(1)} ${y1.toFixed(1)} Q${(cx+x1)/2-nx} ${(cy+y1)/2-ny} ${cx} ${cy}Z" fill="${k%2?PK:PU}" ${S3N} stroke-width="1.1"/>`; }
+        return w; };
+      g+=wing(-1)+wing(1); }
+    const sit=st===0;
+    // legs
+    if(sit) g+=`<ellipse cx="41" cy="88" rx="6" ry="3.6" fill="${dk}" ${S3N} stroke-width="1.4"/><ellipse cx="59" cy="88" rx="6" ry="3.6" fill="${dk}" ${S3N} stroke-width="1.4"/>`;
+    else g+=leg3(44,80,42,86,40,91,5.6,dk)+leg3(56,80,58,86,60,91,5.6,dk);
+    if(st===2) g+=`<path d="M37 89 h7 M56 89 h7" stroke="${BL}" stroke-width="2.6" stroke-linecap="round"/>`;
+    // body
+    const body=sit?'M37 87 Q32 66 50 64 Q68 66 63 87 Q50 92 37 87Z':'M38 82 Q34 60 50 56 Q66 60 62 82 Q50 88 38 82Z';
+    g+=`<path d="${body}" fill="url(#${G})" ${s3}/><ellipse cx="50" cy="${sit?78:72}" rx="8" ry="${sit?8:10}" fill="${c3}" opacity=".95"/>`;
+    // arms
+    if(sit){ g+=stroke('M38 70 Q36 78 44 80',3.6,c1)+stroke('M62 70 Q64 78 56 80',3.6,c1);
+      g+=`<path d="M43 82 Q47 70 57 72 Q50 75 46 83Z" fill="${YE}" ${S3N} stroke-width="1.3"/><path d="M56 72 l2 -2" stroke="${OL3}" stroke-width="1.6" stroke-linecap="round"/>`; }
+    else if(st===2){ g+=stroke('M38 62 Q28 56 26 46',3.8,c1)+stroke('M62 62 Q72 56 74 46',3.8,c1);
+      g+=`<circle cx="26" cy="44" r="3.4" fill="${dk}" ${S3N} stroke-width="1.3"/><circle cx="74" cy="44" r="3.4" fill="${dk}" ${S3N} stroke-width="1.3"/><rect x="25.6" y="50" width="5" height="3" rx="1" fill="${YE}" stroke="${OL3}" stroke-width="1" transform="rotate(-60 28 51)"/><rect x="69.4" y="50" width="5" height="3" rx="1" fill="${YE}" stroke="${OL3}" stroke-width="1" transform="rotate(60 72 51)"/>`; }
+    else { g+=stroke('M38 62 Q30 66 32 76',3.8,c1)+stroke('M62 62 Q70 66 68 76',3.8,c1); }
+    // neck: teen blue fur ruff, adult purple/pink feather ruff
+    if(st===1){ let r=''; for(let k=0;k<7;k++){ const x=40+k*3.4; r+=`<path d="M${x-2.4} 57 L${x} ${63+(k%2)*2} L${x+2.4} 57Z" fill="${k%2?BL2:BL}" ${S3N} stroke-width="1"/>`; } g+=r; }
+    if(st===2){ let r=''; for(let k=0;k<9;k++){ const x=37+k*3.3; r+=`<path d="M${x-2.8} 56 L${x} ${64+(k%3)*2} L${x+2.8} 56Z" fill="${[PU,PK,BL][k%3]}" ${S3N} stroke-width="1"/>`; } g+=r; }
+    // head
+    const hx=50, hy=sit?52:42;
     g+=`<circle cx="${hx-14}" cy="${hy}" r="5.4" fill="url(#${G})" ${s3}/><circle cx="${hx-14}" cy="${hy}" r="2.8" fill="${c3}"/><circle cx="${hx+14}" cy="${hy}" r="5.4" fill="url(#${G})" ${s3}/><circle cx="${hx+14}" cy="${hy}" r="2.8" fill="${c3}"/>`;
-    g+=`<ellipse cx="${hx}" cy="${hy}" rx="12.5" ry="11.5" fill="url(#${G})" ${s3}/><path d="M${hx-9} ${hy-1} Q${hx-9} ${hy-7} ${hx-3} ${hy-6} Q${hx} ${hy-4} ${hx+3} ${hy-6} Q${hx+9} ${hy-7} ${hx+9} ${hy-1} Q${hx+9} ${hy+9} ${hx} ${hy+9} Q${hx-9} ${hy+9} ${hx-9} ${hy-1}Z" fill="${c3}" ${s3} stroke-width="1.4"/>`;
-    g+=`<path d="M${hx-3} ${hy+5} Q${hx} ${hy+7} ${hx+3} ${hy+5}" fill="none" stroke="${OL3}" stroke-width="1.3" stroke-linecap="round"/><circle cx="${hx-1.5}" cy="${hy+2.5}" r=".8" fill="${OL3}"/><circle cx="${hx+1.5}" cy="${hy+2.5}" r=".8" fill="${OL3}"/>`;
-    const nf=2+st*2; for(let k=0;k<nf;k++){ const a=(-90+(k-(nf-1)/2)*(70/Math.max(1,nf-1)))*Math.PI/180, len=10+st*3, x0=hx+Math.cos(a)*9, y0=hy-8+Math.sin(a)*2, x1=hx+Math.cos(a)*(9+len), y1=hy-8+Math.sin(a)*len;
-      g+=`<path d="M${x0.toFixed(1)} ${y0.toFixed(1)} Q${((x0+x1)/2-3).toFixed(1)} ${((y0+y1)/2).toFixed(1)} ${x1.toFixed(1)} ${y1.toFixed(1)} Q${((x0+x1)/2+3).toFixed(1)} ${((y0+y1)/2).toFixed(1)} ${x0.toFixed(1)} ${y0.toFixed(1)}Z" fill="${[c2,'#5fc8e8','#f2c84a'][k%3]}" ${s3} stroke-width="1.2"/>`; }
-    g+=`<path d="M${hx-10} ${hy-8} Q${hx} ${hy-12} ${hx+10} ${hy-8}" fill="none" stroke="#f2c84a" stroke-width="3" stroke-linecap="round"/><path d="M${hx-10} ${hy-8} Q${hx} ${hy-12} ${hx+10} ${hy-8}" fill="none" stroke="${OL3}" stroke-width=".8" stroke-dasharray="2 2"/>`;
-    g+=`<path d="M${hx-7} ${hy-3} l3 1.4 M${hx+7} ${hy-3} l-3 1.4" stroke="#5fc8e8" stroke-width="1.6" stroke-linecap="round"/>`;
+    // head feathers: baby small teal tuft, teen blue+yellow tuft, adult tall headdress
+    const plume=(x0,y0,ang,len,w,c)=>{ const a=ang*Math.PI/180, x1=x0+Math.cos(a)*len, y1=y0+Math.sin(a)*len, nx=-Math.sin(a)*w, ny=Math.cos(a)*w;
+      return `<path d="M${x0} ${y0} Q${((x0+x1)/2+nx).toFixed(1)} ${((y0+y1)/2+ny).toFixed(1)} ${x1.toFixed(1)} ${y1.toFixed(1)} Q${((x0+x1)/2-nx).toFixed(1)} ${((y0+y1)/2-ny).toFixed(1)} ${x0} ${y0}Z" fill="${c}" ${S3N} stroke-width="1.2"/>`; };
+    if(st===0) g+=plume(hx,hy-10,-100,9,2.6,'#3ac8b8')+plume(hx+1,hy-10,-70,7,2.2,'#7fe0d4');
+    if(st===1) g+=plume(hx-1,hy-10,-105,14,3.2,BL)+plume(hx+1,hy-10,-80,12,2.8,YE)+plume(hx,hy-10,-125,9,2.4,BL2);
+    if(st===2){ [[-150,15,'#2a3a8a'],[-130,20,PK],[-112,24,PU],[-95,26,'#2a3a8a'],[-78,24,PK],[-60,20,PU],[-40,15,BL]].forEach(([a,l,c])=>{ g+=plume(hx,hy-9,a,l,3.2,c); }); }
+    g+=`<ellipse cx="${hx}" cy="${hy}" rx="12.5" ry="11.5" fill="url(#${G})" ${s3}/><path d="M${hx-9} ${hy-1} Q${hx-9} ${hy-7} ${hx-3} ${hy-6} Q${hx} ${hy-4} ${hx+3} ${hy-6} Q${hx+9} ${hy-7} ${hx+9} ${hy-1} Q${hx+9} ${hy+9} ${hx} ${hy+9} Q${hx-9} ${hy+9} ${hx-9} ${hy-1}Z" fill="${c3}"/>`;
+    if(st===2) g+=`<path d="M${hx-12} ${hy-8} Q${hx} ${hy-13} ${hx+12} ${hy-8} L${hx+11} ${hy-5} Q${hx} ${hy-9} ${hx-11} ${hy-5}Z" fill="${YE}" ${S3N} stroke-width="1.2"/><circle cx="${hx}" cy="${hy-9.6}" r="1.8" fill="${BL}" stroke="${OL3}" stroke-width=".8"/>`;
+    // face paint mask (teen + adult)
+    if(st>=1) g+=`<path d="M${hx-9} ${hy-2} Q${hx-4.5} ${hy-6} ${hx} ${hy-2.4} Q${hx+4.5} ${hy-6} ${hx+9} ${hy-2} Q${hx+8} ${hy+2.6} ${hx+4.5} ${hy+2} Q${hx} ${hy+.6} ${hx-4.5} ${hy+2} Q${hx-8} ${hy+2.6} ${hx-9} ${hy-2}Z" fill="${BL}" opacity=".9"/>`;
+    g+=`<path d="M${hx-3} ${hy+5} Q${hx} ${hy+7.4} ${hx+3} ${hy+5}" fill="none" stroke="${OL3}" stroke-width="1.3" stroke-linecap="round"/><circle cx="${hx-1.5}" cy="${hy+2.5}" r=".8" fill="${OL3}"/><circle cx="${hx+1.5}" cy="${hy+2.5}" r=".8" fill="${OL3}"/>`;
+    if(st===2) g+=`<path d="M${hx+2} ${hy+6} l1 2.4 l1 -2.2Z" fill="#fff" stroke="${OL3}" stroke-width=".6"/>`;
     g+=eye3(hx-4.5,hy-1,st===0?3.4:3,'#3a2a1a',st,-3)+eye3(hx+4.5,hy-1,st===0?3.4:3,'#3a2a1a',st,3);
     return d+g; }
   monSVG=(function(prev){ return function(spId,lvl,cls){ const s=SPI[spId]; if(!s||s.fam!=='hozi') return prev(spId,lvl,cls);

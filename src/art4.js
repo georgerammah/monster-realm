@@ -808,6 +808,30 @@ ART4.paleozar=function(sp,st,id){ const baby=st===0, adult=st===2;
 
 // ---------- Sunzi: fiery foo-lion with a teal bead collar and a water orb ----------
 ART4.sunzi=function(sp,st,id){ const baby=st===0, adult=st===2;
+  if(st<2){ const teen=st===1, b='#e0883a', l='#f8dcb0', dk='#8a4a22', teal='#2ac4b0'; const B=id+'b'; let d=`<defs>${a4g(B,b)}</defs>`, g=a4shadow(48,teen?26:20);
+    const sc=teen?1:.86; g+=`<g transform="translate(48 92) scale(${sc}) translate(-48 -92)">`;
+    const fluff=(cx,cy,rx,ry,n,amp)=>{ let m=''; for(let i=0;i<=n*2;i++){ const a=i/(n*2)*Math.PI*2, r=i%2?1:1+amp; m+=(i?'L':'M')+(cx+Math.cos(a)*rx*r).toFixed(1)+' '+(cy+Math.sin(a)*ry*r).toFixed(1)+' '; } return m+'Z'; };
+    // fluffy plume tail curled over the back
+    g+=`<path d="${fluff(26,teen?56:62,teen?11:9,teen?10:8,7,.18)}" fill="${l}" ${a4s(1.4)}/><path d="${fluff(26,teen?56:62,teen?6:5,teen?5.5:4.4,5,.15)}" fill="${b}" opacity=".55"/>`;
+    // back legs (brown socks)
+    const lw=teen?7:6; g+=a4sockLeg(33,teen?74:76,dk,null,lw,-1.5,1)+a4sockLeg(58,teen?75:77,dk,null,lw,2);
+    // fluffy body
+    g+=`<path d="${fluff(45,teen?68:72,teen?20:16,teen?13:11,10,.08)}" fill="url(#${B})" ${a4s()}/>`;
+    g+=`<path d="${fluff(56,teen?72:75,teen?9:7,teen?8:6,6,.12)}" fill="${l}"/>`;
+    g+=a4sockLeg(28,teen?77:79,dk,null,lw+.8,-2,1)+a4sockLeg(52,teen?78:80,dk,null,lw+.8,3);
+    // head
+    const hx=teen?64:62, hy=teen?52:56, r=teen?12:11;
+    g+=`<path d="M${hx-r*.7} ${hy-r*.5} L${hx-r*.6} ${hy-r*1.35} L${hx-r*.1} ${hy-r*.85}Z M${hx+r*.2} ${hy-r*.85} L${hx+r*.6} ${hy-r*1.4} L${hx+r*.85} ${hy-r*.5}Z" fill="url(#${B})" ${a4s(1.3)}/>`;
+    g+=`<path d="M${hx-r*.55} ${hy-r*.6} L${hx-r*.5} ${hy-r*1.1} L${hx-r*.2} ${hy-r*.8}Z" fill="${l}"/>`;
+    g+=`<path d="${fluff(hx,hy,r,r*.92,9,.1)}" fill="url(#${B})" ${a4s()}/>`;
+    g+=`<ellipse cx="${hx+r*.55}" cy="${hy+r*.35}" rx="${r*.55}" ry="${r*.42}" fill="${l}"/><ellipse cx="${hx+r*.98}" cy="${hy+r*.1}" rx="2.2" ry="1.7" fill="${A4OL}"/>`;
+    if(teen) g+=`<path d="M${hx+r*.45} ${hy+r*.62} Q${hx+r*.7} ${hy+r*1.25} ${hx+r*.95} ${hy+r*.62}Z" fill="#e8607a" ${a4s(1.1)}/>`;
+    g+=`<path d="M${hx+r*.3} ${hy+r*.6} Q${hx+r*.65} ${hy+r*.72} ${hx+r*1} ${hy+r*.55}" fill="none" ${a4s(1.2)}/>`;
+    g+=a4eye(hx+r*.15,hy-r*.12,teen?3.2:3.6,'#5a6ad8',st,.5);
+    // teal collar / bead scarf
+    if(!teen) g+=`<path d="M${hx-r*.9} ${hy+r*.55} Q${hx} ${hy+r*1.25} ${hx+r*.6} ${hy+r*.95}" fill="none" stroke="${A4OL}" stroke-width="5.4" stroke-linecap="round"/><path d="M${hx-r*.9} ${hy+r*.55} Q${hx} ${hy+r*1.25} ${hx+r*.6} ${hy+r*.95}" fill="none" stroke="${teal}" stroke-width="3" stroke-linecap="round"/>`;
+    else { for(let k=0;k<9;k++){ const a=(20+k*20)*Math.PI/180; g+=`<circle cx="${(hx-3+Math.cos(a)*(r*.95)).toFixed(1)}" cy="${(hy+5+Math.sin(a)*(r*.75)).toFixed(1)}" r="3" fill="${teal}" ${a4s(1)}/>`; } }
+    return d+g+'</g>'; }
   const b='#d8803a', l='#f6dcb0', mane='#f05a24', mane2='#ffa23a', teal='#2ac4b0';
   const B=id+'b', Bd=id+'d', M=id+'m'; let d=`<defs>${a4g(B,b)}${a4g(Bd,shade(b,-24))}${a4g(M,mane2,20,-30)}</defs>`, g=a4shadow(48,baby?20:28);
   const sc=baby?.9:adult?1.08:.96; g+=`<g transform="translate(48 92) scale(${sc}) translate(-48 -92)">`;
@@ -821,6 +845,7 @@ ART4.sunzi=function(sp,st,id){ const baby=st===0, adult=st===2;
   if(!baby) g+=[30,40].map(x=>`<path d="M${x} 56 q4 6 0 12 q5 -2 6 -8" fill="${mane}" opacity=".85"/>`).join('');
   g+=a4sockLeg(26,top+2,`url(#${B})`,null,lw+.8,-2,1);
   // front leg resting on a water orb
+  if(adult) g+=`<path d="M30 44 l5 -6 l-2 -1 l6 -7 l-1 6 l3 1 l-7 8Z M40 40 l4 -5 l-2 -1 l5 -6 l-1 5 l3 1 l-6 7Z" fill="#e8eef4" ${a4s(1.2)}/>`;
   if(!baby) g+=`<circle cx="66" cy="${adult?86:87}" r="${adult?6:5}" fill="#3a8ae8" ${a4s(1.4)}/><circle cx="64" cy="${adult?84:85}" r="1.8" fill="#bfe4ff"/>`;
   g+=a4sockLeg(baby?54:60,top+1,`url(#${B})`,null,lw+.8,3);
   if(!baby) g+=`<path d="M56 89 l2 -4 l1.6 4 l1.6 -4 l1.6 4" fill="#fff" ${a4s(.8)}/>`;
