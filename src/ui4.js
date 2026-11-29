@@ -33,7 +33,7 @@ const STAT_N={atk:'attack',hp:'life',mp:'mana',spd:'speed'};
 function itemDesc(id){ const it=ITEMS[id], b=it.b||{}, f=it.fx||{}; const p=Object.keys(b).map(k=>`+${b[k]} ${STAT_N[k]}`);
   if(f.rmp) p.push(`recovers ${f.rmp} mana after each turn`); if(f.rhp) p.push(`recovers ${f.rhp} life after each turn`);
   ['dnat:nature','dwat:water','dfir:fire'].forEach(x=>{ const [k,n]=x.split(':'); if(f[k]) p.push(`+${f[k]} damage on every ${n} attack`); });
-  if(f.belem||f.bphys) return `Reduces incoming physical damage by ${f.bphys|0} and all elemental damage by ${f.belem|0}. Does not apply to passive damage.`;
+  if(f.belem||f.bphys) return [f.bphys?`Reduces physical attack damage by ${f.bphys}`:'',f.belem?`Reduces fire, lightning, water, nature attack damage by ${f.belem}`:''].filter(Boolean).join('. ');
   if(f.dflat) p.push(`+${f.dflat} damage on every attack (excluding damage over time), but takes +${f.tflat} more damage`);
   return 'Gives your monster '+p.join(', '); }
 function itemSVG(id){
