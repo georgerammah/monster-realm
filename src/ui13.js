@@ -976,7 +976,7 @@ function openRestore(){
       if(!save||!save.name) return err('No game found for that code.');
       localStorage.setItem('mr-uid',code); if(ckey) localStorage.setItem('mr-key',ckey); localStorage.setItem(LS_KEY,JSON.stringify(save)); location.reload(); }catch(_){ err("Couldn't reach the server. Try again."); } }; }
 PANELS.menu=(function(prev){ return function(){ const c=myCode(); return prev()+`<div class="xfer"><b>Transfer code</b><span>Use it to move your game to another phone or to the home-screen app.</span><div class="xrow"><code id="xcode">${esc(c)}</code><button class="btn sm" id="xcopy">Copy</button></div><button class="btn ghost sm" id="xrest">Restore a game</button></div><div class="diag">${diagLine()}</div>`; }; })(PANELS.menu);
-function diagLine(){ const l=window.__lay||{}; return `v332 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
+function diagLine(){ const l=window.__lay||{}; return `v333 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
 bindView=(function(prev){ return function(v){ prev(v); v=v||document; const cp=v.querySelector('#xcopy'); if(cp) cp.onclick=()=>{ const c=myCode(); (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Copied'),()=>{ const r=document.createRange(); r.selectNodeContents(v.querySelector('#xcode')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Code selected'); }); };
   const rs=v.querySelector('#xrest'); if(rs) rs.onclick=openRestore; }; })(bindView);
 new MutationObserver(()=>{ const onb=[...document.querySelectorAll('.onb')].find(x=>!x.querySelector('#onbrst')); const go=onb&&onb.querySelector('#go'); if(!go) return; const b=document.createElement('button'); b.id='onbrst'; b.className='btn ghost sm'; b.textContent='Already playing? Restore your game'; b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); openRestore(); }; go.insertAdjacentElement('afterend',b); }).observe(document.documentElement,{childList:true,subtree:true});
@@ -2675,14 +2675,14 @@ const AI_PHYS_PAS=['furyfist','berserk','pounce','trample','double','charge','fo
 const AI_MANA_PAS=['absorb','mshield','camelback','manaheal','manashards','leech','feedback'];
 function aiRole(spId){ const s=SPI[spId]; const sks=(s&&s.sk||[]).filter(id=>SK[id]);
   const off=sks.filter(id=>SK[id].t==='enemy'&&SK[id].k!=='passive');
-  const physSk=off.filter(id=>SK[id].el==='neutral'&&SK[id].k!=='dot'), elemSk=off.filter(id=>SK[id].el!=='neutral');
+  const E=id=>SK[id].dmgEl||SK[id].el; const physSk=off.filter(id=>E(id)==='neutral'&&SK[id].k!=='dot'), elemSk=off.filter(id=>E(id)!=='neutral');
   let ps=physSk.length*1.2+sks.filter(id=>AI_PHYS_PAS.includes(id)).length, ms=elemSk.length+sks.filter(id=>AI_MANA_PAS.includes(id)).length*1.2;
   const role=ps>=ms?'phys':'mana';
   const useSk=sks.filter(id=>{ const k=SK[id]; return (k.t==='enemy'&&k.k!=='passive'&&k.el==='neutral'&&!k.dmg&&k.k!=='dot')||(k.t==='self'&&k.k==='buff'); });
   const costs=useSk.map(id=>skCost(id,10)).sort((x,y)=>y-x); const physMana=costs.length?(costs[0]*2+(costs[1]||0)*2):0;
   const costly=sks.reduce((t,id)=>t+skCost(id,10),0)/Math.max(1,sks.length);
   return {sks,role,physMana,physFrac:role==='phys'?1:0.08,manaNeed:role==='mana'?1.4:(physMana>120?.9:physMana>40?.4:0),
-    elFrac:el=>elemSk.filter(id=>SK[id].el===el&&SK[id].k!=='dot').length/Math.max(1,off.length)}; }
+    elFrac:el=>elemSk.filter(id=>E(id)===el&&SK[id].k!=='dot').length/Math.max(1,off.length)}; }
 function aiLoadout(spId,lvl,count,vsEls){ const s=SPI[spId]; if(!s||count<=0) return []; const R=aiRole(spId);
   const phys=vsEls.length?vsEls.filter(e=>e==='neutral').length/vsEls.length:.5;
   const val=(id,have)=>{ const it=ITEMS[id], b=it.b||{}, f=it.fx||{}; let v=0;
@@ -2707,6 +2707,7 @@ function aiBuild(fm,lvl,itemCount,vsEls){ const R=aiRole(fm.sp); fm.lvl=lvl; con
   const b={atk:pa*PT.atk,hp:ph*PT.hp,mp:pm*PT.mp,spd:0}; items.forEach(id=>{ const it=ITEMS[id]; Object.entries(it.b||{}).forEach(([q,v])=>b[q]=(b[q]||0)+v); Object.entries(it.fx||{}).forEach(([q,v])=>b[q]=(b[q]||0)+v); });
   if(skl.souleater&&items.includes('manabowl')) skl.souleater=3; // 16 mana: the bowl pays for it every turn
   fm.bonus=b; fm.items=items; return fm; }
+window.aiBuildX=aiBuild;
 function aiVsEls(){ const v=[]; mySnap().forEach(m=>(SPI[m.sp].sk||[]).forEach(id=>{ const k=SK[id]; if(k&&k.t==='enemy') v.push(k.el); })); return v; }
 // practice foes: always level 30 with level 10 abilities
 practiceTeam=(function(prev){ return function(){ const t=prev(); try{ const mine=mySnap(), vs=aiVsEls();
@@ -2822,3 +2823,41 @@ MK_ICON.pollenbloom='mkpollen';
 stList0=(function(prev){ return function(m){ const out=[]; prev(m).forEach(x=>{ if(x.k!=='bers'){ out.push(x); return; } const t=m.st.bers, T=`(${t} turn${t>1?'s':''})`;
   out.push(Object.assign({},x,{tip:`Deals ${Math.round((m.st.bersV||0)*100)}% more damage ${T}`}));
   out.push(Object.assign({},x,{k:'bers2',at:(x.at||0)+.5,tip:`Takes ${Math.round((m.st.bersR||0)*100)}% more damage ${T}`})); }); return out; }; })(stList0);
+
+// ---------- Smarter computer teams: rares allowed, picked as a team (resistance cuts feed teammates, sustain pairs, coverage, no shared weakness) ----------
+(function(){
+  const CUT={wave:'water',emberspit:'fire',acidbite:'nature',arclightning:'bolt',crushpunch:'neutral',taunt:'neutral'};
+  const PAIR=[['vicks','cheep',3],['crustan','sunzi',1.5]];
+  const atkEls=sp=>{ const o={}; (SPI[sp].sk||[]).forEach(id=>{ const k=SK[id]; if(k&&k.t==='enemy'&&k.k!=='passive'){ o[k.el]=(o[k.el]||0)+1; } }); return o; };
+  const power=sp=>{ const st=statsOf(sp,MAXLVL); return (st.hp/10+st.atk*3+st.mp/8)/100; };
+  function score(team,myEls){ let s=0; const els=team.map(sp=>FAM[SPI[sp].fam].el);
+    team.forEach(sp=>{ s+=power(sp); if(SPI[sp].rare) s+=0.8;
+      const ae=atkEls(sp); myEls.forEach(me=>Object.entries(ae).forEach(([el,n])=>{ s+=0.25*n*(elemMult(el,me)-1); }));
+      myEls.forEach(me=>{ s-=0.35*(elemMult(me,FAM[SPI[sp].fam].el)-1); }); });
+    // resistance cuts: a cutter is worth more when teammates hit with that element
+    team.forEach(a=>(SPI[a].sk||[]).forEach(id=>{ const el=CUT[id]; if(!el) return; team.forEach(b2=>{ if(b2!==a&&(atkEls(b2)[el]|0)) s+=0.45; }); }));
+    PAIR.forEach(([x,y,w])=>{ if(team.includes(x)&&team.includes(y)) s+=w; });
+    // sustain and cleanse somewhere on the team
+    const has=f=>team.some(sp=>(SPI[sp].sk||[]).some(id=>SK[id]&&f(SK[id],id)));
+    if(has((k,id)=>k.cleanse||id==='purge')) s+=0.6;
+    if(has((k,id)=>id==='camelback'||id==='manashards'||id==='hydrate')) s+=0.4;
+    // two or more weak to the same element is a liability
+    const weak={}; els.forEach(e=>['fire','water','nature','bolt'].forEach(a=>{ if(elemMult(a,e)>1) weak[a]=(weak[a]|0)+1; })); Object.values(weak).forEach(n=>{ if(n>=2) s-=0.7*(n-1); });
+    return s; }
+  window.aiComposeTeam=function(myEls){ const pool=SP.filter(s=>FAM[s.fam]&&s.fam!=='dummy'&&!s.boss&&!s.legacy&&(s.sk||[]).length).map(s=>s.id);
+    const seen=new Map(); for(let i=0;i<1500;i++){ const t=[]; while(t.length<3){ const c=pool[Math.floor(Math.random()*pool.length)]; if(!t.includes(c)&&!t.some(x=>SPI[x].fam===SPI[c].fam)) t.push(c); }
+      const key=t.slice().sort().join(); if(!seen.has(key)) seen.set(key,{t,v:score(t,myEls)}); }
+    const top=[...seen.values()].sort((a,b)=>b.v-a.v).slice(0,15); const best=top[Math.floor(Math.random()*top.length)].t;
+    // lead with the monster that best fits the opening, keep the rest in order of power
+    return best; };
+  const compose=t=>{ try{ const myEls=mySnap().map(m=>FAM[SPI[m.sp].fam].el); const ids=aiComposeTeam(myEls); if(ids) t.mons.forEach((fm,k)=>{ fm.sp=ids[k]; }); }catch(e){ console.warn('compose',e); } return t; };
+  // compose runs before the build wrappers above so stats, abilities and items fit the new picks
+  const prevP=practiceTeam, prevR=rivalTeam;
+  practiceTeam=function(){ const t=prevP(); compose(t); try{ const mine=mySnap(), vs=mine.length?[]:[]; t.mons.forEach((fm,k)=>{ const skl={}; (SPI[fm.sp].sk||[]).forEach(id=>skl[id]=MAXSKL); fm.skl=skl; }); }catch(e){} return rebuild(t,true); };
+  rivalTeam=function(){ const t=prevR(); compose(t); return rebuild(t,false); };
+  function rebuild(t,prac){ try{ const mine=mySnap(); const vs=[]; mine.forEach(m=>(SPI[m.sp].sk||[]).forEach(id=>{ const k=SK[id]; if(k&&k.t==='enemy') vs.push(k.el); }));
+      t.mons.forEach((fm,k)=>{ if(typeof window.aiBuildX==='function') window.aiBuildX(fm,prac?MAXLVL:fm.lvl,prac?Math.max(((mine[k]||{}).items||[]).length,3):((mine[k]||{}).items||[]).length,vs); }); }catch(e){ console.warn('rebuild',e); } return t; }
+})();
+
+// items show grouped: copies of the same item sit side by side
+newBattle=(function(prev){ return function(A,Bt,o){ const g=t=>{ (t&&t.mons||[]).forEach(m=>{ if(Array.isArray(m.items)){ const order=[]; m.items.forEach(id=>{ if(!order.includes(id)) order.push(id); }); m.items=order.flatMap(id=>m.items.filter(x=>x===id)); } }); return t; }; return prev(g(A),g(Bt),o); }; })(newBattle);
