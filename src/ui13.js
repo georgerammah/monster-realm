@@ -976,7 +976,7 @@ function openRestore(){
       if(!save||!save.name) return err('No game found for that code.');
       localStorage.setItem('mr-uid',code); if(ckey) localStorage.setItem('mr-key',ckey); localStorage.setItem(LS_KEY,JSON.stringify(save)); location.reload(); }catch(_){ err("Couldn't reach the server. Try again."); } }; }
 PANELS.menu=(function(prev){ return function(){ const c=myCode(); return prev()+`<div class="xfer"><b>Transfer code</b><span>Use it to move your game to another phone or to the home-screen app.</span><div class="xrow"><code id="xcode">${esc(c)}</code><button class="btn sm" id="xcopy">Copy</button></div><button class="btn ghost sm" id="xrest">Restore a game</button></div><div class="diag">${diagLine()}</div>`; }; })(PANELS.menu);
-function diagLine(){ const l=window.__lay||{}; return `v331 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
+function diagLine(){ const l=window.__lay||{}; return `v330 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
 bindView=(function(prev){ return function(v){ prev(v); v=v||document; const cp=v.querySelector('#xcopy'); if(cp) cp.onclick=()=>{ const c=myCode(); (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Copied'),()=>{ const r=document.createRange(); r.selectNodeContents(v.querySelector('#xcode')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Code selected'); }); };
   const rs=v.querySelector('#xrest'); if(rs) rs.onclick=openRestore; }; })(bindView);
 new MutationObserver(()=>{ const onb=[...document.querySelectorAll('.onb')].find(x=>!x.querySelector('#onbrst')); const go=onb&&onb.querySelector('#go'); if(!go) return; const b=document.createElement('button'); b.id='onbrst'; b.className='btn ghost sm'; b.textContent='Already playing? Restore your game'; b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); openRestore(); }; go.insertAdjacentElement('afterend',b); }).observe(document.documentElement,{childList:true,subtree:true});
@@ -2822,52 +2822,3 @@ MK_ICON.pollenbloom='mkpollen';
 stList0=(function(prev){ return function(m){ const out=[]; prev(m).forEach(x=>{ if(x.k!=='bers'){ out.push(x); return; } const t=m.st.bers, T=`(${t} turn${t>1?'s':''})`;
   out.push(Object.assign({},x,{tip:`Deals ${Math.round((m.st.bersV||0)*100)}% more damage ${T}`}));
   out.push(Object.assign({},x,{k:'bers2',at:(x.at||0)+.5,tip:`Takes ${Math.round((m.st.bersR||0)*100)}% more damage ${T}`})); }); return out; }; })(stList0);
-
-// Ability numbers from the MK Revival rebuild (level 10), for abilities without a screenshot of our own
-(function(){ const T=(v10,v1)=>[v1,(v10-v1)/9]; const set=(k,o)=>{ if(!SK[k]) return; Object.assign(SK[k],o); DEFAULT_SK[k]=JSON.parse(JSON.stringify(SK[k])); };
-  set('absorb',{mp:T(39,9),v:T(.89,.31)});
-  set('burn',{mp:T(52,16),tick:T(70,10)});
-  set('cripple',{mp:T(54,14),v:T(.64,.16),turns:4});
-  set('feedback',{mp:T(124,12),dmg:T(158,13),burnmp:T(99,12)});
-  set('flicker',{mp:T(69,14),v:T(.43,.15)});
-  set('moltencore',{dmg:T(289,32)});
-  set('splash',{dmg:T(158,25)});
-  set('staticd',{stormTick:T(128,14)});
-  set('stormcloud',{mp:T(66,16),tick:T(72,19)});
-  set('thunder',{mp:T(104,24),dmg:T(116,30)});
-  set('manashards',{steal:T(100,10)});
-  set('shock',{mp:T(136,14)});
-  set('charge',{mp:T(113,10),v:T(1.66,.19)});
-  set('grounded',{v:T(.27,.06)});
-  set('zap',{mp:T(119,8),dmg:T(308,14),missCh:.33});
-  set('pestilence',{mp:T(87,18),tick:T(117,10),selfDmg:T(156,20),turns:4});
-  set('toxicfumes',{mp:T(22,6),tick:T(107,9),turns:3});
-  set('invuln',{mp:T(87,30),amt:T(522,120),healNow:T(43,8),turns:1});
-  set('fshield',{mp:T(84,12),amt:T(168,45)});
-  set('lshield',{mp:T(91,12),amt:T(227,22)});
-  SK.firewall={n:'Fire Wall', el:'fire', t:'self', k:'buff', mp:T(82,20), buff:'fwall', v:T(150,20), turns:5}; DEFAULT_SK.firewall=JSON.parse(JSON.stringify(SK.firewall));
-  SK.spiky={n:'Spiky', el:'neutral', t:'self', k:'buff', mp:T(80,14), buff:'spiky', v:T(.37,.1), turns:6}; DEFAULT_SK.spiky=JSON.parse(JSON.stringify(SK.spiky));
-  ST_ICON.spiky=['mkspiky',EL.neutral.c]; BUFF_N.spiky='Spiky';
-  const P=v=>Math.round(v*100)+'%', N=v=>Math.round(v), TT=t=>`(${t} turn${t>1?'s':''})`;
-  const D={
-    cripple:L=>`Cripples your opponent, making them do ${P(lv(SK.cripple.v,L))} less damage on all direct attacks for 4 turns.`,
-    charge:L=>`Increases the damage of your next attack by an additional ${P(lv(SK.charge.v,L))}.`,
-    grounded:L=>`Adds ${P(lv(SK.grounded.v,L))} resistance to lightning and nature attacks.`,
-    zap:L=>`Powerful lightning attack that deals ${N(skDmg('zap',L))} damage but has a 33% chance to miss.`,
-    pestilence:L=>`Brings a pestilence, dealing ${N(lv(SK.pestilence.tick,L))} damage to the enemy for 4 turns and ${N(lv(SK.pestilence.selfDmg,L))} damage to yourself once. Penetrates shields.`,
-    toxicfumes:L=>`Deals ${N(lv(SK.toxicfumes.tick,L))} damage to the enemy for 3 turns. Reusing it resets the timer instead of stacking.`,
-    invuln:L=>`Heals for ${N(lv(SK.invuln.healNow,L))} and blocks up to ${N(lv(SK.invuln.amt,L))} damage for 1 turn.`,
-    fshield:L=>`Reduces water, nature, and physical damage by ${N(lv(SK.fshield.amt,L))}.`,
-    lshield:L=>`Reduces incoming physical, water, and fire damage by ${N(lv(SK.lshield.amt,L))}.`,
-    firewall:L=>`Fiery shield that lasts 5 turns and returns ${N(lv(SK.firewall.v,L))} damage when you are attacked.`,
-    spiky:L=>`Return ${P(lv(SK.spiky.v,L))} of direct damage back to the enemy. Lasts 6 turns.`,
-    burn:L=>`Burns the enemy, dealing ${N(lv(SK.burn.tick,L))} fire damage each turn for 4 turns.`};
-  skillDesc=(function(prev){ return function(id,L){ return D[id]?D[id](L||1):prev(id,L); }; })(skillDesc);
-  stDesc=(function(prev){ return function(m,k){ const t=m.st;
-    if(k==='fsh') return `Reduces water, nature, and physical damage by ${t.fshHp|0} ${TT(t.fsh)}`;
-    if(k==='lsh') return `Reduces physical, water, and fire damage by ${t.lshHp|0} ${TT(t.lsh)}`;
-    if(k==='fwall') return `Returns ${t.fwallV|0} damage when attacked ${TT(t.fwall)}`;
-    if(k==='spiky') return `Returns ${P(t.spikyV||0)} of direct damage ${TT(t.spiky)}`;
-    if(k==='ash') return `Blocks up to ${t.ashHp|0} damage ${TT(t.ash)}`;
-    return prev(m,k); }; })(stDesc);
-})();

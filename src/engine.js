@@ -228,7 +228,7 @@ function beginTurn(b){
     tagEv(); b._tgN=(b._tgN|0)+1;
     b.turnSide=a.s; // whose turn this is; a KO never changes the alternation
     const st=m.st;
-    ['bubble','lsh','fsh','fwall','spiky','nsh','ash','mshield','absorb','crit','focus','evade','cripple','blind','bers','pers','soak','scorch','eshift','crush','wcry','wdef'].forEach(k=>{ if(st[k]>0){ if(st[k+'F']){ st[k+'F']=0; return; } st[k]--; if(!st[k]&&st[k+'Hp']!=null) st[k+'Hp']=0; } }); tickStacks(st);
+    ['bubble','lsh','fsh','fwall','nsh','ash','mshield','absorb','crit','focus','evade','cripple','blind','bers','pers','soak','scorch','eshift','crush','wcry','wdef'].forEach(k=>{ if(st[k]>0){ if(st[k+'F']){ st[k+'F']=0; return; } st[k]--; if(!st[k]&&st[k+'Hp']!=null) st[k+'Hp']=0; } }); tickStacks(st);
     const stunned=st.stun>0; if(stunned){ log(b,`${m.n} is stunned and can't move!`); b.ev.push({k:'stun',s:a.s,i:a.i,ph:1}); }
     for(const [k,el,nm] of [['burn','fire','its burn'],['poison','nature','poison'],['storm','bolt','the storm'],['frost','water','the blizzard'],['soul','nature','soul drain']]){
       if(st[k]>0 && m.hp>0){ const d=Math.min(m.hp,Math.max(1,Math.round(st[k+'D']*(b.sdMul||1)))); m.hp=Math.max(0,m.hp-d); st[k]--; b.ev.push({k:'dot',s:a.s,i:a.i,v:d,el,dk:k,ph:1}); log(b,`${m.n} is hurt by ${nm}.`);
@@ -277,7 +277,7 @@ function validTargets(b, s, skId){
   if(t==='ally') return b.sides[s].mons.map((m,i)=>m.hp>0?i:-1).filter(i=>i>=0);
   return [];
 }
-const SHIELD_VS = {bubble:['neutral','fire','bolt'], lsh:['neutral','water','fire'], fsh:['water','nature','neutral'], nsh:null, ash:null};
+const SHIELD_VS = {bubble:['neutral','fire','bolt'], lsh:null, fsh:['fire','neutral'], nsh:null, ash:null};
 // Krill's Sword: the extra damage its wearer takes still lands when an attack misses them (Hardened still cuts it)
 function missTake(b,ds,di){ const d=b.sides[ds].mons[di]; let t=(d.fx&&d.fx.tflat)|0; if(t<=0||d.hp<=0) return 0; if(d.pas.hardF>0) t-=Math.min(t,Math.round(d.pas.hardF)); if(t<=0) return 0;
   const v=Math.min(d.hp,t); d.hp-=v; b.ev.push({k:'hit',s:ds,i:di,v,el:'neutral',crit:false,eff:'',blocked:0,missed:1}); return v; }
@@ -305,7 +305,7 @@ function dealHit(b, as, ds, di, mult, el, dmgMods, pierce){
   const crit = !b._noCrit && a.st.crit>0 && rnd(b)<a.st.critV; if(crit) dmg*=2;
   if(a.pas.pounce) dmg*=1+a.pas.pounce;
   if(d.pas.thick && (!el||el==='neutral')) dmg*=1-d.pas.thick; // Thick Skin: physical only
-  if((el==='bolt'||el==='nature') && d.pas.grounded) dmg*=1-d.pas.grounded;
+  if(el==='bolt' && d.pas.grounded) dmg*=1-d.pas.grounded;
   if((el==='fire'||el==='water') && d.pas.sweaty) dmg*=1-d.pas.sweaty;
   if(a.pas.fury && b._sk==='basic') dmg+=a.pas.fury;
   if(d.st.pers>0) dmg*=1-d.st.persV;
@@ -333,9 +333,10 @@ function dealHit(b, as, ds, di, mult, el, dmgMods, pierce){
   d.hp = Math.max(0, d.hp-dmg);
   b.ev.push({k:'hit',s:ds,i:di,v:dmg,crit,eff:elemMult(el,d.el)>1?'up':elemMult(el,d.el)<1?'down':'',el,blocked});
   if(absLater&&d.hp>0){ const left=dmg; if(absOn && left>0){ const g=Math.min(d.maxmp-d.mp, Math.round(left*d.st.absorbV)); if(g>0){ d.mp+=g; b.ev.push({k:'mana',s:ds,i:di,v:g,absorb:1,after:1}); } } }
-  if(d.st.spiky>0 && a.hp>0 && a!==d && (dmg+blocked)>0){ const r=Math.min(a.hp,Math.round((dmg+blocked)*(d.st.spikyV||0))); if(r>0){ a.hp-=r; b.ev.push({k:'hit',s:as.s,i:as.i,v:r,el:'neutral'}); log(b,`${a.n} is hurt by the spikes!`); } }
+  if(d.st.lsh>0 && a.hp>0 && (dmg+blocked)>0){ const r=Math.min(a.hp,Math.max(1,Math.round((dmg+blocked)*0.25))); a.hp=Math.max(0,a.hp-r); b.ev.push({k:'hit',s:as.s,i:as.i,v:r,el:'bolt'}); }
   // Fire Wall: every direct hit on you burns the attacker for a fixed amount (blocks nothing)
   if(d.st.fwall>0 && a.hp>0 && a!==d){ const r=Math.min(a.hp,Math.round(d.st.fwallV||0)); if(r>0){ a.hp=Math.max(0,a.hp-r); b.ev.push({k:'hit',s:as.s,i:as.i,v:r,el:'fire'}); log(b,`The fire wall burns ${a.n}!`); } }
+  if(d.st.fsh>0 && a.hp>0 && rnd(b)<0.3 && !a.st.burn){ a.st.burn=2; a.st.burnD=6+d.lvl; log(b,`${a.n} got singed!`); }
   if(d.hp<=0) log(b,`${d.n} fainted.`);
   return dmg;
 }
@@ -365,7 +366,7 @@ function act(b, action){
     let mod=1; if(me.st.focus>0) mod*=1+me.st.focusV; if(me.st.bers>0) mod*=1+(me.st.bersV||0); if(me.st.charge>0){ mod*=1+me.st.chargeV; me.st.charge=0; }
     const targets = sk.t==='allE' ? (b.single?[b.sides[foe].active]:b.sides[foe].mons.map((m,i)=>i)).filter(i=>b.sides[foe].mons[i].hp>0) : [tgt];
     let tot=0; const ev0=b.ev.length;
-    b._blindMiss = me.st.blind>0 && rnd(b)<me.st.blindV; me.st.blind=0; if(sk.missCh && rnd(b)<sk.missCh) b._blindMiss=true; // Blinding Spray: one roll for the next attack, then it's used up
+    b._blindMiss = me.st.blind>0 && rnd(b)<me.st.blindV; me.st.blind=0; // Blinding Spray: one roll for the next attack, then it's used up
     targets.forEach(ti=>{
       const d0=b.sides[foe].mons[ti]; let tm=mod;
       if(sk.fullBonus && d0.hp>=d0.maxhp) tm*=1+sk.fullBonus;
@@ -414,9 +415,9 @@ function act(b, action){
     const d=b.sides[foe].mons[tgt];
     // DoTs can't be dodged
     if(false){}
-    else { let mod=1; if(me.st.focus>0) mod*=1+me.st.focusV; d.st[sk.dot]=sk.turns; d.st[sk.dot+'D']=lv(sk.tick,L)*mod; if(sk.heal){ d.st[sk.dot+'H']=0; me.st.soulh=sk.turns; me.st.soulhV=Math.round(lv(sk.heal,L)); hot0.s=99; b.ev.push({k:'buff',s:a.s,i:a.i,b:'soulh'}); } b.ev.push({k:'buff',s:foe,i:tgt,b:sk.dot==='burn'?'burnt':sk.dot}); log(b,`${d.n} is ${sk.dot==='burn'?'burning':sk.dot==='poison'?'poisoned':'under a storm cloud'}!`); if(sk.selfDmg&&me.hp>0){ const r=Math.min(me.hp,Math.round(lv(sk.selfDmg,L))); me.hp-=r; b.ev.push({k:'hit',s:a.s,i:a.i,v:r,el:sk.el}); } }
+    else { let mod=1; if(me.st.focus>0) mod*=1+me.st.focusV; d.st[sk.dot]=sk.turns; d.st[sk.dot+'D']=lv(sk.tick,L)*mod; if(sk.heal){ d.st[sk.dot+'H']=0; me.st.soulh=sk.turns; me.st.soulhV=Math.round(lv(sk.heal,L)); hot0.s=99; b.ev.push({k:'buff',s:a.s,i:a.i,b:'soulh'}); } b.ev.push({k:'buff',s:foe,i:tgt,b:sk.dot==='burn'?'burnt':sk.dot}); log(b,`${d.n} is ${sk.dot==='burn'?'burning':sk.dot==='poison'?'poisoned':'under a storm cloud'}!`); }
   } else if(sk.k==='shield'){
-    me.st[sk.sh]=sk.turns; me.st[sk.sh+'Hp']=Math.round(lv(sk.amt,L)); b.ev.push({k:'buff',s:a.s,i:a.i,b:sk.sh}); if(sk.healNow){ const h=Math.min(me.maxhp-me.hp,Math.round(lv(sk.healNow,L))); me.hp+=h; b.ev.push({k:'heal',s:a.s,i:a.i,v:h}); }
+    me.st[sk.sh]=sk.turns; me.st[sk.sh+'Hp']=Math.round(lv(sk.amt,L)); b.ev.push({k:'buff',s:a.s,i:a.i,b:sk.sh});
   } else if(sk.k==='buff'){
     me.st[sk.buff]=sk.turns; me.st[sk.buff+'V']=lv(sk.v,L); if(sk.v2) me.st[sk.buff+'R']=lv(sk.v2,L); b.ev.push({k:'buff',s:a.s,i:a.i,b:sk.buff});
     if(sk.wcry){ const d=b.sides[foe].mons[tgt!=null&&b.sides[foe].mons[tgt]&&b.sides[foe].mons[tgt].hp>0?tgt:(b.sides[foe].active!=null?b.sides[foe].active:b.sides[foe].mons.findIndex(x=>x.hp>0))]; if(d&&d.hp>0){ d.st.wcry=sk.turns; d.st.wcryF=1; d.st.wcryV=lv(sk.wcry,L); b.ev.push({k:'buff',s:foe,i:tgt,b:'wcry'}); } }
