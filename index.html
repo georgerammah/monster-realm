@@ -257,7 +257,7 @@ body.inbattle #hud,body.inbattle #bar{display:none}
 .tcard.empty{height:min(calc(38*var(--vw)),170px);background:rgba(255,255,255,.18);box-shadow:inset 0 0 0 2px rgba(255,255,255,.6);display:flex;align-items:center;justify-content:center;color:#fff;font:16px "Lilita One",system-ui;cursor:default}
 .tname{display:flex;align-items:center;gap:6px;background:#111;color:#fff;padding:4px 6px;font:min(calc(4*var(--vw)),17px) "Lilita One",system-ui}.tname b{font-weight:400;flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.tname i{width:9px;height:9px;border-radius:5px;flex:none}
 .tname .lvb{min-width:20px;height:20px;font-size:13px;box-shadow:none}
-.info{position:absolute;top:6px;left:6px;width:22px;height:22px;border-radius:11px;background:#fff;color:#111;font:italic 700 14px Georgia,serif;z-index:2}
+.info{position:absolute;top:6px;left:6px;width:22px;height:22px;border-radius:11px;background:#fff;color:#111;font:italic 700 14px "American Typewriter",Georgia,serif;z-index:2}
 .bench{flex:1;background:linear-gradient(#3a5a26,#2a4419);padding:10px 0 calc(var(--sa-bottom) + 16px);box-shadow:inset 0 6px 12px rgba(0,0,0,.35)}
 .bench-h{color:#d6e8c0;font-size:13px;text-align:center;margin:0 12px 10px}
 .bench-row{display:flex;gap:10px;overflow-x:auto;padding:4px 12px 10px;scroll-snap-type:x mandatory}.bench-row .tcard{scroll-snap-align:start;width:min(calc(28*var(--vw)),130px)}
@@ -525,11 +525,11 @@ body.inbattle #hud,body.inbattle #bar{display:none}
 @keyframes bounceinL{0%{transform:translateX(-120vw);opacity:1}55%{transform:translateX(8%) scale(.92,1.06)}72%{transform:translateX(-4%) translateY(-10%) scale(1.04,.96)}86%{transform:translateX(2%) translateY(0) scale(.98,1.02)}100%{transform:none}}
 @keyframes bounceinR{0%{transform:translateX(calc(120*var(--vw)));opacity:1}55%{transform:translateX(-8%) scale(.92,1.06)}72%{transform:translateX(4%) translateY(-10%) scale(1.04,.96)}86%{transform:translateX(-2%) translateY(0) scale(.98,1.02)}100%{transform:none}}
 .fighter.l.enter .fart{animation-name:bounceinL}.fighter.r.enter .fart{animation-name:bounceinR}
-.await{position:absolute;left:0;right:0;top:46%;text-align:center;font:min(calc(6*var(--vw)),26px) Georgia,"Times New Roman",serif;color:#fff;text-shadow:0 2px 4px rgba(0,0,0,.45);pointer-events:none}
+.await{position:absolute;left:0;right:0;top:46%;text-align:center;font:min(calc(6*var(--vw)),26px) "American Typewriter",Georgia,"Times New Roman",serif;color:#fff;text-shadow:0 2px 4px rgba(0,0,0,.45);pointer-events:none}
 .await.sm{top:auto;bottom:200px;font-size:min(calc(4.6*var(--vw)),19px)}
 .tring{position:absolute;left:12px;bottom:calc(var(--sa-bottom) + 186px);width:64px;height:64px;border-radius:50%;background:conic-gradient(rgba(255,255,255,.9) var(--p),rgba(80,90,100,.55) 0);box-shadow:0 0 0 3px rgba(60,70,80,.6),0 3px 8px rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:6}
 .tring::before{content:"";position:absolute;inset:6px;border-radius:50%;background:rgba(210,215,215,.95)}
-.tring b{position:relative;font:22px Georgia,serif;color:#2a2a2a}
+.tring b{position:relative;font:22px "American Typewriter",Georgia,serif;color:#2a2a2a}
 .bpor.tr{position:relative;padding:0;border:0;cursor:default;background:linear-gradient(#ffe14a,#f2a91a);box-shadow:0 0 0 2px #2a5ad8,0 0 0 4px #fff}
 .bhp.r .bpor.tr{background:linear-gradient(#d9b56a,#a8823a);box-shadow:0 0 0 2px #c9a067,0 0 0 4px #5a3a1a}
 .bpor.tr.swap{cursor:pointer;animation:swappulse 1.2s infinite}
@@ -551,7 +551,7 @@ body.inbattle #hud,body.inbattle #bar{display:none}
 @keyframes slideL{from{transform:translateX(-110vw)}}@keyframes slideR{from{transform:translateX(calc(110*var(--vw)))}}
 .iv-por{width:min(calc(15*var(--vw)),70px);height:min(calc(15*var(--vw)),70px);flex:none;border-radius:6px;background:linear-gradient(#ffe14a,#f2a91a);box-shadow:0 0 0 2px #2a5ad8,0 0 0 4px #fff;overflow:hidden}.iv-side.r .iv-por{background:linear-gradient(#d9b56a,#a8823a);box-shadow:0 0 0 2px #c9a067,0 0 0 4px #5a3a1a}.iv-por svg{width:100%;height:100%}
 .iv-nm{display:flex;flex-direction:column;min-width:0}.iv-nm b{font:min(calc(6*var(--vw)),28px) "Lilita One",system-ui;font-weight:400;color:#fff;border-bottom:2px solid #fff;padding-bottom:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.iv-nm span{display:flex;align-items:center;gap:4px;font:min(calc(5*var(--vw)),22px) Georgia,serif;color:#fff;margin-top:4px}.iv-side.r .iv-nm span{justify-content:flex-end}
+.iv-nm span{display:flex;align-items:center;gap:4px;font:min(calc(5*var(--vw)),22px) "American Typewriter",Georgia,serif;color:#fff;margin-top:4px}.iv-side.r .iv-nm span{justify-content:flex-end}
 .iv-vs{font:min(calc(12*var(--vw)),56px) "Lilita One",system-ui;background:linear-gradient(#fff0b0,#e8b23a 60%,#b07a12);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-stroke:1.5px #3a2a0a;animation:pop .45s 1.6s cubic-bezier(.2,1.6,.4,1) both;flex:none}
 /* pick */
 .pk-wrap{position:fixed;inset:0;z-index:120;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.45);animation:fadein .2s;padding:12px}
@@ -739,7 +739,7 @@ body.rot .mailb{top:100px!important}
 .ares-lab{display:inline-block;font:13px -apple-system,system-ui;color:#ddd;background:rgba(0,0,0,.35);padding:1px 8px;border-radius:4px}
 .ares-row{display:flex;align-items:center;gap:10px;margin:6px 0 10px}
 .ares-av{width:54px;height:54px;flex:none;border-radius:8px;overflow:hidden;box-shadow:0 0 0 2px #7ad45a}.ares-av svg{width:100%;height:100%}
-.ares-nm{display:flex;flex-direction:column;min-width:0}.ares-nm b{font:20px "Lilita One",system-ui;font-weight:400;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px}.ares-nm span{display:flex;align-items:center;gap:4px;font:18px Georgia,serif;color:#fff}
+.ares-nm{display:flex;flex-direction:column;min-width:0}.ares-nm b{font:20px "Lilita One",system-ui;font-weight:400;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px}.ares-nm span{display:flex;align-items:center;gap:4px;font:18px "American Typewriter",Georgia,serif;color:#fff}
 .ares-team{flex:1;display:flex;justify-content:flex-end;gap:4px}
 .ares-m{position:relative;width:min(16vw,110px);animation:pop .45s cubic-bezier(.2,1.6,.4,1) both}.ares-m svg{width:100%;height:auto}.ares-m .lvb{position:absolute;right:4px;bottom:4px;min-width:20px;height:20px;font-size:13px}
 .ares-btns{display:flex;justify-content:space-between;gap:10px}
@@ -752,8 +752,8 @@ body.rot .mailb{top:100px!important}
 .tp-av{width:52px;height:52px;flex:none;border-radius:6px;overflow:hidden;box-shadow:0 0 0 2px #7ad45a}.tp-av svg{width:100%;height:100%}
 .tp-id{flex:1;min-width:0}.tp-nm{display:flex;align-items:center;gap:8px;border-bottom:2px solid #f5ead0;padding-bottom:2px}.tp-nm b{font:22px "Lilita One",system-ui;font-weight:400;color:#f5ead0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dot{width:14px;height:14px;border-radius:50%;background:#777;box-shadow:inset 0 -2px 0 rgba(0,0,0,.3);flex:none}.dot.on{background:radial-gradient(circle at 40% 35%,#9dff6a,#2a9a12)}
-.tp-rk{display:flex;align-items:center;gap:5px;font:18px Georgia,serif;color:#f5ead0;margin-top:2px}
-.tp-motto{text-align:center;color:#fff;font:16px Georgia,serif;padding:4px 16px 8px;border-bottom:3px solid #c9a067}.tp-motto button{font:inherit;color:#fff}
+.tp-rk{display:flex;align-items:center;gap:5px;font:18px "American Typewriter",Georgia,serif;color:#f5ead0;margin-top:2px}
+.tp-motto{text-align:center;color:#fff;font:16px "American Typewriter",Georgia,serif;padding:4px 16px 8px;border-bottom:3px solid #c9a067}.tp-motto button{font:inherit;color:#fff}
 .tp-field{position:relative;flex:1;min-height:180px;overflow:hidden}.tp-field .scene{position:absolute;inset:0}
 .tp-team{position:absolute;left:0;right:0;bottom:6%;display:flex;justify-content:center;align-items:flex-end;gap:2%;z-index:3}
 .tp-m{position:relative;width:min(24vw,34vh);animation:pop .45s cubic-bezier(.2,1.6,.4,1) both}.tp-m svg{width:100%;height:auto;animation:idle 2.4s ease-in-out infinite}.tp-m .lvb{position:absolute;right:12%;top:8%}
@@ -888,7 +888,7 @@ img,svg{-webkit-user-drag:none}
 .ld-t{font:min(calc(4.2*var(--vh)),22px) "Lilita One",system-ui;color:#f2f2f2;text-align:center;letter-spacing:.5px;margin-bottom:6px;text-shadow:0 2px 0 #000}
 .ld-bar{height:min(calc(5*var(--vh)),26px);border-radius:8px;border:2px solid #e8e8e8;background:#3a3a3e;overflow:hidden}
 .ld-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#c8241a,#e0661e 45%,#f2c21e);transition:width .18s linear}
-.ld-ver{position:absolute;right:calc(max(var(--sa-right),12px) + 6px);bottom:calc(var(--sa-bottom) + 8px);font:15px Georgia,serif;color:#e6e6e6;text-shadow:0 1px 2px #000}
+.ld-ver{position:absolute;right:calc(max(var(--sa-right),12px) + 6px);bottom:calc(var(--sa-bottom) + 8px);font:15px "American Typewriter",Georgia,serif;color:#e6e6e6;text-shadow:0 1px 2px #000}
 
 body.rot .sheet,body.rot .sheet *,body.rot [class*="row"],body.rot .scroll{touch-action:none}
 body.rot input,body.rot textarea{touch-action:manipulation}
@@ -1033,7 +1033,7 @@ body.rot .shopscr .thud{padding-left:calc(var(--sa-left) + 10px)!important;paddi
 .zd-dim{position:absolute;inset:0;background:rgba(10,20,40,.55);z-index:2}
 .zd-title{position:absolute;z-index:3;left:0;right:0;top:calc(10*var(--vh));margin:0;text-align:center;font:min(calc(10*var(--vh)),52px) "Lilita One",system-ui;font-weight:400;color:#fff;text-shadow:0 3px 0 #1d2a3a}
 .zd-lila{position:absolute;z-index:3;left:calc(var(--sa-left) + 16%);bottom:0;width:min(calc(30*var(--vw)),calc(62*var(--vh)))}.zd-lila svg{width:100%;display:block}
-.zd-side{position:absolute;z-index:3;right:calc(var(--sa-right) + 8%);top:calc(36*var(--vh));width:min(calc(36*var(--vw)),340px);text-align:center;color:#e8e8e8;font:min(calc(6*var(--vh)),26px)/1.3 Georgia,serif}
+.zd-side{position:absolute;z-index:3;right:calc(var(--sa-right) + 8%);top:calc(36*var(--vh));width:min(calc(36*var(--vw)),340px);text-align:center;color:#e8e8e8;font:min(calc(6*var(--vh)),26px)/1.3 "American Typewriter",Georgia,serif}
 .zd-done{margin-top:calc(7*var(--vh));padding:calc(1.6*var(--vh)) 44px;border-radius:10px;font:min(calc(7*var(--vh)),32px) "Lilita One",system-ui;color:#fff;background:linear-gradient(#ff6a3a,#d8401a);box-shadow:0 0 0 3px #fff,0 4px 0 #7a1e08}
 
 .task.rivalq{background:linear-gradient(#ffe9a8,#ffd773)!important}
@@ -1053,11 +1053,11 @@ body.rot .shopscr .thud{padding-left:calc(var(--sa-left) + 10px)!important;paddi
 .tpop h3{margin:0 0 calc(1.4*var(--vh));font:min(calc(7*var(--vh)),30px) "Lilita One",system-ui;font-weight:400;color:#111}
 .tp-card{display:flex;gap:12px;align-items:center;text-align:left;background:#ccf3c4;border-radius:10px;box-shadow:0 0 0 2px #8a8a8a;padding:10px 12px}
 .tp-ic{display:flex;flex-direction:column;align-items:center;gap:2px;flex:none}.tp-ic b{font:15px "Lilita One",system-ui;font-weight:400}
-.tp-n{font:20px Georgia,serif}.tp-c{font:15px Georgia,serif;color:#555}.tp-card p{margin:4px 0 0;font:15px/1.3 Georgia,serif;color:#333}
-.tp-cost{margin:calc(1.4*var(--vh)) 0;font:min(calc(5.6*var(--vh)),24px) Georgia,serif}
+.tp-n{font:20px "American Typewriter",Georgia,serif}.tp-c{font:15px "American Typewriter",Georgia,serif;color:#555}.tp-card p{margin:4px 0 0;font:15px/1.3 "American Typewriter",Georgia,serif;color:#333}
+.tp-cost{margin:calc(1.4*var(--vh)) 0;font:min(calc(5.6*var(--vh)),24px) "American Typewriter",Georgia,serif}
 .tp-btns{display:flex;gap:16px;justify-content:center}
 .tp-b{min-width:130px;padding:calc(1.2*var(--vh)) 18px;border-radius:8px;font:min(calc(6*var(--vh)),26px) "Lilita One",system-ui;color:#fff;background:linear-gradient(#f0563a,#b8200e);box-shadow:0 0 0 3px #fff,0 4px 0 #6a1206}
-.tp-have{margin-top:calc(1.4*var(--vh));font:min(calc(4.6*var(--vh)),19px) Georgia,serif}
+.tp-have{margin-top:calc(1.4*var(--vh));font:min(calc(4.6*var(--vh)),19px) "American Typewriter",Georgia,serif}
 
 .pab.locked{position:relative;opacity:1!important;filter:none!important;background:#a9b39e!important}
 .pab.locked>*:not(.pab-lock){opacity:.55}
@@ -1082,7 +1082,7 @@ body.rot .shopscr .thud{padding-left:calc(var(--sa-left) + 10px)!important;paddi
 .nm-art{width:38%;flex:none}.nm-art svg{width:100%;display:block;animation:idle 2.4s ease-in-out infinite}
 .nm-info{flex:1}.nm-info h3{margin:0 0 calc(1.6*var(--vh));text-align:center;font:min(calc(7*var(--vh)),32px) "Lilita One",system-ui;font-weight:400;color:#fff}
 .nm-stats{border-radius:14px;background:#123076;box-shadow:inset 0 0 0 2px #0a1d4e;padding:calc(1.2*var(--vh)) 16px}
-.nm-stats div{display:flex;align-items:center;gap:10px;font:min(calc(5.6*var(--vh)),26px) Georgia,serif;color:#fff;padding:calc(.4*var(--vh)) 0}
+.nm-stats div{display:flex;align-items:center;gap:10px;font:min(calc(5.6*var(--vh)),26px) "American Typewriter",Georgia,serif;color:#fff;padding:calc(.4*var(--vh)) 0}
 .nm-stats b{margin-left:auto;font-weight:400}.nm-stats span{width:1.2em;text-align:center;color:#ffa02a}.nm-stats span.h{color:#e0475b}.nm-stats span.m{font-size:.8em}
 
 .tlist,body.rot .tlist{display:flex!important;flex-direction:column;gap:10px;padding-bottom:16px!important}
@@ -1162,7 +1162,7 @@ button,.pbtn{touch-action:manipulation}
 .cc-st{display:flex;justify-content:space-around;padding:calc(.8*var(--vh)) 6px;font:min(calc(5*var(--vh)),20px) "Lilita One",system-ui;color:#333}.cc-st i{font-style:normal;margin-right:3px}.cc-st .h{color:#e0475b}.cc-st .a{color:#f7b500}.cc-st .m{font-size:.8em}
 .cc-bot{flex:none;display:flex;align-items:center;gap:16px;padding:calc(1*var(--vh)) calc(var(--sa-right) + 14px) calc(var(--sa-bottom) + 1.2*var(--vh)) calc(var(--sa-left) + 14px);background:rgba(0,0,0,.35)}
 .cc-av{width:calc(14*var(--vh));height:calc(14*var(--vh));border-radius:6px;overflow:hidden;box-shadow:0 0 0 3px #3fb0ff}.cc-av svg{width:100%;height:100%;display:block}
-.cc-rank{flex:1;display:flex;align-items:center;gap:10px;font:min(calc(8*var(--vh)),38px) Georgia,serif;color:#fff}.cc-rank b{font-weight:400}
+.cc-rank{flex:1;display:flex;align-items:center;gap:10px;font:min(calc(8*var(--vh)),38px) "American Typewriter",Georgia,serif;color:#fff}.cc-rank b{font-weight:400}
 .cc-ready{display:flex;align-items:center;gap:12px;padding:calc(1.2*var(--vh)) 26px calc(1.2*var(--vh)) 14px;border-radius:10px;font:min(calc(8*var(--vh)),38px) "Lilita One",system-ui;color:#fff;background:linear-gradient(#f0563a,#b8200e);box-shadow:0 0 0 3px #fff,0 4px 0 #6a1206;text-shadow:0 2px 0 rgba(0,0,0,.3)}
 .cc-ready i{width:1.2em;height:1.2em;border-radius:50%;background:radial-gradient(circle at 40% 30%,#6a8aff,#14205a);box-shadow:0 0 0 2px #fff}
 .cc-pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px}.cc-pk{position:relative;display:flex;flex-direction:column;align-items:center;padding:8px;border-radius:10px;background:var(--fill)}.cc-pk svg{width:100%}.cc-pk .lvb{position:absolute;left:6px;top:6px}
@@ -1170,8 +1170,8 @@ button,.pbtn{touch-action:manipulation}
 .srch h2{margin:0 0 calc(1.6*var(--vh));font:min(calc(10*var(--vh)),46px) "Lilita One",system-ui;font-weight:400;color:#111}
 .sr-box{border-radius:14px;background:#3c3a5c;padding:calc(2*var(--vh)) 14px;color:#fff}
 .sr-spin{width:calc(11*var(--vh));height:calc(11*var(--vh));margin:0 auto calc(1*var(--vh));border-radius:50%;border:5px dashed rgba(255,255,255,.85);animation:spin 1.6s linear infinite}
-.sr-box p{margin:0;font:min(calc(6*var(--vh)),26px) Georgia,serif}
-.sr-est{margin:calc(1.2*var(--vh)) 0;font:min(calc(4.8*var(--vh)),20px) Georgia,serif;color:#333}
+.sr-box p{margin:0;font:min(calc(6*var(--vh)),26px) "American Typewriter",Georgia,serif}
+.sr-est{margin:calc(1.2*var(--vh)) 0;font:min(calc(4.8*var(--vh)),20px) "American Typewriter",Georgia,serif;color:#333}
 .sr-btns{display:flex;gap:14px;justify-content:center}.tp-b.blue{background:linear-gradient(#4f8fe6,#1f4fa8);box-shadow:0 0 0 3px #fff,0 4px 0 #10306a}
 
 .hi{position:relative;display:inline-flex}
@@ -1234,7 +1234,7 @@ html,body{touch-action:manipulation}
 .st-it.on{background:#ffe9a8;box-shadow:0 0 0 2px #c88a00}
 .st-ed{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px;overflow-y:auto}
 .st-prev{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;background:#ccf3c4;box-shadow:0 0 0 2px #8a8a8a}
-.st-prev>div:nth-child(2){flex:1;min-width:0}.st-prev b{font:20px Georgia,serif}.st-prev span{display:block;font:14px Georgia,serif;color:#555}.st-prev p{margin:4px 0 0;font:15px/1.3 Georgia,serif;color:#333}
+.st-prev>div:nth-child(2){flex:1;min-width:0}.st-prev b{font:20px "American Typewriter",Georgia,serif}.st-prev span{display:block;font:14px "American Typewriter",Georgia,serif;color:#555}.st-prev p{margin:4px 0 0;font:15px/1.3 "American Typewriter",Georgia,serif;color:#333}
 .st-lv{display:flex;flex-direction:column;align-items:center;font:13px -apple-system,system-ui;color:#555}.st-lv b{font:18px "Lilita One",system-ui;color:#222}.st-lv input{width:110px}
 .st-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}
 .sf{display:flex;flex-direction:column;gap:4px;padding:8px 10px;border-radius:10px;background:#fff;box-shadow:0 0 0 1px #e2dccb;font:600 13px -apple-system,system-ui;color:#444}
@@ -1476,7 +1476,7 @@ body.auto-on .float2.buff{display:none!important}
 .mkprof .ppor{background:#f3ecb2!important;box-shadow:inset 0 0 0 2.5px #3a2e18!important;border-radius:14px}
 .mkprof .pname{font-family:"Lilita One",system-ui;color:#1c160c}
 .mkprof .pname .lvb{background:linear-gradient(#e07ad8,#a0309a)!important;color:#fff;border-radius:3px 3px 50% 50% / 3px 3px 30% 30%!important;clip-path:polygon(0 0,100% 0,100% 72%,50% 100%,0 72%);padding:2px 7px 7px!important;box-shadow:none!important}
-.mkprof .pstage{font:15px Georgia,"Times New Roman",serif;color:#2a2214}
+.mkprof .pstage{font:15px "American Typewriter",Georgia,"Times New Roman",serif;color:#2a2214}
 .mkprof .pxp{height:24px;border-radius:12px;background:#3d3d3f;box-shadow:inset 0 0 0 2px #8a8a86}
 .mkprof .pxp em{font:15px "Lilita One",system-ui;color:#fff;letter-spacing:.3px}
 .mkprof .pstat span{font:min(calc(5.4*var(--vw)),22px) "Lilita One",system-ui;color:#1c160c}
@@ -1497,7 +1497,7 @@ body.auto-on .float2.buff{display:none!important}
 .mksucc .mkc{display:flex;align-items:center;gap:6px;line-height:1}
 .mksucc .mkc i{font:normal min(calc(10*var(--vh)),46px) "Lilita One",system-ui;color:#8fe03a;-webkit-text-stroke:1.5px #2c6a10;paint-order:stroke}
 .mksucc .mkc b{font:min(calc(9*var(--vh)),42px) "Lilita One",system-ui;color:#fff!important}
-.mksucc .rw-cash span{font:min(calc(4.4*var(--vh)),19px) Georgia,serif!important;color:#fff;opacity:1!important;margin:-2px 0 0 4em}
+.mksucc .rw-cash span{font:min(calc(4.4*var(--vh)),19px) "American Typewriter",Georgia,serif!important;color:#fff;opacity:1!important;margin:-2px 0 0 4em}
 .mksucc .rw-mons{max-height:calc(30*var(--vh))!important;justify-content:center;gap:4%}
 .mksucc .rw .runner svg{max-height:calc(24*var(--vh))!important}
 .mksucc .rw-mon .tag{font:min(calc(3.8*var(--vh)),15px) "Lilita One",system-ui;background:rgba(0,0,0,.35);color:#ffe066;border-radius:8px;padding:2px 8px;margin-top:2px;white-space:nowrap}
@@ -1682,9 +1682,9 @@ body{overscroll-behavior:none}
 .pab.mkab .pab-ic>svg,.pab.mkab .pab-ic>*:first-child{width:min(calc(13*var(--vh)),60px)!important;height:min(calc(13*var(--vh)),60px)!important}
 .pab.mkab .pab-ic em{font:min(calc(3.8*var(--vh)),16px) "Lilita One",system-ui;font-style:normal;color:#2a1d16;white-space:nowrap}
 .pab.mkab .pab-t{display:flex;flex-direction:column;gap:1px;min-width:0}
-.pab.mkab .pab-t>b{font:min(calc(5.6*var(--vh)),24px)/1.1 Georgia,"Times New Roman",serif!important;font-weight:400!important;color:#2a1d16}
-.pab.mkab .pab-mc{font:min(calc(4.4*var(--vh)),19px)/1.2 Georgia,"Times New Roman",serif;font-style:normal;color:#3a3a3a}
-.pab.mkab .pab-t>span{font:min(calc(3.6*var(--vh)),15px)/1.35 Georgia,"Times New Roman",serif!important;color:#3d4a3a!important;margin-top:calc(1*var(--vh))}
+.pab.mkab .pab-t>b{font:min(calc(5.6*var(--vh)),24px)/1.1 "American Typewriter",Georgia,"Times New Roman",serif!important;font-weight:400!important;color:#2a1d16}
+.pab.mkab .pab-mc{font:min(calc(4.4*var(--vh)),19px)/1.2 "American Typewriter",Georgia,"Times New Roman",serif;font-style:normal;color:#3a3a3a}
+.pab.mkab .pab-t>span{font:min(calc(3.6*var(--vh)),15px)/1.35 "American Typewriter",Georgia,"Times New Roman",serif!important;color:#3d4a3a!important;margin-top:calc(1*var(--vh))}
 .pab.mkab .pab-t>b,.pab.mkab .pab-mc,.pab.mkab .pab-t>span{font-family:"American Typewriter","Courier New",Georgia,serif!important}
 .pab.mkab .pab-t>b{font-size:min(calc(6*var(--vh)),26px)!important}
 .pab.mkab .pab-mc{font-size:min(calc(4.6*var(--vh)),20px);color:#4a4a3a}
@@ -1704,7 +1704,7 @@ body{overscroll-behavior:none}
 .mi3 .mi-art{flex:0 0 32%;height:calc(36*var(--vh))!important;border-radius:14px;box-shadow:inset 0 0 0 2.5px #3a2a1a;background:radial-gradient(#fffaf0,#f0dfb8)}
 .mi3 .mi3-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:calc(1.1*var(--vh))}
 .mi3 .mi-nm b{font:min(calc(7.4*var(--vh)),32px) "Lilita One",system-ui!important}
-.mi3 .mi3-stage{font:min(calc(4*var(--vh)),17px) Georgia,serif;color:#6a5a48;margin-top:calc(-1.2*var(--vh))}
+.mi3 .mi3-stage{font:min(calc(4*var(--vh)),17px) "American Typewriter",Georgia,serif;color:#6a5a48;margin-top:calc(-1.2*var(--vh))}
 .mi3 .mi3-stats{display:flex;flex-direction:column;gap:2px;max-width:320px}
 .mi3 .mi3-stats div{display:flex;justify-content:space-between;font:min(calc(4.8*var(--vh)),21px) "Lilita One",system-ui}.mi3 .mi3-stats b{font-weight:400}
 .mi3 .mi2-r{max-height:none!important;overflow:visible!important;padding:0!important;flex:none}
@@ -5080,7 +5080,7 @@ function splash(){
     const loading=()=>{
     const sparks=Array.from({length:26},()=>{ const s=(.5+Math.random()*1.3).toFixed(2); return `<i class="spark glow" style="left:${Math.random()*100}%;--dx:${(Math.random()*80-40).toFixed(0)}px;--s:${s};animation-duration:${(5+Math.random()*6).toFixed(1)}s;animation-delay:-${(Math.random()*10).toFixed(1)}s"></i>`; }).join('');
     el.innerHTML=`${sparks}<div class="sp-plate"><div class="sp-mon l">${monSVG('pyrodrake',22)}</div><div class="sp-mon r">${monSVG('thundra',22)}</div><div class="sp-title"><span>Monster</span><span>Realm</span></div></div>
-      <div class="ld-box"><div class="ld-t" id="sptxt">Checking Content...</div><div class="ld-bar"><i></i></div></div><div class="ld-studio">Tiny Tusk Studios</div><div class="ld-ver">v1.0 (333).0</div>`;
+      <div class="ld-box"><div class="ld-t" id="sptxt">Checking Content...</div><div class="ld-bar"><i></i></div></div><div class="ld-studio">Tiny Tusk Studios</div><div class="ld-ver">v1.0 (334).0</div>`;
     const bar=el.querySelector('.ld-bar i'), txt=el.querySelector('#sptxt');
     let done=false; const finish=()=>{ if(done) return; done=true; el.classList.add('out'); setTimeout(()=>{ el.remove(); res(); },500); };
     setTimeout(()=>{
@@ -6740,7 +6740,7 @@ function openRestore(){
       if(!save||!save.name) return err('No game found for that code.');
       localStorage.setItem('mr-uid',code); if(ckey) localStorage.setItem('mr-key',ckey); localStorage.setItem(LS_KEY,JSON.stringify(save)); location.reload(); }catch(_){ err("Couldn't reach the server. Try again."); } }; }
 PANELS.menu=(function(prev){ return function(){ const c=myCode(); return prev()+`<div class="xfer"><b>Transfer code</b><span>Use it to move your game to another phone or to the home-screen app.</span><div class="xrow"><code id="xcode">${esc(c)}</code><button class="btn sm" id="xcopy">Copy</button></div><button class="btn ghost sm" id="xrest">Restore a game</button></div><div class="diag">${diagLine()}</div>`; }; })(PANELS.menu);
-function diagLine(){ const l=window.__lay||{}; return `v333 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
+function diagLine(){ const l=window.__lay||{}; return `v334 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
 bindView=(function(prev){ return function(v){ prev(v); v=v||document; const cp=v.querySelector('#xcopy'); if(cp) cp.onclick=()=>{ const c=myCode(); (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Copied'),()=>{ const r=document.createRange(); r.selectNodeContents(v.querySelector('#xcode')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Code selected'); }); };
   const rs=v.querySelector('#xrest'); if(rs) rs.onclick=openRestore; }; })(bindView);
 new MutationObserver(()=>{ const onb=[...document.querySelectorAll('.onb')].find(x=>!x.querySelector('#onbrst')); const go=onb&&onb.querySelector('#go'); if(!go) return; const b=document.createElement('button'); b.id='onbrst'; b.className='btn ghost sm'; b.textContent='Already playing? Restore your game'; b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); openRestore(); }; go.insertAdjacentElement('afterend',b); }).observe(document.documentElement,{childList:true,subtree:true});
