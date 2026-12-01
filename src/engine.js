@@ -237,7 +237,7 @@ function beginTurn(b){
     }
     // Soul Drain's heal is the caster's own buff: it ticks on the caster's turns (frozen while benched) and Purge keeps it
 
-    if(m.hp<=0){ log(b,`${m.n} fainted.`); if(checkOver(b)) return; if(b.single){ needPicks(b); return; } b.turnIdx++; continue; }
+    if(m.hp<=0){ log(b,`${m.n} fainted.`); if(checkOver(b)) return; if(b.single){ b._koOwn=a.s; needPicks(b);  /* fell to a DoT before acting: the turn is still theirs */ return; } b.turnIdx++; continue; }
     if(stunned){ st.stun--; if(m.hp>0) endRegen(b,a,m,{s:999,r:999}); b.turnIdx++; continue; }
     b.swapped=false;
     return;
@@ -265,7 +265,7 @@ function pick(b,s,idx){
   if(!b.round&&b.firstOut==null){ b.firstOut=s; b.first=s; } // first monster out moves first
   b.pickQ.shift(); b.seq++;
   if(b.pickQ.length){ b.pickSide=b.pickQ[0]; return true; }
-  if(b.round>0&&b.koPick&&b.turnSide!=null) b.first=1-b.turnSide; b.koPick=null;
+  if(b.round>0&&b.koPick&&b.turnSide!=null) b.first=b._koOwn!=null?b._koOwn:1-b.turnSide; b.koPick=null; b._koOwn=null;
   b.phase='fight'; b.pickSide=null; startRound(b); beginTurn(b); return true;
 }
 function aiPick(b,s){ const foe=b.sides[1-s].mons[b.sides[1-s].active]; let best=null,bs=-1; benchOf(b,s).forEach(i=>{ const m=b.sides[s].mons[i]; let sc=m.hp/m.maxhp+ (foe?elemMult(m.el,foe.el)-elemMult(foe.el,m.el):0)+Math.random()*.3; if(sc>bs){bs=sc;best=i;} }); return best; }
