@@ -17,6 +17,7 @@ function handle(p){
         if (String(p.k||'').indexOf('config/') === 0 && !isAdminUid(p.uid)) return out({ok:0, err:'admin'});
         { const m = /^data\/users\/([A-Za-z0-9_-]+)\/save$/.exec(String(p.k||''));
           if (m) { if (p.uid !== m[1] || !authed(p)) return out({ok:0, err:'forbidden'});
+            if (typeof p.v !== 'string' || p.v.length > CHUNK * MAX_CHUNKS - 2000) return out({ok:0, err:'too big'});
             const r = checkSave(m[1], p.v); setSave(p.k, r.v); return out(r.fix ? {ok:1, fix:r.fix} : {ok:1}); } }
         setSave(p.k, p.v); return out({ok:1});
       case 'emit': return out(emit(p));
@@ -44,9 +45,13 @@ function getSave(k){
   if (!validKey(k)) throw 'bad key';
   return rawGet(k);
 }
+// big saves are split across columns C, D, E… (a sheet cell holds 50,000 characters); extra pieces start with ~ so Sheets keeps them as text
+const CHUNK = 45000, MAX_CHUNKS = 40;
+function joinRow(r){ let v = r[2]; if (r.length > 3 && typeof v === 'string') for (let i = 3; i < r.length; i++) { const c = r[i]; if (c === '' || c == null) break; v += String(c).slice(1); } return v; }
 function rawGet(k){
   const sh = sheet(); const f = sh.getRange('A:A').createTextFinder(k).matchEntireCell(true).findNext();
-  return f ? sh.getRange(f.getRow(), 3).getValue() : null;
+  if (!f) return null; const w = Math.max(3, sh.getLastColumn());
+  return joinRow(sh.getRange(f.getRow(), 1, 1, w).getValues()[0]);
 }
 function setSave(k, v){
   if (!validKey(k)) throw 'bad key';
@@ -58,10 +63,13 @@ function rawSet(k, v){
 }
 // same, for callers that already hold the lock
 function rawSetNL(k, v){
-  if (typeof v !== 'string' || v.length > 45000) throw 'bad save';
+  if (typeof v !== 'string' || v.length > CHUNK * MAX_CHUNKS) throw 'bad save';
+  const parts = [v.slice(0, CHUNK)]; for (let i = CHUNK; i < v.length; i += CHUNK) parts.push('~' + v.slice(i, i + CHUNK));
   const sh = sheet(); const f = sh.getRange('A:A').createTextFinder(k).matchEntireCell(true).findNext();
-  if (f) sh.getRange(f.getRow(), 2, 1, 2).setValues([[new Date(), v]]);
-  else sh.appendRow([k, new Date(), v]);
+  if (f) { const row = f.getRow(), last = sh.getLastColumn();
+    sh.getRange(row, 2, 1, 1 + parts.length).setValues([[new Date()].concat(parts)]);
+    if (last > 2 + parts.length) sh.getRange(row, 3 + parts.length, 1, last - 2 - parts.length).clearContent(); }
+  else sh.appendRow([k, new Date()].concat(parts));
 }
 
 // ---- live rooms (short-lived, in cache) ----
@@ -153,7 +161,7 @@ function adm(p){
   if (p.op === 'list') {
     const rows = sheet().getDataRange().getValues(), P = {};
     const get = u => P[u] = P[u] || {uid:u, name:null, lv:0, mons:0, seen:0, banned:false};
-    rows.forEach(r => { const k = String(r[0]), v = r[2];
+    rows.forEach(r => { const k = String(r[0]), v = joinRow(r);
       if (k.indexOf('uname/') === 0 && v) get(k.slice(6)).name = String(v);
       else if (k.indexOf('ban/') === 0) { if (v === '1' || v === 1) get(k.slice(4)).banned = true; }
       else { const m = /^data\/users\/([A-Za-z0-9_-]+)\/save$/.exec(k); if (m) { const x = get(m[1]); x.seen = r[1] ? new Date(r[1]).getTime() : 0;
@@ -249,7 +257,7 @@ function top(){
     if (k.indexOf('uname/') === 0 && r[2]) names[k.slice(6)] = String(r[2]);
     else if (k.indexOf('ban/') === 0 && (r[2] === '1' || r[2] === 1)) banned[k.slice(4)] = 1; });
   rows.forEach(r => { const m = /^data\/users\/([A-Za-z0-9_-]+)\/save$/.exec(String(r[0])); if (!m || banned[m[1]]) return;
-    try { const s = JSON.parse(JSON.parse(r[2]).save); const name = names[m[1]] || s.name; if (!name) return;
+    try { const s = JSON.parse(JSON.parse(joinRow(r)).save); const name = names[m[1]] || s.name; if (!name) return;
       list.push({id: m[1].slice(-6), uid: m[1], name: String(name).slice(0, 16), rank: Math.max(0, Math.round(+(s.rank == null ? 200 : s.rank) || 0)), avatar: s.avatar || null}); } catch (_) {} });
   list.sort((a, b) => b.rank - a.rank);
   const res = {ok:1, players: list.slice(0, 100)}; CACHE.put('top', JSON.stringify(res), 60); return res;
