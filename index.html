@@ -2008,7 +2008,7 @@ function beginTurn(b){
     const st=m.st;
     ['bubble','lsh','fsh','fwall','nsh','ash','mshield','absorb','crit','focus','evade','cripple','blind','bers','pers','soak','scorch','eshift','crush','wcry','wdef'].forEach(k=>{ if(st[k]>0){ if(st[k+'F']){ st[k+'F']=0; return; } st[k]--; if(!st[k]&&st[k+'Hp']!=null) st[k+'Hp']=0; } }); tickStacks(st);
     const stunned=st.stun>0; if(stunned){ log(b,`${m.n} is stunned and can't move!`); b.ev.push({k:'stun',s:a.s,i:a.i,ph:1}); }
-    for(const [k,el,nm] of [['burn','fire','its burn'],['poison','nature','poison'],['storm','bolt','the storm'],['frost','water','the blizzard'],['soul','nature','soul drain']]){
+    for(const [k,el,nm] of [['burn','fire','its burn'],['poison','nature','poison'],['fumes','nature','the toxic fumes'],['storm','bolt','the storm'],['frost','water','the blizzard'],['soul','nature','soul drain']]){
       if(st[k]>0 && m.hp>0 && !koIn){ const d=Math.min(m.hp,Math.max(1,Math.round(st[k+'D']*(b.sdMul||1)))); m.hp=Math.max(0,m.hp-d); st[k]--; b.ev.push({k:'dot',s:a.s,i:a.i,v:d,el,dk:k,ph:1}); log(b,`${m.n} is hurt by ${nm}.`);
         if(st[k+'H']&&st[k+'By']){ const c=b.sides[st[k+'By'][0]]&&b.sides[st[k+'By'][0]].mons[st[k+'By'][1]]; if(c&&c.hp>0){ const h=Math.min(c.maxhp-c.hp,st[k+'H']); c.hp+=h; b.ev.push({k:'heal',s:st[k+'By'][0],i:st[k+'By'][1],v:st[k+'H'],rv:h,ph:1}); } } }
     }
@@ -2194,7 +2194,7 @@ function act(b, action){
     const d=b.sides[foe].mons[tgt];
     // DoTs can't be dodged
     if(false){}
-    else { let mod=1; if(me.st.focus>0) mod*=1+me.st.focusV; d.st[sk.dot]=sk.turns; d.st[sk.dot+'D']=lv(sk.tick,L)*mod; if(sk.heal){ d.st[sk.dot+'H']=0; me.st.soulh=sk.turns; me.st.soulhV=Math.round(lv(sk.heal,L)); hot0.s=99; b.ev.push({k:'buff',s:a.s,i:a.i,b:'soulh'}); } b.ev.push({k:'buff',s:foe,i:tgt,b:sk.dot==='burn'?'burnt':sk.dot}); log(b,`${d.n} is ${sk.dot==='burn'?'burning':sk.dot==='poison'?'poisoned':'under a storm cloud'}!`); }
+    else { let mod=1; if(me.st.focus>0) mod*=1+me.st.focusV; d.st[sk.dot]=sk.turns; d.st[sk.dot+'D']=lv(sk.tick,L)*mod; if(sk.weaken){ d.st.cripple=sk.weakenTurns||sk.turns; d.st.crippleF=1; d.st.crippleV=lv(sk.weaken,L); b.ev.push({k:'buff',s:foe,i:tgt,b:'cripple'}); } if(sk.heal){ d.st[sk.dot+'H']=0; me.st.soulh=sk.turns; me.st.soulhV=Math.round(lv(sk.heal,L)); hot0.s=99; b.ev.push({k:'buff',s:a.s,i:a.i,b:'soulh'}); } b.ev.push({k:'buff',s:foe,i:tgt,b:sk.dot==='burn'?'burnt':sk.dot}); log(b,`${d.n} is ${sk.dot==='burn'?'burning':sk.dot==='poison'?'poisoned':'under a storm cloud'}!`); }
   } else if(sk.k==='shield'){
     me.st[sk.sh]=sk.turns; me.st[sk.sh+'Hp']=Math.round(lv(sk.amt,L)); b.ev.push({k:'buff',s:a.s,i:a.i,b:sk.sh});
   } else if(sk.k==='buff'){
@@ -2207,7 +2207,7 @@ function act(b, action){
     if(sk.heal){ const hv=Math.min(me.maxhp-me.hp,Math.round(me.maxhp*lv(sk.heal,L))); me.hp+=hv; b.ev.push({k:'heal',s:a.s,i:a.i,v:hv}); }
     if(sk.mpHeal){ const v=Math.round(lv(sk.mpHeal,L)), g=Math.min(me.maxmp-me.mp,v); me.mp+=g; b.ev.push({k:'mana',s:a.s,i:a.i,v,rv:g}); }
     if(sk.healFlat){ const hv=Math.min(me.maxhp-me.hp,Math.round(lv(sk.healFlat,L))); me.hp+=hv; b.ev.push({k:'heal',s:a.s,i:a.i,v:hv}); }
-    if(sk.cleanse){ ['burn','poison','storm','frost','cripple','blind','stun','soak','scorch','zap','acid','eshift','crush','taunt','soul','wcry'].forEach(k=>me.st[k]=0); me.st.soakS=[]; me.st.scorchS=[]; me.st.acidS=[]; me.st.tauntS=[]; me.st.zapS=[]; }
+    if(sk.cleanse){ ['burn','poison','fumes','storm','frost','cripple','blind','stun','soak','scorch','zap','acid','eshift','crush','taunt','soul','wcry'].forEach(k=>me.st[k]=0); me.st.soakS=[]; me.st.scorchS=[]; me.st.acidS=[]; me.st.tauntS=[]; me.st.zapS=[]; }
   } else if(sk.k==='drain' && sk.stealHp){
     const d=b.sides[foe].mons[tgt];
     if((d.st.evade>0 && rnd(b)<d.st.evadeV)||((x=>(me.st.blind=0,x))(me.st.blind>0 && rnd(b)<me.st.blindV))){ b.ev.push({k:'miss',s:foe,i:tgt}); log(b,`${a.n} missed!`); }
@@ -5082,7 +5082,7 @@ function splash(){
     const loading=()=>{
     const sparks=Array.from({length:26},()=>{ const s=(.5+Math.random()*1.3).toFixed(2); return `<i class="spark glow" style="left:${Math.random()*100}%;--dx:${(Math.random()*80-40).toFixed(0)}px;--s:${s};animation-duration:${(5+Math.random()*6).toFixed(1)}s;animation-delay:-${(Math.random()*10).toFixed(1)}s"></i>`; }).join('');
     el.innerHTML=`${sparks}<div class="sp-plate"><div class="sp-mon l">${monSVG('pyrodrake',22)}</div><div class="sp-mon r">${monSVG('thundra',22)}</div><div class="sp-title"><span>Monster</span><span>Realm</span></div></div>
-      <div class="ld-box"><div class="ld-t" id="sptxt">Checking Content...</div><div class="ld-bar"><i></i></div></div><div class="ld-studio">Tiny Tusk Studios</div><div class="ld-ver">v1.0 (340).0</div>`;
+      <div class="ld-box"><div class="ld-t" id="sptxt">Checking Content...</div><div class="ld-bar"><i></i></div></div><div class="ld-studio">Tiny Tusk Studios</div><div class="ld-ver">v1.0 (341).0</div>`;
     const bar=el.querySelector('.ld-bar i'), txt=el.querySelector('#sptxt');
     let done=false; const finish=()=>{ if(done) return; done=true; el.classList.add('out'); setTimeout(()=>{ el.remove(); res(); },500); };
     setTimeout(()=>{
@@ -6463,7 +6463,7 @@ function evLand(b,e){ const m=b.sides[e.s]&&b.sides[e.s].mons[e.i]; if(!m||!B) r
   if(B.pend&&B.pend.get&&(e.k==='hit'||e.k==='dot'||e.k==='heal'||e.k==='mana')){ const p=B.pend.get(m); if(p){ const v=e.rv!=null?e.rv:(e.v|0);
     if(e.k==='hit'||e.k==='dot') p.hp+=v; else if(e.k==='heal') p.hp-=v; else p.mp-=v; } }
   if(B.hideSt&&B.hideSt.get&&e.k==='buff'){ const h=B.hideSt.get(m); if(h&&h[e.b]) h[e.b]--; } }
-function dotIntro(el,e,b){ const m=b.sides[e.s].mons[e.i]; const src=m.st[e.dk+'Src']||({burn:'burn',poison:'poison',storm:'stormcloud',frost:'blizzard'})[e.dk];
+function dotIntro(el,e,b){ const m=b.sides[e.s].mons[e.i]; const src=m.st[e.dk+'Src']||({burn:'burn',poison:'poison',fumes:'toxicfumes',storm:'stormcloud',frost:'blizzard'})[e.dk];
   const ic=document.createElement('div'); ic.className='dotpop'; ic.innerHTML=stIconFor(e.dk,src)(46); el.appendChild(ic); setTimeout(()=>ic.remove(),900);
   const [x,y]=fCenter(el); const bu=document.createElement('div'); bu.className='burst'; bu.style.setProperty('--c',EL[e.el]?EL[e.el].c:'#fff'); bu.style.left=x+'px'; bu.style.top=y+'px'; document.body.appendChild(bu); setTimeout(()=>bu.remove(),460); }
 // order: the attack lands on everyone at once; then each damage-over-time plays (icon, then damage); then passive heals; bowls last
@@ -6742,7 +6742,7 @@ function openRestore(){
       if(!save||!save.name) return err('No game found for that code.');
       localStorage.setItem('mr-uid',code); if(ckey) localStorage.setItem('mr-key',ckey); localStorage.setItem(LS_KEY,JSON.stringify(save)); location.reload(); }catch(_){ err("Couldn't reach the server. Try again."); } }; }
 PANELS.menu=(function(prev){ return function(){ const c=myCode(); return prev()+`<div class="xfer"><b>Transfer code</b><span>Use it to move your game to another phone or to the home-screen app.</span><div class="xrow"><code id="xcode">${esc(c)}</code><button class="btn sm" id="xcopy">Copy</button></div><button class="btn ghost sm" id="xrest">Restore a game</button></div><div class="diag">${diagLine()}</div>`; }; })(PANELS.menu);
-function diagLine(){ const l=window.__lay||{}; return `v340 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
+function diagLine(){ const l=window.__lay||{}; return `v341 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
 bindView=(function(prev){ return function(v){ prev(v); v=v||document; const cp=v.querySelector('#xcopy'); if(cp) cp.onclick=()=>{ const c=myCode(); (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Copied'),()=>{ const r=document.createRange(); r.selectNodeContents(v.querySelector('#xcode')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Code selected'); }); };
   const rs=v.querySelector('#xrest'); if(rs) rs.onclick=openRestore; }; })(bindView);
 new MutationObserver(()=>{ const onb=[...document.querySelectorAll('.onb')].find(x=>!x.querySelector('#onbrst')); const go=onb&&onb.querySelector('#go'); if(!go) return; const b=document.createElement('button'); b.id='onbrst'; b.className='btn ghost sm'; b.textContent='Already playing? Restore your game'; b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); openRestore(); }; go.insertAdjacentElement('afterend',b); }).observe(document.documentElement,{childList:true,subtree:true});
@@ -7019,7 +7019,7 @@ function practiceTeam(){
   function settle(c){ let g=0; while(!c.over&&c.phase==='pick'&&g++<4){ const s=c.pickSide; const i=aiPick(c,s); if(i==null||!pick(c,s,i)) break; } }
   function evalFor(c,s){ if(c.over) return c.winner===s?1e5:-1e5; let v=0;
     c.sides.forEach((sd,k)=>{ const sign=k===s?1:-1; sd.mons.forEach(m=>{ if(m.hp<=0) return; let x=60+100*m.hp/m.maxhp+12*m.mp/Math.max(1,m.maxmp);
-      ['burn','poison','storm','frost'].forEach(d=>{ if(m.st[d]>0) x-=Math.min(60,(m.st[d+'D']||0)*m.st[d]/m.maxhp*100*0.7); });
+      ['burn','poison','fumes','storm','frost'].forEach(d=>{ if(m.st[d]>0) x-=Math.min(60,(m.st[d+'D']||0)*m.st[d]/m.maxhp*100*0.7); });
       ['bubble','lsh','fsh','nsh','mshield','pers','fwall'].forEach(z=>{ if(m.st[z]>0) x+=4; }); if(m.st.stun>0) x-=15; v+=sign*x; }); }); return v; }
   function options(b){ const a=actor(b); const m=a.m; const opts=[];
     ['basic',...usable(m)].forEach(id=>{ let ts=[]; try{ ts=validTargets(b,a.s,id)||[]; }catch(_){ ts=[]; } if(!ts.length) ts=[null]; ts.forEach(t=>opts.push({skill:id,target:t})); });
@@ -7847,7 +7847,7 @@ openFriends=(function(prev){ return function(tab){ prev(tab); const sh=PANEL_LAS
 // ---------- Smarter AI v2: considers swaps, your best reply (not your average one), and reads buffs/debuffs/stacks ----------
 (function(){
   const base=window.__aiBase||aiChoose; const clone=b=>JSON.parse(JSON.stringify(b));
-  const DOTS=['burn','poison','storm','frost','soul'], MINE_GOOD=['bubble','lsh','fsh','nsh','mshield','pers','fwall','absorb','focus','charge','crit','evade','wcry','eshift','soulh','roots','zap'];
+  const DOTS=['burn','poison','fumes','storm','frost','soul'], MINE_GOOD=['bubble','lsh','fsh','nsh','mshield','pers','fwall','absorb','focus','charge','crit','evade','wcry','eshift','soulh','roots','zap'];
   const FOE_BAD=['cripple','crush','taunt','acid','blind'];
   function settle(c){ let g=0; while(!c.over&&c.phase==='pick'&&g++<4){ const s=c.pickSide; const i=aiPick(c,s); if(i==null||!pick(c,s,i)) break; } }
   function monVal(c,m,sd,k,s){ if(m.hp<=0) return 0; const st=m.st||{}; let x=70+110*m.hp/m.maxhp+14*m.mp/Math.max(1,m.maxmp)+0.08*m.atk;
@@ -8630,9 +8630,11 @@ newBattle=(function(prev){ return function(A,Bt,o){ const g=t=>{ (t&&t.mons||[])
 
 // ---------- mana costs from MK screenshots (level 10) ----------
 (function(){ const L10=(a,t)=>[a,+((t-a)/9).toFixed(3)];
-  // Toxic Fumes (MK): a nature hit that also cuts the foe's attack for 3 turns, not poison
-  if(SK.toxicfumes){ SK.toxicfumes={n:'Toxic Fumes', sn:'T. Fumes', el:'nature', t:'enemy', k:'hit', mp:SK.toxicfumes.mp, dmg:L10(16,107), weaken:L10(.13,.40), weakenTurns:3}; DEFAULT_SK.toxicfumes=JSON.parse(JSON.stringify(SK.toxicfumes));
-    skillDesc=(function(prev){ return function(id,L){ if(id==='toxicfumes'){ L=L||1; const s=SK.toxicfumes; return `Deals ${Math.round(lv(s.dmg,L))} nature damage and reduces the enemy's attack by ${Math.round(lv(s.weaken,L)*100)}% for 3 turns.`; } return prev(id,L); }; })(skillDesc); }
+  // Toxic Fumes (MK): damage each turn plus a 40% attack cut, both 3 turns; using it again resets the timers (no stacking)
+  if(SK.toxicfumes){ SK.toxicfumes={n:'Toxic Fumes', sn:'T. Fumes', el:'nature', t:'enemy', k:'dot', dot:'fumes', mp:SK.toxicfumes.mp, tick:L10(16,107), turns:3, weaken:L10(.13,.40), weakenTurns:3}; DEFAULT_SK.toxicfumes=JSON.parse(JSON.stringify(SK.toxicfumes));
+    ST_ICON.fumes=['mkbio',EL.nature.c]; BUFF_N.fumes='Toxic Fumes';
+    stDesc=(function(prev){ return function(m,k){ if(k==='fumes'){ const t=m.st.fumes|0; return `Takes ${Math.round(m.st.fumesD||0)} damage each turn (${t} turn${t>1?'s':''})`; } return prev(m,k); }; })(stDesc);
+    skillDesc=(function(prev){ return function(id,L){ if(id==='toxicfumes'){ L=L||1; const s=SK.toxicfumes; return `Envelops the enemy in toxic fumes, dealing ${Math.round(lv(s.tick,L))} damage each turn and reducing their attack by ${Math.round(lv(s.weaken,L)*100)}% for 3 turns.`; } return prev(id,L); }; })(skillDesc); }
   // Nature's Will (MK): a nature attack that also heals you
   if(SK.natureswill){ SK.natureswill={n:"Nature's Will", sn:'N. Will', el:'nature', t:'enemy', k:'hit', mp:SK.natureswill.mp, dmg:L10(20,137), hitHeal:L10(16,108)}; DEFAULT_SK.natureswill=JSON.parse(JSON.stringify(SK.natureswill));
     skillDesc=(function(prev){ return function(id,L){ if(id==='natureswill'){ L=L||1; const s=SK.natureswill; return `Powerful nature attack that heals ${Math.round(lv(s.hitHeal,L))} life and deals ${Math.round(lv(s.dmg,L))} damage.`; } return prev(id,L); }; })(skillDesc); }
