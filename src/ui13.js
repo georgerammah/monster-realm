@@ -976,7 +976,7 @@ function openRestore(){
       if(!save||!save.name) return err('No game found for that code.');
       localStorage.setItem('mr-uid',code); if(ckey) localStorage.setItem('mr-key',ckey); localStorage.setItem(LS_KEY,JSON.stringify(save)); location.reload(); }catch(_){ err("Couldn't reach the server. Try again."); } }; }
 PANELS.menu=(function(prev){ return function(){ const c=myCode(); return prev()+`<div class="xfer"><b>Transfer code</b><span>Use it to move your game to another phone or to the home-screen app.</span><div class="xrow"><code id="xcode">${esc(c)}</code><button class="btn sm" id="xcopy">Copy</button></div><button class="btn ghost sm" id="xrest">Restore a game</button></div><div class="diag">${diagLine()}</div>`; }; })(PANELS.menu);
-function diagLine(){ const l=window.__lay||{}; return `v345 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
+function diagLine(){ const l=window.__lay||{}; return `v346 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
 bindView=(function(prev){ return function(v){ prev(v); v=v||document; const cp=v.querySelector('#xcopy'); if(cp) cp.onclick=()=>{ const c=myCode(); (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Copied'),()=>{ const r=document.createRange(); r.selectNodeContents(v.querySelector('#xcode')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Code selected'); }); };
   const rs=v.querySelector('#xrest'); if(rs) rs.onclick=openRestore; }; })(bindView);
 new MutationObserver(()=>{ const onb=[...document.querySelectorAll('.onb')].find(x=>!x.querySelector('#onbrst')); const go=onb&&onb.querySelector('#go'); if(!go) return; const b=document.createElement('button'); b.id='onbrst'; b.className='btn ghost sm'; b.textContent='Already playing? Restore your game'; b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); openRestore(); }; go.insertAdjacentElement('afterend',b); }).observe(document.documentElement,{childList:true,subtree:true});
@@ -2678,7 +2678,7 @@ function aiRole(spId){ const s=SPI[spId]; const sks=(s&&s.sk||[]).filter(id=>SK[
   const E=id=>SK[id].dmgEl||SK[id].el; const physSk=off.filter(id=>E(id)==='neutral'&&SK[id].k!=='dot'), elemSk=off.filter(id=>E(id)!=='neutral');
   let ps=physSk.length*1.2+sks.filter(id=>AI_PHYS_PAS.includes(id)).length, ms=elemSk.length+sks.filter(id=>AI_MANA_PAS.includes(id)).length*1.2;
   const role=ps>=ms?'phys':'mana';
-  const useSk=sks.filter(id=>SK[id].k!=='passive'); // every ability it can cast needs mana budgeted, not just physical ones
+  const useSk=sks.filter(id=>{ const k=SK[id]; return (k.t==='enemy'&&k.k!=='passive'&&(k.dmgEl||k.el)==='neutral'&&!k.dmg&&k.k!=='dot')||(k.t==='self'&&k.k==='buff')||(k.t==='self'&&k.k==='heal'); }); // abilities a physical hitter actually spends mana on (Focus counts: it hits physically)
   const costs=useSk.map(id=>skCost(id,10)).sort((x,y)=>y-x); const regen=sks.includes('camelback')?Math.round(lv(SK.camelback.v,10)):0; const physMana=costs.length?Math.max(costs[0]+5,costs[0]*2+(costs[1]||0)*2-regen*4):0; // Camel Back refills it every turn
   const costly=sks.reduce((t,id)=>t+skCost(id,10),0)/Math.max(1,sks.length);
   return {sks,role,physMana,physFrac:role==='phys'?1:0.08,manaNeed:role==='mana'?1.4:(physMana>120?.9:physMana>40?.4:0),
@@ -2886,3 +2886,31 @@ newBattle=(function(prev){ return function(A,Bt,o){ const g=t=>{ (t&&t.mons||[])
     bspray:(s,L)=>{ const p=P(s.blind,L); return `Spray water in your enemy's eyes, dealing ${N(s.dmg,L)} damage and giving them ${/^8|^11|^18/.test(p)?'an':'a'} ${p} chance to miss their next attack.`; },
   };
   skillDesc=(function(prev){ return function(id,L){ const s=SK[id], f=MKT[id]; if(s&&f){ try{ return f(s,L||1); }catch(_){} } return prev(id,L); }; })(skillDesc); })();
+
+// ---------- AI items: one dedicated plan per monster (all boosters or all blockers), plus a Mana Bowl if it needs mana and a Life Bowl if it lives long ----------
+(function(){
+  const SUSTAIN=['hydrate','purge','regrowth','roots','perseverance','cripple','feed','leech','devour','souldrain','pollenbloom','natureswill','mshield','absorb','nshield','bubble','hardened','thickskin','sweaty','camelback','emeraldshift','invuln','manashards'];
+  const DMGHEAL=['feed','leech','devour','souldrain','natureswill'];
+  const pickAvail=(chain,lvl)=>chain.find(id=>ITEMS[id]&&(ITEMS[id].lv|0)<=lvl);
+  aiLoadout=function(spId,lvl,count,vsEls){ const s=SPI[spId]; if(!s||count<=0) return []; const R=aiRole(spId), sks=R.sks;
+    const E=id=>SK[id].dmgEl||SK[id].el;
+    const dmgSk=sks.filter(id=>{ const k=SK[id]; return k.t==='enemy'&&k.k!=='passive'&&(k.dmg||k.k==='hit'||k.tick); });
+    const sus=sks.filter(id=>SUSTAIN.includes(id)&&!DMGHEAL.includes(id)).length;
+    const blockers=sus>=dmgSk.length+2; // a monster built to outlast gets blockers, a hitter gets boosters
+    const longLived=sus>=2;
+    let main;
+    if(blockers){ const phys=vsEls&&vsEls.length?vsEls.filter(e=>e==='neutral').length/vsEls.length:.4; main=pickAvail(phys>=.5?['vest','diploma','amulet','medipod','potion','ironshell','leaf']:['diploma','vest','amulet','medipod','potion','ironshell','leaf'],lvl); }
+    else { const els={}; dmgSk.concat(sks.filter(id=>SK[id].k==='buff'&&SK[id].t==='self'&&SK[id].el==='fire')).forEach(id=>{ const e=E(id); els[e]=(els[e]||0)+1; }); els.neutral=(els.neutral||0)+sks.filter(id=>SK[id].k==='passive'&&['furyfist','pounce','double'].includes(id)).length; /* Fury Fist, Double Attack, Pounce make it a physical hitter */ const top=Object.keys(els).sort((a,b)=>els[b]-els[a])[0]||'neutral';
+      const elItem={water:'hydrant',fire:'flamethrower',nature:'gauntlets'}[top];
+      const atkChain=['gcrown','capacitor','powersuit','blaster','collar','fang','bone'];
+      main=elItem?pickAvail([elItem,'blade'].concat(atkChain),lvl):pickAvail((top==='bolt'?['blade']:Math.random()<.35?['blade']:[]).concat(atkChain),lvl); }
+    if(sks.some(id=>SK[id].rstack)) main=pickAvail(['blade','gcrown','capacitor'],lvl); // Calming/Wrathful Focus hit physically: Krill's Swords add to every hit
+    const out=[];
+    const topCost=Math.max(0,...sks.filter(id=>SK[id].k!=='passive').map(id=>skCost(id,10))), regen=sks.includes('camelback')?Math.round(lv(SK.camelback.v,10)):0;
+    const bowlTops=regen>0&&regen<topCost&&regen+16>=topCost; // Camel Back + one Mana Bowl pays for its ability every turn, nothing more
+    const needMana=bowlTops||(R.role==='mana'?!sks.includes('camelback'):R.manaNeed>=.9);
+    if(needMana&&count>=3) out.push('manabowl');
+    if(longLived&&!bowlTops&&count>=3&&!out.includes('lifebowl')) out.push('lifebowl');
+    while(out.length<Math.min(5,count)) out.unshift(main||'leaf');
+    return out.filter(id=>ITEMS[id]&&(ITEMS[id].lv|0)<=lvl); };
+})();
