@@ -460,6 +460,7 @@ function aiChoose(b){
       if(sk.t==='allE') score=foes.reduce((t,[d])=>t+skDmg(id,L,m),0)*mod*0.9;
       else for(const [d,i] of foes){ let est=skDmg(id,L,m)*(sk.hits||1)*mod; if(sk.fullBonus&&d.hp>=d.maxhp) est*=1+sk.fullBonus; if(sk.burnBonus&&d.st.burn>0) est*=1+sk.burnBonus; if(sk.missingBonus) est*=1+sk.missingBonus*(1-hpPct); const sc=est*(est>=d.hp?2:1)+(sk.stun?6:0)+(sk.burn?5:0)+(sk.leech&&hpPct<.6?est*.4:0); if(sc>score){score=sc;target=i;} }
       if(sk.recoil && m.hp/m.maxhp<0.35) score*=0.3;
+      if(sk.rstack){ const k=sk.rstack, foeEl=foes.length?foes[0][0].el:null, good=k==='calmf'?['water','nature']:['fire','bolt']; score+=m.atk*((m.st[k+'S']||[]).length<4?0.5:0.15)*(foeEl&&good.includes(foeEl)?2:1); } // stacking resistance is worth more than a plain attack
       score -= skCost(id,L)*0.15;
     } else if(sk.k==='dot'){
       for(const [d,i] of foes){ if(d.st[sk.dot]>0) continue; const sc=lv(sk.tick,L)*sk.turns*0.75; if(sc>score){score=sc;target=i;} }

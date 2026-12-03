@@ -976,7 +976,7 @@ function openRestore(){
       if(!save||!save.name) return err('No game found for that code.');
       localStorage.setItem('mr-uid',code); if(ckey) localStorage.setItem('mr-key',ckey); localStorage.setItem(LS_KEY,JSON.stringify(save)); location.reload(); }catch(_){ err("Couldn't reach the server. Try again."); } }; }
 PANELS.menu=(function(prev){ return function(){ const c=myCode(); return prev()+`<div class="xfer"><b>Transfer code</b><span>Use it to move your game to another phone or to the home-screen app.</span><div class="xrow"><code id="xcode">${esc(c)}</code><button class="btn sm" id="xcopy">Copy</button></div><button class="btn ghost sm" id="xrest">Restore a game</button></div><div class="diag">${diagLine()}</div>`; }; })(PANELS.menu);
-function diagLine(){ const l=window.__lay||{}; return `v344 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
+function diagLine(){ const l=window.__lay||{}; return `v345 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
 bindView=(function(prev){ return function(v){ prev(v); v=v||document; const cp=v.querySelector('#xcopy'); if(cp) cp.onclick=()=>{ const c=myCode(); (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Copied'),()=>{ const r=document.createRange(); r.selectNodeContents(v.querySelector('#xcode')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Code selected'); }); };
   const rs=v.querySelector('#xrest'); if(rs) rs.onclick=openRestore; }; })(bindView);
 new MutationObserver(()=>{ const onb=[...document.querySelectorAll('.onb')].find(x=>!x.querySelector('#onbrst')); const go=onb&&onb.querySelector('#go'); if(!go) return; const b=document.createElement('button'); b.id='onbrst'; b.className='btn ghost sm'; b.textContent='Already playing? Restore your game'; b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); openRestore(); }; go.insertAdjacentElement('afterend',b); }).observe(document.documentElement,{childList:true,subtree:true});
@@ -2678,8 +2678,8 @@ function aiRole(spId){ const s=SPI[spId]; const sks=(s&&s.sk||[]).filter(id=>SK[
   const E=id=>SK[id].dmgEl||SK[id].el; const physSk=off.filter(id=>E(id)==='neutral'&&SK[id].k!=='dot'), elemSk=off.filter(id=>E(id)!=='neutral');
   let ps=physSk.length*1.2+sks.filter(id=>AI_PHYS_PAS.includes(id)).length, ms=elemSk.length+sks.filter(id=>AI_MANA_PAS.includes(id)).length*1.2;
   const role=ps>=ms?'phys':'mana';
-  const useSk=sks.filter(id=>{ const k=SK[id]; return (k.t==='enemy'&&k.k!=='passive'&&k.el==='neutral'&&!k.dmg&&k.k!=='dot')||(k.t==='self'&&k.k==='buff'); });
-  const costs=useSk.map(id=>skCost(id,10)).sort((x,y)=>y-x); const physMana=costs.length?(costs[0]*2+(costs[1]||0)*2):0;
+  const useSk=sks.filter(id=>SK[id].k!=='passive'); // every ability it can cast needs mana budgeted, not just physical ones
+  const costs=useSk.map(id=>skCost(id,10)).sort((x,y)=>y-x); const regen=sks.includes('camelback')?Math.round(lv(SK.camelback.v,10)):0; const physMana=costs.length?Math.max(costs[0]+5,costs[0]*2+(costs[1]||0)*2-regen*4):0; // Camel Back refills it every turn
   const costly=sks.reduce((t,id)=>t+skCost(id,10),0)/Math.max(1,sks.length);
   return {sks,role,physMana,physFrac:role==='phys'?1:0.08,manaNeed:role==='mana'?1.4:(physMana>120?.9:physMana>40?.4:0),
     elFrac:el=>elemSk.filter(id=>E(id)===el&&SK[id].k!=='dot').length/Math.max(1,off.length)}; }
