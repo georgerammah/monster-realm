@@ -263,16 +263,17 @@ function top(){
   const res = {ok:1, players: list.slice(0, 100)}; CACHE.put('top', JSON.stringify(res), 60); return res;
 }
 
-// ---- one-time: copy players from an older save sheet into the current one (run from the editor) ----
-// Put the old sheet's ID below (the code between /d/ and /edit in its address), pick importOldSaves at the top, click Run.
+// ---- one-time: copy players from older "Monster Realm Saves" sheets into the current one (run from the editor) ----
+// Pick importOldSaves at the top and click Run. It finds the old sheets in your Drive by name.
 // Only copies rows the current sheet doesn't have, so newer saves are never overwritten.
 function importOldSaves(){
-  const OLD = 'PASTE_OLD_SHEET_ID_HERE';
-  const old = SpreadsheetApp.openById(OLD).getSheets()[0].getDataRange().getValues();
-  const sh = sheet(), have = {};
+  const sh = sheet(), cur = sh.getParent().getId(), have = {};
   sh.getRange('A:A').getValues().forEach(r => have[String(r[0])] = 1);
-  let n = 0;
-  old.slice(1).forEach(r => { const k = String(r[0]); if (!k || have[k]) return;
-    r = r.slice(); while (r.length && r[r.length-1] === '') r.pop(); sh.appendRow(r); n++; });
-  Logger.log('Copied ' + n + ' rows');
+  let n = 0, found = 0;
+  const files = DriveApp.getFilesByName('Monster Realm Saves');
+  while (files.hasNext()) { const f = files.next(); if (f.getId() === cur) continue; found++;
+    SpreadsheetApp.openById(f.getId()).getSheets()[0].getDataRange().getValues().slice(1).forEach(r => {
+      const k = String(r[0]); if (!k || have[k]) return; have[k] = 1;
+      r = r.slice(); while (r.length && r[r.length-1] === '') r.pop(); sh.appendRow(r); n++; }); }
+  Logger.log('Old sheets found: ' + found + ', rows copied: ' + n);
 }
