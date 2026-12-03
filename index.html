@@ -2038,7 +2038,7 @@ function pick(b,s,idx){
   if(b.over||b.phase!=='pick'||b.pickSide!==s) return false;
   const sd=b.sides[s]; if(!sd.mons[idx]||sd.mons[idx].hp<=0||idx===sd.active) idx=benchOf(b,s)[0];
   if(idx==null) return false;
-  sd.active=idx; if(b.koPick&&b.koPick.includes(s)) (b._koIn=b._koIn||[]).push(s+':'+idx); b.ev=[{k:'enter',s,i:idx}]; log(b,`${sd.name} sent out ${sd.mons[idx].n}!`);
+  sd.active=idx; sd.mons[idx].seen=1; if(b.koPick&&b.koPick.includes(s)) (b._koIn=b._koIn||[]).push(s+':'+idx); b.ev=[{k:'enter',s,i:idx}]; log(b,`${sd.name} sent out ${sd.mons[idx].n}!`);
   if(!b.round&&b.firstOut==null){ b.firstOut=s; b.first=s; } // first monster out moves first
   b.pickQ.shift(); b.seq++;
   if(b.pickQ.length){ b.pickSide=b.pickQ[0]; return true; }
@@ -2125,7 +2125,7 @@ function act(b, action){
   if(b.single && action && action.swap!=null){
     const i=action.swap; const sd=b.sides[a.s];
     if(!sd.mons[i] || sd.mons[i].hp<=0 || i===sd.active) return false;
-    sd.active=i; b.swapped=true; b.order[b.turnIdx]=[a.s,i]; b.ev=[{k:'enter',s:a.s,i}]; log(b,`${sd.name} swapped in ${sd.mons[i].n}!`); b.seq++; return true;
+    sd.active=i; sd.mons[i].seen=1; b.swapped=true; b.order[b.turnIdx]=[a.s,i]; b.ev=[{k:'enter',s:a.s,i}]; log(b,`${sd.name} swapped in ${sd.mons[i].n}!`); b.seq++; return true;
   }
   let skId = action && action.skill;
   if(!skId || !SK[skId] || SK[skId].k==='passive' || !(skId==='basic'||a.m.sk.includes(skId))) skId='basic';
@@ -2273,7 +2273,9 @@ function aiChoose(b){
         const sc=steal*0.5 + (now-after)*m.atk*0.9 + (now>0&&need===2?m.atk*0.9:0) + (now>0&&after===0?m.atk*1.6:0) + (m.mp<m.maxmp*0.35?m.atk*0.8:0);
         if(sc>score){ score=sc; target=i; } } }
     // keep enough mana for our own mana-refill ability (Mana Heal, Pollen Bloom): dropping under it turns us into a plain attacker for the rest of the fight
-    { const rest=(m.sk||[]).filter(k=>SK[k]&&SK[k].mpHeal); if(rest.length&&!sk.mpHeal){ const reserve=Math.min(...rest.map(k=>skCost(k,m.skl[k]||1))), cost=skCost(id,L);
+    { const rest=(m.sk||[]).filter(k=>SK[k]&&SK[k].mpHeal); if(rest.length&&!sk.mpHeal){ // a foe we've seen with a mana drain (Cheep's Mana Shards) can take that much right after: keep it on top
+        let drain=0; b.sides[foe].mons.forEach(d=>{ if(d.hp<=0||!d.seen) return; (d.sk||[]).forEach(k=>{ const q=SK[k]; if(q&&q.k==='drain'&&q.steal) drain=Math.max(drain,Math.round(lv(q.steal,(d.skl&&d.skl[k])||1))); }); });
+        const reserve=Math.min(...rest.map(k=>skCost(k,m.skl[k]||1)))+drain, cost=skCost(id,L);
         if(cost>0&&m.mp>=reserve&&m.mp-cost<reserve){ const alive=b.sides[foe].mons.filter(d=>d.hp>0); const t=target!=null?b.sides[foe].mons[target]:alive[0];
           const lastKO=sk.k==='hit'&&alive.length===1&&t&&skDmg(id,L,m)*(sk.hits||1)>=t.hp; // the only exception: finishing their last monster
           if(!lastKO) score*=0.05; } }
@@ -5114,7 +5116,7 @@ function splash(){
     const loading=()=>{
     const sparks=Array.from({length:26},()=>{ const s=(.5+Math.random()*1.3).toFixed(2); return `<i class="spark glow" style="left:${Math.random()*100}%;--dx:${(Math.random()*80-40).toFixed(0)}px;--s:${s};animation-duration:${(5+Math.random()*6).toFixed(1)}s;animation-delay:-${(Math.random()*10).toFixed(1)}s"></i>`; }).join('');
     el.innerHTML=`${sparks}<div class="sp-plate"><div class="sp-mon l">${monSVG('pyrodrake',22)}</div><div class="sp-mon r">${monSVG('thundra',22)}</div><div class="sp-title"><span>Monster</span><span>Realm</span></div></div>
-      <div class="ld-box"><div class="ld-t" id="sptxt">Checking Content...</div><div class="ld-bar"><i></i></div></div><div class="ld-studio">Tiny Tusk Studios</div><div class="ld-ver">v1.0 (348).0</div>`;
+      <div class="ld-box"><div class="ld-t" id="sptxt">Checking Content...</div><div class="ld-bar"><i></i></div></div><div class="ld-studio">Tiny Tusk Studios</div><div class="ld-ver">v1.0 (349).0</div>`;
     const bar=el.querySelector('.ld-bar i'), txt=el.querySelector('#sptxt');
     let done=false; const finish=()=>{ if(done) return; done=true; el.classList.add('out'); setTimeout(()=>{ el.remove(); res(); },500); };
     setTimeout(()=>{
@@ -6774,7 +6776,7 @@ function openRestore(){
       if(!save||!save.name) return err('No game found for that code.');
       localStorage.setItem('mr-uid',code); if(ckey) localStorage.setItem('mr-key',ckey); localStorage.setItem(LS_KEY,JSON.stringify(save)); location.reload(); }catch(_){ err("Couldn't reach the server. Try again."); } }; }
 PANELS.menu=(function(prev){ return function(){ const c=myCode(); return prev()+`<div class="xfer"><b>Transfer code</b><span>Use it to move your game to another phone or to the home-screen app.</span><div class="xrow"><code id="xcode">${esc(c)}</code><button class="btn sm" id="xcopy">Copy</button></div><button class="btn ghost sm" id="xrest">Restore a game</button></div><div class="diag">${diagLine()}</div>`; }; })(PANELS.menu);
-function diagLine(){ const l=window.__lay||{}; return `v348 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
+function diagLine(){ const l=window.__lay||{}; return `v349 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
 bindView=(function(prev){ return function(v){ prev(v); v=v||document; const cp=v.querySelector('#xcopy'); if(cp) cp.onclick=()=>{ const c=myCode(); (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Copied'),()=>{ const r=document.createRange(); r.selectNodeContents(v.querySelector('#xcode')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Code selected'); }); };
   const rs=v.querySelector('#xrest'); if(rs) rs.onclick=openRestore; }; })(bindView);
 new MutationObserver(()=>{ const onb=[...document.querySelectorAll('.onb')].find(x=>!x.querySelector('#onbrst')); const go=onb&&onb.querySelector('#go'); if(!go) return; const b=document.createElement('button'); b.id='onbrst'; b.className='btn ghost sm'; b.textContent='Already playing? Restore your game'; b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); openRestore(); }; go.insertAdjacentElement('afterend',b); }).observe(document.documentElement,{childList:true,subtree:true});

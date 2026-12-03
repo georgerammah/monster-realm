@@ -261,7 +261,7 @@ function pick(b,s,idx){
   if(b.over||b.phase!=='pick'||b.pickSide!==s) return false;
   const sd=b.sides[s]; if(!sd.mons[idx]||sd.mons[idx].hp<=0||idx===sd.active) idx=benchOf(b,s)[0];
   if(idx==null) return false;
-  sd.active=idx; if(b.koPick&&b.koPick.includes(s)) (b._koIn=b._koIn||[]).push(s+':'+idx); b.ev=[{k:'enter',s,i:idx}]; log(b,`${sd.name} sent out ${sd.mons[idx].n}!`);
+  sd.active=idx; sd.mons[idx].seen=1; if(b.koPick&&b.koPick.includes(s)) (b._koIn=b._koIn||[]).push(s+':'+idx); b.ev=[{k:'enter',s,i:idx}]; log(b,`${sd.name} sent out ${sd.mons[idx].n}!`);
   if(!b.round&&b.firstOut==null){ b.firstOut=s; b.first=s; } // first monster out moves first
   b.pickQ.shift(); b.seq++;
   if(b.pickQ.length){ b.pickSide=b.pickQ[0]; return true; }
@@ -348,7 +348,7 @@ function act(b, action){
   if(b.single && action && action.swap!=null){
     const i=action.swap; const sd=b.sides[a.s];
     if(!sd.mons[i] || sd.mons[i].hp<=0 || i===sd.active) return false;
-    sd.active=i; b.swapped=true; b.order[b.turnIdx]=[a.s,i]; b.ev=[{k:'enter',s:a.s,i}]; log(b,`${sd.name} swapped in ${sd.mons[i].n}!`); b.seq++; return true;
+    sd.active=i; sd.mons[i].seen=1; b.swapped=true; b.order[b.turnIdx]=[a.s,i]; b.ev=[{k:'enter',s:a.s,i}]; log(b,`${sd.name} swapped in ${sd.mons[i].n}!`); b.seq++; return true;
   }
   let skId = action && action.skill;
   if(!skId || !SK[skId] || SK[skId].k==='passive' || !(skId==='basic'||a.m.sk.includes(skId))) skId='basic';
@@ -496,7 +496,9 @@ function aiChoose(b){
         const sc=steal*0.5 + (now-after)*m.atk*0.9 + (now>0&&need===2?m.atk*0.9:0) + (now>0&&after===0?m.atk*1.6:0) + (m.mp<m.maxmp*0.35?m.atk*0.8:0);
         if(sc>score){ score=sc; target=i; } } }
     // keep enough mana for our own mana-refill ability (Mana Heal, Pollen Bloom): dropping under it turns us into a plain attacker for the rest of the fight
-    { const rest=(m.sk||[]).filter(k=>SK[k]&&SK[k].mpHeal); if(rest.length&&!sk.mpHeal){ const reserve=Math.min(...rest.map(k=>skCost(k,m.skl[k]||1))), cost=skCost(id,L);
+    { const rest=(m.sk||[]).filter(k=>SK[k]&&SK[k].mpHeal); if(rest.length&&!sk.mpHeal){ // a foe we've seen with a mana drain (Cheep's Mana Shards) can take that much right after: keep it on top
+        let drain=0; b.sides[foe].mons.forEach(d=>{ if(d.hp<=0||!d.seen) return; (d.sk||[]).forEach(k=>{ const q=SK[k]; if(q&&q.k==='drain'&&q.steal) drain=Math.max(drain,Math.round(lv(q.steal,(d.skl&&d.skl[k])||1))); }); });
+        const reserve=Math.min(...rest.map(k=>skCost(k,m.skl[k]||1)))+drain, cost=skCost(id,L);
         if(cost>0&&m.mp>=reserve&&m.mp-cost<reserve){ const alive=b.sides[foe].mons.filter(d=>d.hp>0); const t=target!=null?b.sides[foe].mons[target]:alive[0];
           const lastKO=sk.k==='hit'&&alive.length===1&&t&&skDmg(id,L,m)*(sk.hits||1)>=t.hp; // the only exception: finishing their last monster
           if(!lastKO) score*=0.05; } }
