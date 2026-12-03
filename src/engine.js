@@ -448,6 +448,8 @@ function act(b, action){
   beginTurn(b);
   return true;
 }
+// roughly how hard a monster hits on its turn: its best affordable attack, items included
+function foeHit(d){ let best=(d.atk||0)+((d.fx&&d.fx.dflat)|0); (d.sk||[]).forEach(k=>{ const q=SK[k]; if(!q||q.k!=='hit'||q.t!=='enemy') return; const L=(d.skl&&d.skl[k])||1; if(d.mp<skCost(k,L)) return; let v=0; try{ v=skDmg(k,L,d)*(q.hits||1)+((d.fx&&d.fx.dflat)|0); }catch(_){} if(v>best) best=v; }); return best; }
 function aiChoose(b){
   const a = actor(b); const m=a.m; const foe=1-a.s;
   const foes=b.sides[foe].mons.map((d,i)=>[d,i]).filter(([d])=>d.hp>0);
@@ -460,15 +462,20 @@ function aiChoose(b){
       if(sk.t==='allE') score=foes.reduce((t,[d])=>t+skDmg(id,L,m),0)*mod*0.9;
       else for(const [d,i] of foes){ let est=skDmg(id,L,m)*(sk.hits||1)*mod; if(sk.fullBonus&&d.hp>=d.maxhp) est*=1+sk.fullBonus; if(sk.burnBonus&&d.st.burn>0) est*=1+sk.burnBonus; if(sk.missingBonus) est*=1+sk.missingBonus*(1-hpPct); const sc=est*(est>=d.hp?2:1)+(sk.stun?6:0)+(sk.burn?5:0)+(sk.leech&&hpPct<.6?est*.4:0); if(sc>score){score=sc;target=i;} }
       if(sk.recoil && m.hp/m.maxhp<0.35) score*=0.3;
+      if(sk.hitHeal) score+=Math.min(m.maxhp-m.hp, lv(sk.hitHeal,L));
+      { const tank=(m.sk||[]).some(k=>SK[k]&&SK[k].mpHeal&&SK[k].hot); const tgt0=target!=null?b.sides[foe].mons[target]:null;
+        if(tank&&skCost(id,L)>0&&!(tgt0&&skDmg(id,L,m)*(sk.hits||1)*mod>=tgt0.hp)) score*=(sk.hitHeal&&hpPct<0.5)?0.7:0.2; } // a staller (Florathor) lets its fumes and heals do the work: costly hits only to finish
       if(sk.rstack){ const k=sk.rstack, foeEl=foes.length?foes[0][0].el:null, good=k==='calmf'?['water','nature']:['fire','bolt']; score+=m.atk*((m.st[k+'S']||[]).length<4?0.5:0.15)*(foeEl&&good.includes(foeEl)?2:1); } // stacking resistance is worth more than a plain attack
       score -= skCost(id,L)*0.15;
     } else if(sk.k==='dot'){
-      for(const [d,i] of foes){ if(d.st[sk.dot]>0) continue; const sc=lv(sk.tick,L)*sk.turns*0.75; if(sc>score){score=sc;target=i;} }
+      const hasDeb=(m.sk||[]).some(k=>SK[k]&&SK[k].k==='debuff'&&m.mp>=skCost(k,m.skl[k]||1)+skCost(id,L)); // poison does its damage whenever it lands; cripple only helps while it's up, so cripple first
+      for(const [d,i] of foes){ if(d.st[sk.dot]>0) continue; const sc=(hasDeb&&!(d.st.cripple>0)?0.6:1)*(lv(sk.tick,L)*sk.turns*0.75)+(sk.weaken?foeHit(d)*lv(sk.weaken,L)*Math.min(3,sk.weakenTurns||sk.turns)*0.8:0); if(sc>score){score=sc;target=i;} }
     } else if(sk.k==='shield'){ score = m.st[sk.sh]>0?0: m.atk*(hpPct<0.8?1.6:0.9); }
     else if(sk.k==='buff'){ score = m.st[sk.buff]>0?0: m.atk*(sk.buff==='charge'?1.2:sk.buff==='mshield'?(hpPct<0.6?1.5:0.6):1.1); }
-    else if(sk.k==='debuff'){ for(const [d,i] of foes){ if(d.st.cripple>0) continue; const sc=d.atk*1.3; if(sc>score){score=sc;target=i;} } }
+    else if(sk.k==='debuff'){ // worth the damage it stops: a big hitter (5-sword Ghost) is the one to cripple, a weak one isn't
+      for(const [d,i] of foes){ const kk=sk.buff||'cripple'; if(d.st[kk]>0) continue; const sc=foeHit(d)*Math.min(.75,lv(sk.v,L))*Math.min(3,sk.turns||3)*0.8; if(sc>score){score=sc;target=i;} } }
     else if(sk.k==='heal'){ // worth it only if the life (and cleanse) gained beats what we'd do by attacking instead
-      if(sk.hot&&m.st.roots>0){ score=0; } else {
+      if(sk.hot&&m.st.roots>1){ score=0; } else {
         const miss=m.maxhp-m.hp; let hv=0;
         if(sk.healFlat) hv+=lv(sk.healFlat,L); if(sk.heal&&!sk.k) hv+=lv(sk.heal,L);
         if(sk.hot) hv+=(sk.hotIsFlat?lv(sk.hot,L):lv(sk.hot,L)*m.maxhp)*(sk.turns||1)*0.8;
@@ -484,7 +491,8 @@ function aiChoose(b){
           // if they can put it right back on for a few mana, wiping it buys almost nothing
           if(d&&cv>0){ const cheap=(d.sk||[]).some(k=>SK[k]&&SK[k].k!=='passive'&&skCost(k,(d.skl&&d.skl[k])||1)<=Math.max(20,d.mp*0.2)&&(SK[k].taunt||SK[k].crush||SK[k].weaken||SK[k].soak||SK[k].scorch||SK[k].zap||SK[k].acid||SK[k].k==='debuff'||SK[k].k==='dot')); if(cheap) cv=0; } }
         // a heal smaller than what they hit us for each turn only delays the loss: hitting back is usually better
-        const d0=foes.length?foes[0][0]:null, inc=d0?d0.atk*1.3:0; if(hv>0&&inc>hv*1.5&&hpPct>0.25) hv*=0.6;
+        const d0=foes.length?foes[0][0]:null, inc=d0?d0.atk*1.3:0; if(hv>0&&inc>hv*1.5&&hpPct>0.25&&!(sk.hot&&sk.mpHeal)) hv*=0.6;
+        if(sk.hot&&sk.mpHeal&&m.st.roots<=1) hv=Math.max(hv,m.atk*1.2); // a staller keeps its bloom going
         score=(hv+mv+cv)*(hpPct<0.35?1.4:1);
       } }
     else if(sk.k==='drain' && sk.stealHp){ const d=foes[0][0]; score=lv(sk.stealHp,L)*(hpPct<.7?1.8:1.1); target=foes[0][1]; }
