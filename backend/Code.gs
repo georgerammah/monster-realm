@@ -262,3 +262,17 @@ function top(){
   list.sort((a, b) => b.rank - a.rank);
   const res = {ok:1, players: list.slice(0, 100)}; CACHE.put('top', JSON.stringify(res), 60); return res;
 }
+
+// ---- one-time: copy players from an older save sheet into the current one (run from the editor) ----
+// Put the old sheet's ID below (the code between /d/ and /edit in its address), pick importOldSaves at the top, click Run.
+// Only copies rows the current sheet doesn't have, so newer saves are never overwritten.
+function importOldSaves(){
+  const OLD = 'PASTE_OLD_SHEET_ID_HERE';
+  const old = SpreadsheetApp.openById(OLD).getSheets()[0].getDataRange().getValues();
+  const sh = sheet(), have = {};
+  sh.getRange('A:A').getValues().forEach(r => have[String(r[0])] = 1);
+  let n = 0;
+  old.slice(1).forEach(r => { const k = String(r[0]); if (!k || have[k]) return;
+    r = r.slice(); while (r.length && r[r.length-1] === '') r.pop(); sh.appendRow(r); n++; });
+  Logger.log('Copied ' + n + ' rows');
+}
