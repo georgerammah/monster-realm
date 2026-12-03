@@ -468,7 +468,13 @@ function aiChoose(b){
     else if(sk.k==='debuff'){ for(const [d,i] of foes){ if(d.st.cripple>0) continue; const sc=d.atk*1.3; if(sc>score){score=sc;target=i;} } }
     else if(sk.k==='heal'){ score = (sk.hot&&m.st.roots>0)?0: hpPct<0.5? m.atk*2.2 : hpPct<0.75? m.atk*0.8 : (sk.cleanse&&(m.st.burn||m.st.poison||m.st.storm||m.st.cripple)?m.atk*1.2:0); }
     else if(sk.k==='drain' && sk.stealHp){ const d=foes[0][0]; score=lv(sk.stealHp,L)*(hpPct<.7?1.8:1.1); target=foes[0][1]; }
-    else if(sk.k==='drain'){ score = m.mp<m.maxmp*0.3 && foes.some(([d])=>d.mp>5)? m.atk*1.2:0; target=foes.slice().sort((x,y)=>y[0].mp-x[0].mp)[0][1]; }
+    else if(sk.k==='drain'){ // mana denial: drain them below the cost of their abilities so they can't use them, and refill our own mana
+      for(const [d,i] of foes){ const steal=Math.min(d.mp, Math.round(lv(sk.steal,L))); if(steal<=0) continue;
+        const costs=(d.sk||[]).filter(k=>SK[k]&&SK[k].k!=='passive').map(k=>skCost(k,(d.skl&&d.skl[k])||1)).filter(c=>c>0);
+        const now=costs.filter(c=>d.mp>=c).length, after=costs.filter(c=>d.mp-steal>=c).length;
+        const minC=costs.length?Math.min(...costs):0, need=minC?Math.ceil((d.mp-minC+1)/Math.max(1,Math.round(lv(sk.steal,L)))):99; // drains until they can't cast anything
+        const sc=steal*0.5 + (now-after)*m.atk*0.9 + (now>0&&need===2?m.atk*0.9:0) + (now>0&&after===0?m.atk*1.6:0) + (m.mp<m.maxmp*0.35?m.atk*0.8:0);
+        if(sc>score){ score=sc; target=i; } } }
     score *= 0.85+rnd(b)*0.3;
     if(score>bestScore){bestScore=score;best={skill:id,target};}
   }
