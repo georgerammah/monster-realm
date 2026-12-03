@@ -976,7 +976,7 @@ function openRestore(){
       if(!save||!save.name) return err('No game found for that code.');
       localStorage.setItem('mr-uid',code); if(ckey) localStorage.setItem('mr-key',ckey); localStorage.setItem(LS_KEY,JSON.stringify(save)); location.reload(); }catch(_){ err("Couldn't reach the server. Try again."); } }; }
 PANELS.menu=(function(prev){ return function(){ const c=myCode(); return prev()+`<div class="xfer"><b>Transfer code</b><span>Use it to move your game to another phone or to the home-screen app.</span><div class="xrow"><code id="xcode">${esc(c)}</code><button class="btn sm" id="xcopy">Copy</button></div><button class="btn ghost sm" id="xrest">Restore a game</button></div><div class="diag">${diagLine()}</div>`; }; })(PANELS.menu);
-function diagLine(){ const l=window.__lay||{}; return `v346 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
+function diagLine(){ const l=window.__lay||{}; return `v347 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
 bindView=(function(prev){ return function(v){ prev(v); v=v||document; const cp=v.querySelector('#xcopy'); if(cp) cp.onclick=()=>{ const c=myCode(); (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Copied'),()=>{ const r=document.createRange(); r.selectNodeContents(v.querySelector('#xcode')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Code selected'); }); };
   const rs=v.querySelector('#xrest'); if(rs) rs.onclick=openRestore; }; })(bindView);
 new MutationObserver(()=>{ const onb=[...document.querySelectorAll('.onb')].find(x=>!x.querySelector('#onbrst')); const go=onb&&onb.querySelector('#go'); if(!go) return; const b=document.createElement('button'); b.id='onbrst'; b.className='btn ghost sm'; b.textContent='Already playing? Restore your game'; b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); openRestore(); }; go.insertAdjacentElement('afterend',b); }).observe(document.documentElement,{childList:true,subtree:true});
@@ -1358,7 +1358,10 @@ QUESTS.push({id:'q12', n:'Clear Sky Grasslands', r:35, ok:s=>(s.zones.grasslands
 // ---------- status icons use the icon of the ability that caused them; stacked effects show one icon each ----------
 function stIconFor(k,src){ const s=src&&SK[src]; return s? (n=>icon(skIconKey(src),(EL[s.el]||EL.neutral).c,n)) : (n=>icon(ST_ICON[k][0],ST_ICON[k][1],n)); }
 function stList(m){ const r=stList0(m); const H=B&&B.hideSt&&B.hideSt.get?B.hideSt.get(m):null; let out=r;
-  if(H){ const left=Object.assign({},H); let lastHid=false; out=r.filter(x=>{ if(x.pair) return !lastHid; lastHid=false; if(left[x.k]>0){ if(x.stack){ left[x.k]--; } lastHid=true; return false; } return true; }); }
+  if(H){ // hide the effect that's still landing: for stacked effects that's the newest one, never an older stack
+    const left=Object.assign({},H), hide=new Set();
+    r.filter(x=>!x.pair).slice().sort((a,b)=>(b.at||0)-(a.at||0)).forEach(x=>{ if(left[x.k]>0){ hide.add(x); if(x.stack) left[x.k]--; else left[x.k]=0; } });
+    let lastHid=false; out=r.filter(x=>{ if(x.pair) return !lastHid; lastHid=hide.has(x); return !lastHid; }); }
   out=out.sort((a,b)=>(a.at||0)-(b.at||0));
   try{ if(B&&B.b){ const ev=B.b.ev; if(ev!==B._stEv){ B._stEv=ev; B._stBefore=B._stLast||null; B._stLast=new WeakMap(); }
     const key=x=>x.k+'|'+(x.at||0)+'|'+(x.name||''); B._stLast.set(m,out.map(x=>Object.assign({},x)));
@@ -2901,16 +2904,18 @@ newBattle=(function(prev){ return function(A,Bt,o){ const g=t=>{ (t&&t.mons||[])
     let main;
     if(blockers){ const phys=vsEls&&vsEls.length?vsEls.filter(e=>e==='neutral').length/vsEls.length:.4; main=pickAvail(phys>=.5?['vest','diploma','amulet','medipod','potion','ironshell','leaf']:['diploma','vest','amulet','medipod','potion','ironshell','leaf'],lvl); }
     else { const els={}; dmgSk.concat(sks.filter(id=>SK[id].k==='buff'&&SK[id].t==='self'&&SK[id].el==='fire')).forEach(id=>{ const e=E(id); els[e]=(els[e]||0)+1; }); els.neutral=(els.neutral||0)+sks.filter(id=>SK[id].k==='passive'&&['furyfist','pounce','double'].includes(id)).length; /* Fury Fist, Double Attack, Pounce make it a physical hitter */ const top=Object.keys(els).sort((a,b)=>els[b]-els[a])[0]||'neutral';
-      const elItem={water:'hydrant',fire:'flamethrower',nature:'gauntlets'}[top];
+      const abEls=new Set(dmgSk.filter(id=>!['furyfist','pounce','double'].includes(id)).map(E)); // damage from different elements: Krill's Sword adds to every hit
+      const elItem=abEls.size>=2?null:{water:'hydrant',fire:'flamethrower',nature:'gauntlets'}[top];
+      if(abEls.size>=2){ main=pickAvail(['blade','gcrown','capacitor','powersuit','blaster','collar','fang','bone'],lvl); }
       const atkChain=['gcrown','capacitor','powersuit','blaster','collar','fang','bone'];
-      main=elItem?pickAvail([elItem,'blade'].concat(atkChain),lvl):pickAvail((top==='bolt'?['blade']:Math.random()<.35?['blade']:[]).concat(atkChain),lvl); }
+      if(!main) main=elItem?pickAvail([elItem,'blade'].concat(atkChain),lvl):pickAvail((top==='bolt'?['blade']:Math.random()<.35?['blade']:[]).concat(atkChain),lvl); }
     if(sks.some(id=>SK[id].rstack)) main=pickAvail(['blade','gcrown','capacitor'],lvl); // Calming/Wrathful Focus hit physically: Krill's Swords add to every hit
     const out=[];
     const topCost=Math.max(0,...sks.filter(id=>SK[id].k!=='passive').map(id=>skCost(id,10))), regen=sks.includes('camelback')?Math.round(lv(SK.camelback.v,10)):0;
     const bowlTops=regen>0&&regen<topCost&&regen+16>=topCost; // Camel Back + one Mana Bowl pays for its ability every turn, nothing more
     const needMana=bowlTops||(R.role==='mana'?!sks.includes('camelback'):R.manaNeed>=.9);
-    if(needMana&&count>=3) out.push('manabowl');
-    if(longLived&&!bowlTops&&count>=3&&!out.includes('lifebowl')) out.push('lifebowl');
+    if(bowlTops&&count>=3) out.push('manabowl');
+    else if(blockers&&count>=3){ if(needMana||!longLived) out.push('manabowl'); if(longLived) out.push('lifebowl'); }
     while(out.length<Math.min(5,count)) out.unshift(main||'leaf');
     return out.filter(id=>ITEMS[id]&&(ITEMS[id].lv|0)<=lvl); };
 })();

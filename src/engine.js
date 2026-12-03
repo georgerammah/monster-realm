@@ -467,7 +467,26 @@ function aiChoose(b){
     } else if(sk.k==='shield'){ score = m.st[sk.sh]>0?0: m.atk*(hpPct<0.8?1.6:0.9); }
     else if(sk.k==='buff'){ score = m.st[sk.buff]>0?0: m.atk*(sk.buff==='charge'?1.2:sk.buff==='mshield'?(hpPct<0.6?1.5:0.6):1.1); }
     else if(sk.k==='debuff'){ for(const [d,i] of foes){ if(d.st.cripple>0) continue; const sc=d.atk*1.3; if(sc>score){score=sc;target=i;} } }
-    else if(sk.k==='heal'){ score = (sk.hot&&m.st.roots>0)?0: hpPct<0.5? m.atk*2.2 : hpPct<0.75? m.atk*0.8 : (sk.cleanse&&(m.st.burn||m.st.poison||m.st.storm||m.st.cripple)?m.atk*1.2:0); }
+    else if(sk.k==='heal'){ // worth it only if the life (and cleanse) gained beats what we'd do by attacking instead
+      if(sk.hot&&m.st.roots>0){ score=0; } else {
+        const miss=m.maxhp-m.hp; let hv=0;
+        if(sk.healFlat) hv+=lv(sk.healFlat,L); if(sk.heal&&!sk.k) hv+=lv(sk.heal,L);
+        if(sk.hot) hv+=(sk.hotIsFlat?lv(sk.hot,L):lv(sk.hot,L)*m.maxhp)*(sk.turns||1)*0.8;
+        if(sk.healPct) hv+=m.maxhp*lv(sk.healPct,L);
+        hv=Math.min(miss,hv);
+        let mv=sk.mpHeal?Math.min(m.maxmp-m.mp,lv(sk.mpHeal,L))*0.5:0;
+        let cv=0;
+        if(sk.cleanse){ const d=foes.length?foes[0][0]:null, foeHit=d?d.atk*1.2:0;
+          ['burn','poison','fumes','storm','frost','soul'].forEach(k=>{ if(m.st[k]>0) cv+=(m.st[k+'D']||0)*m.st[k]; });
+          ['cripple','eshift'].forEach(k=>{ if(m.st[k]>0) cv+=m.atk*(m.st[k+'V']||0)*Math.min(3,m.st[k]); });
+          ['taunt','crush','soak','scorch','zap','acid'].forEach(k=>{ if(m.st[k]>0) cv+=foeHit*0.35*Math.min(3,m.st[k]); });
+          if(m.st.stun>0) cv+=m.atk;
+          // if they can put it right back on for a few mana, wiping it buys almost nothing
+          if(d&&cv>0){ const cheap=(d.sk||[]).some(k=>SK[k]&&SK[k].k!=='passive'&&skCost(k,(d.skl&&d.skl[k])||1)<=Math.max(20,d.mp*0.2)&&(SK[k].taunt||SK[k].crush||SK[k].weaken||SK[k].soak||SK[k].scorch||SK[k].zap||SK[k].acid||SK[k].k==='debuff'||SK[k].k==='dot')); if(cheap) cv=0; } }
+        // a heal smaller than what they hit us for each turn only delays the loss: hitting back is usually better
+        const d0=foes.length?foes[0][0]:null, inc=d0?d0.atk*1.3:0; if(hv>0&&inc>hv*1.5&&hpPct>0.25) hv*=0.6;
+        score=(hv+mv+cv)*(hpPct<0.35?1.4:1);
+      } }
     else if(sk.k==='drain' && sk.stealHp){ const d=foes[0][0]; score=lv(sk.stealHp,L)*(hpPct<.7?1.8:1.1); target=foes[0][1]; }
     else if(sk.k==='drain'){ // mana denial: drain them below the cost of their abilities so they can't use them, and refill our own mana
       for(const [d,i] of foes){ const steal=Math.min(d.mp, Math.round(lv(sk.steal,L))); if(steal<=0) continue;
