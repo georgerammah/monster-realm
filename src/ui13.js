@@ -976,7 +976,7 @@ function openRestore(){
       if(!save||!save.name) return err('No game found for that code.');
       localStorage.setItem('mr-uid',code); if(ckey) localStorage.setItem('mr-key',ckey); localStorage.setItem(LS_KEY,JSON.stringify(save)); location.reload(); }catch(_){ err("Couldn't reach the server. Try again."); } }; }
 PANELS.menu=(function(prev){ return function(){ const c=myCode(); return prev()+`<div class="xfer"><b>Transfer code</b><span>Use it to move your game to another phone or to the home-screen app.</span><div class="xrow"><code id="xcode">${esc(c)}</code><button class="btn sm" id="xcopy">Copy</button></div><button class="btn ghost sm" id="xrest">Restore a game</button></div><div class="diag">${diagLine()}</div>`; }; })(PANELS.menu);
-function diagLine(){ const l=window.__lay||{}; return `v342 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
+function diagLine(){ const l=window.__lay||{}; return `v343 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
 bindView=(function(prev){ return function(v){ prev(v); v=v||document; const cp=v.querySelector('#xcopy'); if(cp) cp.onclick=()=>{ const c=myCode(); (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Copied'),()=>{ const r=document.createRange(); r.selectNodeContents(v.querySelector('#xcode')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Code selected'); }); };
   const rs=v.querySelector('#xrest'); if(rs) rs.onclick=openRestore; }; })(bindView);
 new MutationObserver(()=>{ const onb=[...document.querySelectorAll('.onb')].find(x=>!x.querySelector('#onbrst')); const go=onb&&onb.querySelector('#go'); if(!go) return; const b=document.createElement('button'); b.id='onbrst'; b.className='btn ghost sm'; b.textContent='Already playing? Restore your game'; b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); openRestore(); }; go.insertAdjacentElement('afterend',b); }).observe(document.documentElement,{childList:true,subtree:true});
@@ -2873,3 +2873,16 @@ newBattle=(function(prev){ return function(A,Bt,o){ const g=t=>{ (t&&t.mons||[])
   if(SK.natureswill){ SK.natureswill={n:"Nature's Will", sn:'N. Will', el:'nature', t:'enemy', k:'hit', mp:SK.natureswill.mp, dmg:L10(20,137), hitHeal:L10(16,108)}; DEFAULT_SK.natureswill=JSON.parse(JSON.stringify(SK.natureswill));
     skillDesc=(function(prev){ return function(id,L){ if(id==='natureswill'){ L=L||1; const s=SK.natureswill; return `Powerful nature attack that heals ${Math.round(lv(s.hitHeal,L))} life and deals ${Math.round(lv(s.dmg,L))} damage.`; } return prev(id,L); }; })(skillDesc); }
   [['natureswill',108],['toxicfumes',119]].forEach(([id,t])=>{ if(!SK[id]) return; SK[id].mp=L10(SK[id].mp[0],t); DEFAULT_SK[id]=JSON.parse(JSON.stringify(SK[id])); }); })();
+
+// ---------- ability text uses Monster Kingdom's own wording (numbers follow the ability's level) ----------
+(function(){ const N=(a,L)=>Math.round(lv(a,L)), P=(a,L)=>Math.round(lv(a,L)*100)+'%';
+  const MKT={
+    bubble:(s,L)=>`Reduces incoming physical, fire and lightning damage by ${N(s.amt,L)}.`,
+    charge:(s,L)=>`Increases the damage of your next attack by an additional ${P(s.v,L)}.`,
+    mshield:(s,L)=>`Allows mana to absorb ${P(s.v,L)} of all incoming damage for ${s.turns} turns.`,
+    poison:(s,L)=>`Inflicts poison for ${s.turns} turns, dealing ${N(s.tick,L)} damage each turn. Penetrates shields.`,
+    pollenbloom:(s,L)=>`Release a Pollen Bloom, restoring ${N(s.mpHeal,L)} mana instantly and healing ${N(s.hot,L)} life for ${s.turns} turns.`,
+    toxicfumes:(s,L)=>`Envelop your enemy in toxic fumes, dealing ${N(s.tick,L)} damage and reducing their attack by ${P(s.weaken,L)} for ${s.turns} turns.`,
+    bspray:(s,L)=>{ const p=P(s.blind,L); return `Spray water in your enemy's eyes, dealing ${N(s.dmg,L)} damage and giving them ${/^8|^11|^18/.test(p)?'an':'a'} ${p} chance to miss their next attack.`; },
+  };
+  skillDesc=(function(prev){ return function(id,L){ const s=SK[id], f=MKT[id]; if(s&&f){ try{ return f(s,L||1); }catch(_){} } return prev(id,L); }; })(skillDesc); })();
