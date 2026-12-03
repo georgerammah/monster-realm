@@ -495,6 +495,12 @@ function aiChoose(b){
         const minC=costs.length?Math.min(...costs):0, need=minC?Math.ceil((d.mp-minC+1)/Math.max(1,Math.round(lv(sk.steal,L)))):99; // drains until they can't cast anything
         const sc=steal*0.5 + (now-after)*m.atk*0.9 + (now>0&&need===2?m.atk*0.9:0) + (now>0&&after===0?m.atk*1.6:0) + (m.mp<m.maxmp*0.35?m.atk*0.8:0);
         if(sc>score){ score=sc; target=i; } } }
+    // keep enough mana for our own mana-refill ability (Mana Heal, Pollen Bloom): dropping under it turns us into a plain attacker for the rest of the fight
+    { const rest=(m.sk||[]).filter(k=>SK[k]&&SK[k].mpHeal); if(rest.length&&!sk.mpHeal){ const reserve=Math.min(...rest.map(k=>skCost(k,m.skl[k]||1))), cost=skCost(id,L);
+        if(cost>0&&m.mp>=reserve&&m.mp-cost<reserve){ const alive=b.sides[foe].mons.filter(d=>d.hp>0); const t=target!=null?b.sides[foe].mons[target]:alive[0];
+          const lastKO=sk.k==='hit'&&alive.length===1&&t&&skDmg(id,L,m)*(sk.hits||1)>=t.hp; // the only exception: finishing their last monster
+          if(!lastKO) score*=0.05; } }
+      if(sk.mpHeal&&m.mp<m.maxmp*0.4) score*=1.5; }
     score *= 0.85+rnd(b)*0.3;
     if(score>bestScore){bestScore=score;best={skill:id,target};}
   }
