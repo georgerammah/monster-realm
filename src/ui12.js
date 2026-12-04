@@ -18,8 +18,8 @@ function splash(){
     setTimeout(()=>{ el.insertAdjacentHTML('beforeend','<div class="tt-cover"></div>'); setTimeout(()=>{ el.innerHTML=''; el.classList.remove('studio'); loading(); },420); },2300);
     const loading=()=>{
     const sparks=Array.from({length:26},()=>{ const s=(.5+Math.random()*1.3).toFixed(2); return `<i class="spark glow" style="left:${Math.random()*100}%;--dx:${(Math.random()*80-40).toFixed(0)}px;--s:${s};animation-duration:${(5+Math.random()*6).toFixed(1)}s;animation-delay:-${(Math.random()*10).toFixed(1)}s"></i>`; }).join('');
-    el.innerHTML=`${sparks}<div class="sp-plate"><div class="sp-mon l">${monSVG('pyrodrake',22)}</div><div class="sp-mon r">${monSVG('thundra',22)}</div><div class="sp-title"><span>Monster</span><span>Realm</span></div></div>
-      <div class="ld-box"><div class="ld-t" id="sptxt">Checking Content...</div><div class="ld-bar"><i></i></div></div><div class="ld-studio">Tiny Tusk Studios</div><div class="ld-ver">v1.0 (371).0</div>`;
+    el.innerHTML=`${sparks}<div class="sp-plate"><div class="sp-mon l">${monSVG('pyrodrake',22)}</div><div class="sp-mon r">${monSVG('thundra',22)}</div><div class="sp-title"><span>Monster</span><span>Realm</span></div></div><img class="sp-logo" src="art/biglogo.png" alt="" draggable="false" onload="this.parentNode.classList.add('has-logo')" onerror="this.remove()">
+      <div class="ld-box"><div class="ld-t" id="sptxt">Checking Content...</div><div class="ld-bar"><i></i></div></div><div class="ld-studio">Tiny Tusk Studios</div><div class="ld-ver">v1.0 (372).0</div>`;
     const bar=el.querySelector('.ld-bar i'), txt=el.querySelector('#sptxt');
     let done=false; const finish=()=>{ if(done) return; done=true; el.classList.add('out'); setTimeout(()=>{ el.remove(); res(); },500); };
     setTimeout(()=>{
@@ -361,15 +361,16 @@ function bretaSVG(){
     <circle cx="42" cy="73" r="3.5" fill="#f2a28a" opacity=".5"/><circle cx="78" cy="73" r="3.5" fill="#f2a28a" opacity=".5"/>
     <rect x="70" y="112" width="30" height="22" rx="3" fill="#2f3a4a"/><rect x="73" y="115" width="24" height="16" rx="2" fill="#7fe0ff"/><path d="M76 124 l4 -4 l4 3 l5 -6 l5 5" stroke="#1f6f8a" stroke-width="1.6" fill="none"/></svg>`;
 }
+function bretaPic(mood){ const u='art/breta'+(mood==='surprised'?'_surprised':'')+'.png'; return window.ART_HAS&&ART_HAS(u)?`<img class="breta-img" src="${u}" alt="Breta" draggable="false">`:bretaSVG(); }
 lilaSay=(function(prev){ return function(lines,opts={}){ if(opts.who!=='breta') return prev(lines,opts);
   return new Promise(res=>{ prev(lines,opts).then(res); const w=[...document.querySelectorAll('.lila-wrap')].pop(); if(!w) return;
-    const fix=()=>{ const p=w.querySelector('.lila-por'); if(p&&!p.dataset.b){ p.dataset.b=1; p.innerHTML=`${bretaSVG()}<div class="lila-name">Breta</div>`; } };
+    const fix=()=>{ const p=w.querySelector('.lila-por'); if(p&&!p.dataset.b){ p.dataset.b=1; p.innerHTML=`${bretaPic(opts.mood)}<div class="lila-name">Breta</div>`; } };
     fix(); new MutationObserver(fix).observe(w,{childList:true,subtree:true}); }); }; })(lilaSay);
 openBattle=(function(prev){ return function(){ const r=prev.apply(this,arguments);
   try{ if(B&&B.mode==='campaign'&&B.b){ const foe=B.b.sides[1].mons[0]; const sp=SPI[foe.sp]; S.scanned=S.scanned||{};
     if(sp&&sp.fam!=='dummy'&&!S.scanned[foe.sp]&&S.tut>=99){ S.scanned[foe.sp]=1; persist(); B.paused=true;
       const ks=(sp.sk||[]).map(id=>SK[id]).filter(Boolean); const atk=ks.find(k=>k.k==='hit'&&k.el!=='neutral')||ks.find(k=>k.k==='hit')||ks.find(k=>k.k!=='passive');
-      setTimeout(()=>lilaSay([sp.rival?`That's ${sp.n}! Careful — he hits hard with ${atk?atk.n:'his attacks'}.`:`It's a ${sp.n}! Look out for its ${atk?atk.n:'attacks'}!`],{who:'breta'}).then(()=>{ if(B){ B.paused=false; drive(); } }),500); } } }catch(_){}
+      setTimeout(()=>lilaSay([sp.rival?`That's ${sp.n}! Careful — he hits hard with ${atk?atk.n:'his attacks'}.`:`It's a ${sp.n}! Look out for its ${atk?atk.n:'attacks'}!`],{who:'breta',mood:sp.rival?'surprised':''}).then(()=>{ if(B){ B.paused=false; drive(); } }),500); } } }catch(_){}
   return r; }; })(openBattle);
 
 ST_ICON.absorb=['swirl','#22a6e3'];

@@ -984,7 +984,7 @@ function openRestore(){
       if(!save||!save.name) return err('No game found for that code.');
       localStorage.setItem('mr-uid',code); if(ckey) localStorage.setItem('mr-key',ckey); localStorage.setItem(LS_KEY,JSON.stringify(save)); location.reload(); }catch(_){ err("Couldn't reach the server. Try again."); } }; }
 PANELS.menu=(function(prev){ return function(){ const c=myCode(); return prev()+`<div class="xfer"><b>Transfer code</b><span>Use it to move your game to another phone or to the home-screen app.</span><div class="xrow"><code id="xcode">${esc(c)}</code><button class="btn sm" id="xcopy">Copy</button></div><button class="btn ghost sm" id="xrest">Restore a game</button></div><div class="diag">${diagLine()}</div>`; }; })(PANELS.menu);
-function diagLine(){ const l=window.__lay||{}; return `v371 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
+function diagLine(){ const l=window.__lay||{}; return `v372 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
 bindView=(function(prev){ return function(v){ prev(v); v=v||document; const cp=v.querySelector('#xcopy'); if(cp) cp.onclick=()=>{ const c=myCode(); (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Copied'),()=>{ const r=document.createRange(); r.selectNodeContents(v.querySelector('#xcode')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Code selected'); }); };
   const rs=v.querySelector('#xrest'); if(rs) rs.onclick=openRestore; }; })(bindView);
 new MutationObserver(()=>{ const onb=[...document.querySelectorAll('.onb')].find(x=>!x.querySelector('#onbrst')); const go=onb&&onb.querySelector('#go'); if(!go) return; const b=document.createElement('button'); b.id='onbrst'; b.className='btn ghost sm'; b.textContent='Already playing? Restore your game'; b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); openRestore(); }; go.insertAdjacentElement('afterend',b); }).observe(document.documentElement,{childList:true,subtree:true});
@@ -3083,3 +3083,18 @@ const RANK_NUM={'Bronze Stripe':4000,'Bronze Star':4001,'Silver Stripe':4002,'Si
 document.addEventListener('DOMContentLoaded',()=>{ rankBadge=(function(prev){ return function(r,size){ const n=rankOf(r)[1], u=RANK_NUM[n]&&('art/award_'+RANK_NUM[n]+'.png'); size=size||26;
   return u&&window.ART_HAS&&ART_HAS(u)?`<img class="rbadge rbimg" src="${u}" width="${size}" height="${size}" alt="${n}" title="${n}" draggable="false">`:prev(r,size); }; })(rankBadge); });
 (function(){ const c=document.createElement('style'); c.textContent='.rbimg{object-fit:contain;display:inline-block;vertical-align:middle;pointer-events:none}'; document.head.appendChild(c); })();
+
+/* battle select buttons: art/battleselect_btn_*.png */
+openBattleHub=(function(prev){ return function(){ const r=prev.apply(this,arguments);
+  [['#bh-arena','battleselect_btn_arena.png','Arena',1],['#bh-prac','battleselect_btn_practice.png','Practice',1],['#bh-chal','battleselect_btn_challenges2.png','Challenges',466/552]].forEach(([sel,f,alt,w])=>{
+    const b=document.querySelector('.bhub '+sel), u='art/'+f; if(!b||!(window.ART_HAS&&ART_HAS(u))) return;
+    const em=b.querySelector('em'); b.classList.add('bh-img'); b.style.setProperty('--bw',w); b.innerHTML=`<img src="${u}" alt="${alt}" draggable="false">`+(em?em.outerHTML:''); });
+  return r; }; })(openBattleHub);
+(function(){ const c=document.createElement('style'); c.textContent=`.bh-b.bh-img{background:none!important;box-shadow:none!important;padding:0!important;border-radius:0!important;width:calc(min(calc(42*var(--vh)),46vw,440px)*var(--bw,1))!important}
+.bh-b.bh-img img{display:block;width:100%;height:auto;pointer-events:none;-webkit-user-select:none;user-select:none}
+.bh-b.bh-img em{z-index:1;left:-16%!important;top:-42%!important}`; document.head.appendChild(c); })();
+(function(){ const c=document.createElement('style'); c.textContent=`.sp-logo{display:none}
+#splash.has-logo .sp-plate{display:none!important}
+#splash.has-logo .sp-logo{display:block;position:relative;z-index:2;width:min(70vw,calc(95*var(--vh)),640px);height:auto;max-height:calc(55*var(--vh));object-fit:contain;margin-bottom:calc(3*var(--vh));pointer-events:none;animation:splogo .6s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes splogo{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:none}}`; document.head.appendChild(c); })();
+(function(){ const c=document.createElement('style'); c.textContent='.lila-por .breta-img{display:block;width:130%;max-width:none;height:auto;margin-left:-15%;pointer-events:none}'; document.head.appendChild(c); })();
