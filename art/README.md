@@ -12,6 +12,8 @@ Name each file `<name>_<stage>.png`:
 | ghost_attack.png | Attacking pose (any stage) |
 | ghost_hurt.png | Getting-hit pose (any stage) |
 
+The zone screen's "not found yet" silhouette is made from the baby picture automatically.
+
 For a pose that changes by stage, use `ghost_adult_attack.png`, `ghost_baby_hurt.png` and so on. Those win over the any-stage ones.
 
 Tips: transparent background, monster facing right (the game flips it for the opponent), feet at the bottom edge, about 512×512.
