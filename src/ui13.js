@@ -823,8 +823,8 @@ function fitText(sel,min){ const els=[...document.querySelectorAll(sel)]; els.fo
 // only the cards on screen are fitted, the rest as you scroll to them (measuring all 200+ forced every card to draw)
 function fitVisibleNames(){ const W=innerWidth, H=innerHeight; const els=[...document.querySelectorAll('.tcard .tname b, .tcard .tname span:not(.lvb)')].filter(el=>{ if(el._fit) return false; const c=el.closest('.tcard').getBoundingClientRect(); return c.right>-50&&c.left<W+50&&c.bottom>-50&&c.top<H+50; });
   if(!els.length) return; els.forEach(el=>el.style.fontSize=''); const m=els.map(el=>({el,sw:el.scrollWidth,cw:el.clientWidth,fs:parseFloat(getComputedStyle(el).fontSize)||14}));
-  m.forEach(({el,sw,cw,fs})=>{ el._fit=1; if(sw>cw+1&&cw>0) el.style.fontSize=Math.max(8,Math.floor(fs*cw/sw*2)/2)+'px'; }); }
-drawTeam=(function(prev){ return function(){ const r=prev.apply(this,arguments); requestAnimationFrame(fitVisibleNames);
+  m.forEach(({el,sw,cw,fs})=>{ if(!cw||!sw) return; el._fit=1; if(sw>cw+1) el.style.fontSize=Math.max(8,Math.floor(fs*cw/sw*0.96*2)/2)+'px'; }); }
+drawTeam=(function(prev){ return function(){ const r=prev.apply(this,arguments); requestAnimationFrame(fitVisibleNames); setTimeout(fitVisibleNames,450); setTimeout(fitVisibleNames,1200);
   try{ const row=TEAMSH&&TEAMSH.body.querySelector('.bench-row'); if(row&&!row._fitHook){ row._fitHook=1; let t=null; row.addEventListener('scroll',()=>{ clearTimeout(t); t=setTimeout(fitVisibleNames,120); },{passive:true}); } }catch(_){} return r; }; })(drawTeam);
 
 // ---------- balance: Monster Kingdom numbers are the ability's level-10 values; level 1 stays at our early-game strength ----------
@@ -984,7 +984,7 @@ function openRestore(){
       if(!save||!save.name) return err('No game found for that code.');
       localStorage.setItem('mr-uid',code); if(ckey) localStorage.setItem('mr-key',ckey); localStorage.setItem(LS_KEY,JSON.stringify(save)); location.reload(); }catch(_){ err("Couldn't reach the server. Try again."); } }; }
 PANELS.menu=(function(prev){ return function(){ const c=myCode(); return prev()+`<div class="xfer"><b>Transfer code</b><span>Use it to move your game to another phone or to the home-screen app.</span><div class="xrow"><code id="xcode">${esc(c)}</code><button class="btn sm" id="xcopy">Copy</button></div><button class="btn ghost sm" id="xrest">Restore a game</button></div><div class="diag">${diagLine()}</div>`; }; })(PANELS.menu);
-function diagLine(){ const l=window.__lay||{}; return `v364 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
+function diagLine(){ const l=window.__lay||{}; return `v365 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
 bindView=(function(prev){ return function(v){ prev(v); v=v||document; const cp=v.querySelector('#xcopy'); if(cp) cp.onclick=()=>{ const c=myCode(); (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Copied'),()=>{ const r=document.createRange(); r.selectNodeContents(v.querySelector('#xcode')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Code selected'); }); };
   const rs=v.querySelector('#xrest'); if(rs) rs.onclick=openRestore; }; })(bindView);
 new MutationObserver(()=>{ const onb=[...document.querySelectorAll('.onb')].find(x=>!x.querySelector('#onbrst')); const go=onb&&onb.querySelector('#go'); if(!go) return; const b=document.createElement('button'); b.id='onbrst'; b.className='btn ghost sm'; b.textContent='Already playing? Restore your game'; b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); openRestore(); }; go.insertAdjacentElement('afterend',b); }).observe(document.documentElement,{childList:true,subtree:true});
@@ -3044,6 +3044,18 @@ render=(function(prev){ return function(){ const r=prev.apply(this,arguments); s
 
 // ---------- My Monsters opens fast with a big collection: off-screen cards aren't drawn until scrolled to, and only your team bobs ----------
 (function(){ const css=document.createElement('style');
-  css.textContent=`.bench-row .tcard{content-visibility:auto;contain-intrinsic-size:auto 130px auto 170px}
+  css.textContent=`.bench-row{align-items:flex-start!important}.bench-row .tcard{content-visibility:auto;contain-intrinsic-size:auto 130px auto 150px;align-self:flex-start}
   .bench-row .tcard svg,.bench-row .tcard .uart img{animation:none!important}`;
+  document.head.appendChild(css); })();
+
+// ---------- the gold max-level star on team cards: fixed size (on iPhone the star picture stretched the badge across the whole name bar) ----------
+(function(){ const css=document.createElement('style');
+  css.textContent=`.tname .lvb.mast,.tname .lvb.mst{flex:none!important;width:20px!important;min-width:20px!important;max-width:20px!important;height:20px!important;padding:0!important}
+  .tname .lvb.mast svg,.tname .lvb.mst svg{width:14px!important;height:14px!important;max-width:14px;max-height:14px;flex:none}
+  .lvb.mast>svg,.lvb.mst>svg{max-width:24px;max-height:24px}`;
+  document.head.appendChild(css); })();
+// Choose Your Team in MK's proportions: bigger team cards, bigger bench cards running to the bottom edge
+(function(){ const css=document.createElement('style');
+  css.textContent=`body .tscreen:not(.tasks):not(.zsel):not(.zdest) .tslots .tcard{width:min(calc(19*var(--vw)),calc(33*var(--vh)))!important;max-width:none!important}
+  body .tscreen:not(.tasks):not(.zsel):not(.zdest) .bench-row .tcard{width:min(calc(14.5*var(--vw)),calc(29*var(--vh)))!important;max-width:none!important;contain-intrinsic-size:auto 128px auto 140px}`;
   document.head.appendChild(css); })();
