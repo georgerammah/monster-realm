@@ -976,7 +976,7 @@ function openRestore(){
       if(!save||!save.name) return err('No game found for that code.');
       localStorage.setItem('mr-uid',code); if(ckey) localStorage.setItem('mr-key',ckey); localStorage.setItem(LS_KEY,JSON.stringify(save)); location.reload(); }catch(_){ err("Couldn't reach the server. Try again."); } }; }
 PANELS.menu=(function(prev){ return function(){ const c=myCode(); return prev()+`<div class="xfer"><b>Transfer code</b><span>Use it to move your game to another phone or to the home-screen app.</span><div class="xrow"><code id="xcode">${esc(c)}</code><button class="btn sm" id="xcopy">Copy</button></div><button class="btn ghost sm" id="xrest">Restore a game</button></div><div class="diag">${diagLine()}</div>`; }; })(PANELS.menu);
-function diagLine(){ const l=window.__lay||{}; return `v361 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
+function diagLine(){ const l=window.__lay||{}; return `v362 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
 bindView=(function(prev){ return function(v){ prev(v); v=v||document; const cp=v.querySelector('#xcopy'); if(cp) cp.onclick=()=>{ const c=myCode(); (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Copied'),()=>{ const r=document.createRange(); r.selectNodeContents(v.querySelector('#xcode')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Code selected'); }); };
   const rs=v.querySelector('#xrest'); if(rs) rs.onclick=openRestore; }; })(bindView);
 new MutationObserver(()=>{ const onb=[...document.querySelectorAll('.onb')].find(x=>!x.querySelector('#onbrst')); const go=onb&&onb.querySelector('#go'); if(!go) return; const b=document.createElement('button'); b.id='onbrst'; b.className='btn ghost sm'; b.textContent='Already playing? Restore your game'; b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); openRestore(); }; go.insertAdjacentElement('afterend',b); }).observe(document.documentElement,{childList:true,subtree:true});
@@ -1195,9 +1195,10 @@ document.addEventListener('click',e=>{ const bar=e.target.closest&&e.target.clos
 const MUSIC_MISS=new Set();
 function musicFiles(name){ if(name==='home') return ['lobby_music']; if(name==='arena'||name==='battle') return ['battle']; if(name==='shop') return ['shop_music'];
   if(/^z_/.test(name)){ const i=ZONES.findIndex(z=>z.id===name.slice(2)); return i>=0?['zone_'+(i+1)]:[]; } return [name]; }
+let MUSIC_LIST=null; fetch('music/index.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{ if(j&&Array.isArray(j.files)) MUSIC_LIST=new Set(j.files); }).catch(()=>{});
 async function customMusic(name){
   if(!SND.ctx) return null;
-  for(const f of musicFiles(name)){ if(MUSIC_MISS.has(f)) continue;
+  for(const f of musicFiles(name)){ if(MUSIC_MISS.has(f)||(MUSIC_LIST&&!MUSIC_LIST.has(f+'.mp3'))) continue;
     try{ const r=await fetch('music/'+f+'.mp3',{cache:'no-cache'}); if(!r.ok||!/audio|mpeg|octet/.test(r.headers.get('content-type')||'audio')||r.headers.get('content-length')==='0'){ MUSIC_MISS.add(f); continue; }
       const buf=await SND.ctx.decodeAudioData(await r.arrayBuffer()); buf.__mp3=1; return buf; }catch(_){ MUSIC_MISS.add(f); } }
   return null; }
@@ -2941,7 +2942,7 @@ newBattle=(function(prev){ return function(A,Bt,o){ const g=t=>{ (t&&t.mons||[])
     shield:'shield', debuff:'debuff', enter:'jump', go:'your_turn', win:'victory', lose:'defeat', level:'evolution', coin:'mushroom_reward'};
   const BUF={}; let loaded=false;
   async function load(){ if(loaded||!SND.ctx) return; loaded=true;
-    for(const f of new Set(Object.values(MAP))){ try{ const r=await fetch('music/'+f+'.mp3',{cache:'no-cache'}); if(!r.ok||r.headers.get('content-length')==='0') continue;
+    for(const f of new Set(Object.values(MAP))){ if(typeof MUSIC_LIST!=='undefined'&&MUSIC_LIST&&!MUSIC_LIST.has(f+'.mp3')) continue; try{ const r=await fetch('music/'+f+'.mp3',{cache:'no-cache'}); if(!r.ok||r.headers.get('content-length')==='0') continue;
       const ab=await r.arrayBuffer(); if(ab.byteLength<200) continue; BUF[f]=await SND.ctx.decodeAudioData(ab); }catch(_){} } }
   const prev=sfx;
   sfx=function(kind,delay,opt){ if(SND.ctx&&!loaded) load(); const f=MAP[kind], buf=f&&BUF[f];
@@ -2988,7 +2989,15 @@ render=(function(prev){ return function(){ const r=prev.apply(this,arguments); s
   const PET_NUM={acteon:104,mossbug:63,anung:136,ayla:99,balth:71,cragmaw:29,bristlet:32,cheep:66,shellby:9,coraldon:11,brinemaw:12,tidepip:10,squallix:8,zephyra:5,gustling:6,featherby:7,cora:41,crustan:65,darkwing:130,mammoss:15,trunkle:13,tuskmoor:14,quakeph:16,elric:126,gravelpup:28,feathercrown:129,sparkpaw:18,ampurr:17,voltkit:20,thundra:19,magmaw:2,scorchet:3,emberling:1,pyrodrake:4,garth:77,rubblejaw:27,goldenbeak:127,gorbamba:39,gorgamel:38,gorgie:40,grizz:46,grogg:137,buzzlet:64,iorek:48,jackie:72,marina:36,marlow:35,marly:34,marvuu:37,nutzap:30,leafwing:61,necrorax:133,neriti:138,nifleos:106,nightmare:42,shadestripe:22,cloudtuft:33,po:45,ramses:67,ashfang:26,rom:139,sleipnir:43,slitherus:68,starlite:44,tanirax:134,tanuchan:75,tatonka:110,stripel:21,frostrype:24,voltiger:23,timmeh:74,torvald:79,trisaurus:78,thornet:62,vamp:70,vicks:76,walarax:132,wildclaw:128,zayrax:135,zombear:73,acorvolt:31};
   const OK=new Map(); let redraw=null;
   const slug=n=>String(n||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
-  function probe(u){ if(OK.has(u)) return OK.get(u); OK.set(u,null);
+  // one small list of what's in the art folder (made on every deploy) instead of checking each file
+  let LIST=null;
+  const redrawSoon=()=>{ clearTimeout(redraw); redraw=setTimeout(()=>{ try{ if(B) renderBattle(); else render(); }catch(_){} },60); };
+  fetch('art/index.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!Array.isArray(j.files)) return; LIST=new Set(j.files.map(f=>'art/'+f));
+    // warm up the pictures of your team so they show instantly
+    try{ (S.team||[]).forEach(uid=>{ const m=S.mons.find(x=>x.uid===uid); if(!m) return; const n=PET_NUM[m.sp]; if(!n) return; const P='art/pet_'+n+'_'+(stageOf(m.lvl)+1);
+      [P+'.png',P+'_atk.png',P+'_dmg.png'].forEach(u=>{ if(LIST.has(u)){ const im=new Image(); im.src=u; } }); }); }catch(_){}
+    redrawSoon(); }).catch(()=>{});
+  function probe(u){ if(LIST) return LIST.has(u); if(OK.has(u)) return OK.get(u); OK.set(u,null);
     fetch(u,{method:'HEAD',cache:'no-cache'}).then(r=>{ const ok=r.ok&&r.headers.get('content-length')!=='0'&&/image/.test(r.headers.get('content-type')||'image'); OK.set(u,ok);
       if(ok){ clearTimeout(redraw); redraw=setTimeout(()=>{ try{ if(B) renderBattle(); else render(); }catch(_){} },150); } }).catch(()=>OK.set(u,false));
     return null; }
@@ -2997,8 +3006,8 @@ render=(function(prev){ return function(){ const r=prev.apply(this,arguments); s
   monSVG=function(spId,lvl,cls){ const base=prev(spId,lvl,cls); const sp=SPI[spId]; if(!sp) return base;
     const n=slug(sp.n), si=stageOf(lvl||1), st=['baby','junior','adult'][si], A='art/'+n+'_', num=PET_NUM[spId], P=num?'art/pet_'+num+'_'+(si+1):null;
     const main=pick((P?[P+'.png']:[]).concat([A+st+'.png'])); if(!main) return base;
-    const atk=pick((P?[P+'_atk.png']:[]).concat([A+st+'_attack.png',A+'attack.png'])), hurt=pick((P?[P+'_dmg.png']:[]).concat([A+st+'_hurt.png',A+'hurt.png']));
-    return `<span class="uart${cls?' '+cls:''}"><img class="ua-n" src="${main}" alt="">${atk?`<img class="ua-a" src="${atk}" alt="">`:''}${hurt?`<img class="ua-h" src="${hurt}" alt="">`:''}</span>`; }; }; if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',install); else setTimeout(install,0);
+    const atk=pick((P?[P+'_atk.png']:[]).concat([A+st+'_attack.png',A+'attack.png'])), hurt=pick((P?[P+'_dmg.png']:[]).concat([A+st+'_hurt.png',A+'hurt.png'])); const sil=num&&si===0?pick(['art/pet_'+num+'_silhouette.png']):null;
+    return `<span class="uart${cls?' '+cls:''}"><img class="ua-n" src="${main}" alt="">${atk?`<img class="ua-a" src="${atk}" alt="">`:''}${hurt?`<img class="ua-h" src="${hurt}" alt="">`:''}${sil?`<img class="ua-s" src="${sil}" alt="">`:''}</span>`; }; }; if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',install); else setTimeout(install,0);
   const css=document.createElement('style');
   css.textContent=`.uart{display:inline-flex;align-items:flex-end;justify-content:center;width:100%;height:auto;aspect-ratio:108/100;position:relative;vertical-align:bottom}
   .mcard .uart{width:76px;height:76px;aspect-ratio:auto}
@@ -3009,7 +3018,8 @@ render=(function(prev){ return function(){ const r=prev.apply(this,arguments); s
   .fighter.pose-atk .uart .ua-a{display:block}.fighter.pose-atk .uart:has(.ua-a) .ua-n{visibility:hidden}
   .fighter.pose-hit .uart .ua-h{display:block}.fighter.pose-hit .uart:has(.ua-h) .ua-n{visibility:hidden}
   .fighter.pose-hit .uart:not(:has(.ua-h)) .ua-n{filter:brightness(1.7) saturate(.5)}
-  .zs-f .uart{display:block;height:auto}.zs-f .uart img{height:auto;display:block}.zs-f.sil .uart img{filter:brightness(0)!important;opacity:.85}`;
+  .zs-f .uart{display:block;height:auto}.zs-f .uart img{height:auto;display:block}.zs-f.sil .uart img{filter:brightness(0)!important;opacity:.85}
+  .uart .ua-s{display:none;position:absolute;inset:0}.zs-f.sil .uart:has(.ua-s) img{display:none}.zs-f.sil .uart .ua-s{display:block!important;filter:none!important;opacity:1!important}`;
   document.head.appendChild(css);
 })();
 
