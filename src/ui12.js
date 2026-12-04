@@ -19,7 +19,7 @@ function splash(){
     const loading=()=>{
     const sparks=Array.from({length:26},()=>{ const s=(.5+Math.random()*1.3).toFixed(2); return `<i class="spark glow" style="left:${Math.random()*100}%;--dx:${(Math.random()*80-40).toFixed(0)}px;--s:${s};animation-duration:${(5+Math.random()*6).toFixed(1)}s;animation-delay:-${(Math.random()*10).toFixed(1)}s"></i>`; }).join('');
     el.innerHTML=`${sparks}<div class="sp-plate"><div class="sp-mon l">${monSVG('pyrodrake',22)}</div><div class="sp-mon r">${monSVG('thundra',22)}</div><div class="sp-title"><span>Monster</span><span>Realm</span></div></div>
-      <div class="ld-box"><div class="ld-t" id="sptxt">Checking Content...</div><div class="ld-bar"><i></i></div></div><div class="ld-studio">Tiny Tusk Studios</div><div class="ld-ver">v1.0 (353).0</div>`;
+      <div class="ld-box"><div class="ld-t" id="sptxt">Checking Content...</div><div class="ld-bar"><i></i></div></div><div class="ld-studio">Tiny Tusk Studios</div><div class="ld-ver">v1.0 (355).0</div>`;
     const bar=el.querySelector('.ld-bar i'), txt=el.querySelector('#sptxt');
     let done=false; const finish=()=>{ if(done) return; done=true; el.classList.add('out'); setTimeout(()=>{ el.remove(); res(); },500); };
     setTimeout(()=>{
@@ -112,7 +112,7 @@ const bgTrack=()=>B?'battle':(ZMUS?ZMUS:'home');
 const _oz12=openZone; openZone=function(zi){ const r=_oz12(zi); if(zoneUnlocked(zi)){ ZMUS='z_'+ZONES[zi].id; playMusic(ZMUS); } return r; };
 const _ozs12=openZoneSelect; openZoneSelect=function(zi){ ZMUS='z_'+ZONES[zi].id; playMusic(ZMUS); return _ozs12(zi); };
 const _ot12=openTasks; openTasks=function(zi){ ZMUS='z_'+ZONES[zi].id; playMusic(ZMUS); const r=_ot12(zi);
-  const sh=TASKSH&&TASKSH.sh; if(sh&&sh.body){ new MutationObserver((m,o)=>{ if(!document.body.contains(sh.body)){ o.disconnect(); if(!TASKSH){ ZMUS=null; if(!B) playMusic('home'); } } }).observe(document.body,{childList:true,subtree:true}); }
+  const sh=TASKSH&&TASKSH.sh; if(sh&&sh.body){ new MutationObserver((m,o)=>{ if(!document.body.contains(sh.body)){ o.disconnect(); setTimeout(()=>{ if(!TASKSH&&!document.querySelector('.tscreen.zsel')){ ZMUS=null; if(!B) playMusic('home'); } },80); } }).observe(document.body,{childList:true,subtree:true}); }
   return r; };
 const _cb12=closeBattle; closeBattle=function(){ _cb12(); playMusic(bgTrack()); };
 const _rw12=rewardPopup; rewardPopup=function(o){ const r=_rw12(o); if(o.title==='SUCCESS!') playMusic(bgTrack()); return r; };
