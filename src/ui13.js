@@ -984,7 +984,7 @@ function openRestore(){
       if(!save||!save.name) return err('No game found for that code.');
       localStorage.setItem('mr-uid',code); if(ckey) localStorage.setItem('mr-key',ckey); localStorage.setItem(LS_KEY,JSON.stringify(save)); location.reload(); }catch(_){ err("Couldn't reach the server. Try again."); } }; }
 PANELS.menu=(function(prev){ return function(){ const c=myCode(); return prev()+`<div class="xfer"><b>Transfer code</b><span>Use it to move your game to another phone or to the home-screen app.</span><div class="xrow"><code id="xcode">${esc(c)}</code><button class="btn sm" id="xcopy">Copy</button></div><button class="btn ghost sm" id="xrest">Restore a game</button></div><div class="diag">${diagLine()}</div>`; }; })(PANELS.menu);
-function diagLine(){ const l=window.__lay||{}; return `v368 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
+function diagLine(){ const l=window.__lay||{}; return `v369 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
 bindView=(function(prev){ return function(v){ prev(v); v=v||document; const cp=v.querySelector('#xcopy'); if(cp) cp.onclick=()=>{ const c=myCode(); (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Copied'),()=>{ const r=document.createRange(); r.selectNodeContents(v.querySelector('#xcode')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Code selected'); }); };
   const rs=v.querySelector('#xrest'); if(rs) rs.onclick=openRestore; }; })(bindView);
 new MutationObserver(()=>{ const onb=[...document.querySelectorAll('.onb')].find(x=>!x.querySelector('#onbrst')); const go=onb&&onb.querySelector('#go'); if(!go) return; const b=document.createElement('button'); b.id='onbrst'; b.className='btn ghost sm'; b.textContent='Already playing? Restore your game'; b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); openRestore(); }; go.insertAdjacentElement('afterend',b); }).observe(document.documentElement,{childList:true,subtree:true});
@@ -3004,6 +3004,7 @@ render=(function(prev){ return function(){ const r=prev.apply(this,arguments); s
     // warm up the pictures of your team so they show instantly
     try{ (S.team||[]).forEach(uid=>{ const m=S.mons.find(x=>x.uid===uid); if(!m) return; const n=PET_NUM[m.sp]; if(!n) return; const P='art/pet_'+n+'_'+(stageOf(m.lvl)+1);
       [P+'.png',P+'_atk.png',P+'_dmg.png'].forEach(u=>{ if(LIST.has(u)){ const im=new Image(); im.src=u; } }); }); }catch(_){}
+    document.documentElement.classList.toggle('ab-tabimg',LIST.has('art/ability_tab.png'));
     redrawSoon(); }).catch(()=>{ LISTDONE=true; });
   window.ART_HAS=u=>!!(LIST&&LIST.has(u));
   function probe(u){ if(LIST) return LIST.has(u); if(!LISTDONE) return null; if(OK.has(u)) return OK.get(u); OK.set(u,null);
@@ -3067,3 +3068,9 @@ const ABIL_NUM={basic:1,absorb:355254558,aircurrent:81999589,arclightning:839501
 skIconKey=(function(prev){ return function(id){ const n=ABIL_NUM[id], u=n&&('art/ability_'+n+'.png'); return u&&window.ART_HAS&&ART_HAS(u)?'img:'+u:prev(id); }; })(skIconKey);
 icon=(function(prev){ return function(key,bg,size){ if(typeof key==='string'&&key.indexOf('img:')===0) return `<span class="ic ici" style="width:${size}px;height:${size}px"><img src="${key.slice(4)}" alt=""></span>`; return prev(key,bg,size); }; })(icon);
 (function(){ const css=document.createElement('style'); css.textContent=`.ic.ici{background:none!important;box-shadow:none!important;border:0!important;padding:0!important}.ic.ici img{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none}`; document.head.appendChild(css); })();
+
+// your ability tab picture (art/ability_tab.png) behind each ability button in battle
+(function(){ const css=document.createElement('style');
+  css.textContent=`html.ab-tabimg .ab-slot{background:url(art/ability_tab.png) top center/100% auto no-repeat!important;box-shadow:none!important;border-radius:0!important}
+  html.ab-tabimg .ab-slot::before{display:none!important}`;
+  document.head.appendChild(css); })();
