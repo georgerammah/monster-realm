@@ -96,7 +96,8 @@ animateBattle=function(root,b,animating){
         if(el==='bolt') sfx('zap',d-60); else if(el==='fire') sfx('fire',d-80); else if(el==='water') sfx('water',d-80);
         sfx('hit',d,{crit:e.crit}); }
       else if(e.k==='heal' && !e.end) sfx('heal',d);
-      else if(e.k==='buff') sfx('buff',d);
+      else if(e.k==='buff') sfx(e._snd||'buff',d);
+      else if(e.k==='enter') sfx('enter',d);
       else if(e.k==='miss') sfx('miss',d);
       else if(e.k==='stun') sfx('stun',d);
       else if(e.k==='dot') sfx('hit',d);

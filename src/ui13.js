@@ -976,7 +976,7 @@ function openRestore(){
       if(!save||!save.name) return err('No game found for that code.');
       localStorage.setItem('mr-uid',code); if(ckey) localStorage.setItem('mr-key',ckey); localStorage.setItem(LS_KEY,JSON.stringify(save)); location.reload(); }catch(_){ err("Couldn't reach the server. Try again."); } }; }
 PANELS.menu=(function(prev){ return function(){ const c=myCode(); return prev()+`<div class="xfer"><b>Transfer code</b><span>Use it to move your game to another phone or to the home-screen app.</span><div class="xrow"><code id="xcode">${esc(c)}</code><button class="btn sm" id="xcopy">Copy</button></div><button class="btn ghost sm" id="xrest">Restore a game</button></div><div class="diag">${diagLine()}</div>`; }; })(PANELS.menu);
-function diagLine(){ const l=window.__lay||{}; return `v351 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
+function diagLine(){ const l=window.__lay||{}; return `v352 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
 bindView=(function(prev){ return function(v){ prev(v); v=v||document; const cp=v.querySelector('#xcopy'); if(cp) cp.onclick=()=>{ const c=myCode(); (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Copied'),()=>{ const r=document.createRange(); r.selectNodeContents(v.querySelector('#xcode')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Code selected'); }); };
   const rs=v.querySelector('#xrest'); if(rs) rs.onclick=openRestore; }; })(bindView);
 new MutationObserver(()=>{ const onb=[...document.querySelectorAll('.onb')].find(x=>!x.querySelector('#onbrst')); const go=onb&&onb.querySelector('#go'); if(!go) return; const b=document.createElement('button'); b.id='onbrst'; b.className='btn ghost sm'; b.textContent='Already playing? Restore your game'; b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); openRestore(); }; go.insertAdjacentElement('afterend',b); }).observe(document.documentElement,{childList:true,subtree:true});
@@ -1190,14 +1190,15 @@ document.addEventListener('click',e=>{ const bar=e.target.closest&&e.target.clos
     if((S.mush|0)<10){ toast('You need 10 🍄'); SHOPTAB='mush'; return openShop(); }
     S.mush-=10; S.energy=S.maxEnergy; S.energyAt=Date.now(); persist(); try{ renderHUD(); }catch(_){} try{ render(); }catch(_){} sfx&&sfx('coin'); toast('Energy recharged!'); }); },true);
 
-// ---------- your own music: drop an MP3 in the music folder and it replaces the built-in song ----------
-// home.mp3 = home screen, battle.mp3 = Arena / practice / live battles, zone-<zone>.mp3 = that zone (e.g. zone-meadow.mp3), zones.mp3 = every zone without its own file
+// ---------- your own music and sounds: drop an MP3 in the music folder and it replaces the built-in one (names follow MK's own files) ----------
+// lobby_music.mp3 = home screen, battle.mp3 = Arena / practice / live battles, shop_music.mp3 = shop, zone_1.mp3 … zone_22.mp3 = each zone in order
 const MUSIC_MISS=new Set();
-function musicFiles(name){ if(name==='home') return ['home']; if(name==='arena'||name==='battle') return ['battle']; if(/^z_/.test(name)) return ['zone-'+name.slice(2),'zones']; return [name]; }
+function musicFiles(name){ if(name==='home') return ['lobby_music']; if(name==='arena'||name==='battle') return ['battle']; if(name==='shop') return ['shop_music'];
+  if(/^z_/.test(name)){ const i=ZONES.findIndex(z=>z.id===name.slice(2)); return i>=0?['zone_'+(i+1)]:[]; } return [name]; }
 async function customMusic(name){
   if(!SND.ctx) return null;
   for(const f of musicFiles(name)){ if(MUSIC_MISS.has(f)) continue;
-    try{ const r=await fetch('music/'+f+'.mp3',{cache:'no-cache'}); if(!r.ok||!/audio|mpeg|octet/.test(r.headers.get('content-type')||'audio')){ MUSIC_MISS.add(f); continue; }
+    try{ const r=await fetch('music/'+f+'.mp3',{cache:'no-cache'}); if(!r.ok||!/audio|mpeg|octet/.test(r.headers.get('content-type')||'audio')||r.headers.get('content-length')==='0'){ MUSIC_MISS.add(f); continue; }
       const buf=await SND.ctx.decodeAudioData(await r.arrayBuffer()); buf.__mp3=1; return buf; }catch(_){ MUSIC_MISS.add(f); } }
   return null; }
 // ---------- battery: music plays from pre-rendered loops instead of live synthesis ----------
@@ -2929,4 +2930,28 @@ newBattle=(function(prev){ return function(A,Bt,o){ const g=t=>{ (t&&t.mons||[])
     else if(blockers&&count>=3){ if(needMana||!longLived) out.push('manabowl'); if(longLived) out.push('lifebowl'); }
     while(out.length<Math.min(5,count)) out.unshift(main||'leaf');
     return out.filter(id=>ITEMS[id]&&(ITEMS[id].lv|0)<=lvl); };
+})();
+
+
+// ---------- sound effects from the music folder (MK's names), and shop music ----------
+(function(){
+  TRACKS.shop=TRACKS.shop||TRACKS.home;
+  // our sound → MK file name
+  const MAP={whoosh:'used_ability', hit:'impact', faint:'smack', zap:'bolt', fire:'fireball', water:'waterball', stun:'shock', buff:'powerup', heal:'twinkle',
+    shield:'shield', debuff:'debuff', enter:'jump', go:'your_turn', win:'victory', lose:'defeat', level:'evolution', coin:'mushroom_reward'};
+  const BUF={}; let loaded=false;
+  async function load(){ if(loaded||!SND.ctx) return; loaded=true;
+    for(const f of new Set(Object.values(MAP))){ try{ const r=await fetch('music/'+f+'.mp3',{cache:'no-cache'}); if(!r.ok||r.headers.get('content-length')==='0') continue;
+      const ab=await r.arrayBuffer(); if(ab.byteLength<200) continue; BUF[f]=await SND.ctx.decodeAudioData(ab); }catch(_){} } }
+  const prev=sfx;
+  sfx=function(kind,delay,opt){ if(SND.ctx&&!loaded) load(); const f=MAP[kind], buf=f&&BUF[f];
+    if(buf&&SND.ctx&&SND.sfxOn){ const c=SND.ctx, src=c.createBufferSource(), g=c.createGain(); src.buffer=buf; g.gain.value=.9; src.connect(g); g.connect(SND.sfx||c.destination); src.start(c.currentTime+(delay||0)/1000); return; }
+    if(kind==='shield'||kind==='debuff') return prev('buff',delay,opt); if(kind==='enter') return; return prev(kind,delay,opt); };
+  // tell shields, debuffs and swaps apart so each can have its own sound
+  const SHIELDS=['bubble','nsh','msh','lsh','fsh','fwall','inv','shell','persev'], DEBUFFS=['cripple','blind','crush','eshift','soak','scorch','zap','acid','taunt','weaken'];
+  const prevAnim=animateBattle;
+  animateBattle=function(root,b,animating){ if(animating&&b&&b.ev){ b.ev.forEach(e=>{ if(e.k==='buff'){ if(SHIELDS.includes(e.b)) e._snd='shield'; else if(DEBUFFS.includes(e.b)) e._snd='debuff'; } }); } return prevAnim(root,b,animating); };
+  // shop music while the shop is open
+  const op=openShop;
+  openShop=function(ctx){ const r=op(ctx); if(!B){ playMusic('shop'); const sh=SHOPSH; if(sh&&sh.body){ new MutationObserver((m,o)=>{ if(!document.body.contains(sh.body)){ o.disconnect(); if(!B) playMusic(ZMUS||'home'); } }).observe(document.body,{childList:true,subtree:true}); } } return r; };
 })();
