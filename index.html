@@ -5125,7 +5125,7 @@ function splash(){
     const loading=()=>{
     const sparks=Array.from({length:26},()=>{ const s=(.5+Math.random()*1.3).toFixed(2); return `<i class="spark glow" style="left:${Math.random()*100}%;--dx:${(Math.random()*80-40).toFixed(0)}px;--s:${s};animation-duration:${(5+Math.random()*6).toFixed(1)}s;animation-delay:-${(Math.random()*10).toFixed(1)}s"></i>`; }).join('');
     el.innerHTML=`${sparks}<div class="sp-plate"><div class="sp-mon l">${monSVG('pyrodrake',22)}</div><div class="sp-mon r">${monSVG('thundra',22)}</div><div class="sp-title"><span>Monster</span><span>Realm</span></div></div>
-      <div class="ld-box"><div class="ld-t" id="sptxt">Checking Content...</div><div class="ld-bar"><i></i></div></div><div class="ld-studio">Tiny Tusk Studios</div><div class="ld-ver">v1.0 (356).0</div>`;
+      <div class="ld-box"><div class="ld-t" id="sptxt">Checking Content...</div><div class="ld-bar"><i></i></div></div><div class="ld-studio">Tiny Tusk Studios</div><div class="ld-ver">v1.0 (357).0</div>`;
     const bar=el.querySelector('.ld-bar i'), txt=el.querySelector('#sptxt');
     let done=false; const finish=()=>{ if(done) return; done=true; el.classList.add('out'); setTimeout(()=>{ el.remove(); res(); },500); };
     setTimeout(()=>{
@@ -6785,7 +6785,7 @@ function openRestore(){
       if(!save||!save.name) return err('No game found for that code.');
       localStorage.setItem('mr-uid',code); if(ckey) localStorage.setItem('mr-key',ckey); localStorage.setItem(LS_KEY,JSON.stringify(save)); location.reload(); }catch(_){ err("Couldn't reach the server. Try again."); } }; }
 PANELS.menu=(function(prev){ return function(){ const c=myCode(); return prev()+`<div class="xfer"><b>Transfer code</b><span>Use it to move your game to another phone or to the home-screen app.</span><div class="xrow"><code id="xcode">${esc(c)}</code><button class="btn sm" id="xcopy">Copy</button></div><button class="btn ghost sm" id="xrest">Restore a game</button></div><div class="diag">${diagLine()}</div>`; }; })(PANELS.menu);
-function diagLine(){ const l=window.__lay||{}; return `v356 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
+function diagLine(){ const l=window.__lay||{}; return `v357 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
 bindView=(function(prev){ return function(v){ prev(v); v=v||document; const cp=v.querySelector('#xcopy'); if(cp) cp.onclick=()=>{ const c=myCode(); (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Copied'),()=>{ const r=document.createRange(); r.selectNodeContents(v.querySelector('#xcode')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Code selected'); }); };
   const rs=v.querySelector('#xrest'); if(rs) rs.onclick=openRestore; }; })(bindView);
 new MutationObserver(()=>{ const onb=[...document.querySelectorAll('.onb')].find(x=>!x.querySelector('#onbrst')); const go=onb&&onb.querySelector('#go'); if(!go) return; const b=document.createElement('button'); b.id='onbrst'; b.className='btn ghost sm'; b.textContent='Already playing? Restore your game'; b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); openRestore(); }; go.insertAdjacentElement('afterend',b); }).observe(document.documentElement,{childList:true,subtree:true});
@@ -8788,6 +8788,33 @@ render=(function(prev){ return function(){ const r=prev.apply(this,arguments); s
     // backing out without picking: back to the zone you were on
     new MutationObserver((m,o)=>{ if(document.body.contains(scr)) return; o.disconnect(); setTimeout(()=>{ if(B) return; const zs=document.querySelector('.tscreen.zsel'); if(zs&&S.lastZone!=null&&ZONES[S.lastZone]){ ZMUS='z_'+ZONES[S.lastZone].id; playMusic(ZMUS); } },90); }).observe(document.body,{childList:true,subtree:true});
     return r; };
+})();
+
+// ---------- your own monster art: drop a PNG in the art folder and it replaces the drawing ----------
+// art/<name>_baby.png, _junior.png, _adult.png (levels 1–9, 10–19, 20+), plus optional _attack.png / _hurt.png (or _adult_attack.png etc. per stage)
+(function(){
+  const OK=new Map(); let redraw=null;
+  const slug=n=>String(n||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+  function probe(u){ if(OK.has(u)) return OK.get(u); OK.set(u,null);
+    fetch(u,{method:'HEAD',cache:'no-cache'}).then(r=>{ const ok=r.ok&&r.headers.get('content-length')!=='0'&&/image/.test(r.headers.get('content-type')||'image'); OK.set(u,ok);
+      if(ok){ clearTimeout(redraw); redraw=setTimeout(()=>{ try{ if(B) renderBattle(); else render(); }catch(_){} },150); } }).catch(()=>OK.set(u,false));
+    return null; }
+  const pick=list=>{ for(const u of list){ const s=probe(u); if(s) return u; } return null; };
+  const install=()=>{ const prev=monSVG; // installed last, after every other art layer
+  monSVG=function(spId,lvl,cls){ const base=prev(spId,lvl,cls); const sp=SPI[spId]; if(!sp) return base;
+    const n=slug(sp.n), st=['baby','junior','adult'][stageOf(lvl||1)], A='art/'+n+'_';
+    const main=pick([A+st+'.png']); if(!main) return base;
+    const atk=pick([A+st+'_attack.png',A+'attack.png']), hurt=pick([A+st+'_hurt.png',A+'hurt.png']);
+    return `<span class="uart${cls?' '+cls:''}"><img class="ua-n" src="${main}" alt="">${atk?`<img class="ua-a" src="${atk}" alt="">`:''}${hurt?`<img class="ua-h" src="${hurt}" alt="">`:''}</span>`; }; }; if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',install); else setTimeout(install,0);
+  const css=document.createElement('style');
+  css.textContent=`.uart{display:inline-flex;align-items:flex-end;justify-content:center;width:100%;height:100%;position:relative}
+  .uart img{width:100%;height:100%;object-fit:contain;object-position:center bottom;pointer-events:none;-webkit-user-drag:none}
+  .uart .ua-a,.uart .ua-h{display:none;position:absolute;inset:0}
+  .fighter.r .uart img{transform:scaleX(-1)}
+  .fighter.pose-atk .uart .ua-a{display:block}.fighter.pose-atk .uart:has(.ua-a) .ua-n{visibility:hidden}
+  .fighter.pose-hit .uart .ua-h{display:block}.fighter.pose-hit .uart:has(.ua-h) .ua-n{visibility:hidden}
+  .fighter.pose-hit .uart:not(:has(.ua-h)) .ua-n{filter:brightness(1.7) saturate(.5)}`;
+  document.head.appendChild(css);
 })();
 
 // ===== ART4: redraws modeled on the Monster Kingdom look (original drawings, same creatures/colors/features) =====
