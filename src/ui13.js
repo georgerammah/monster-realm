@@ -816,8 +816,16 @@ pickItem=(function(prev){ return function(m,slot){ const r=prev(m,slot); if(S.tu
 openZoneSelect=(function(prev){ return function(zi){ const r=prev(zi); if(S.tut===8) setTimeout(()=>pointAt('#lg'),400); return r; }; })(openZoneSelect);
 openTasks=(function(prev){ return function(zi){ const r=prev(zi); if(S.tut===8) setTimeout(()=>pointAt('.task:not(.done):not(.fight) .tgo:not([disabled])'),400); return r; }; })(openTasks);
 // names never cut off: shrink the text until it fits its card
-function fitText(sel,min){ document.querySelectorAll(sel).forEach(el=>{ el.style.fontSize=''; let fs=parseFloat(getComputedStyle(el).fontSize)||14; let n=0; while(el.scrollWidth>el.clientWidth+1&&fs>(min||8)&&n++<20){ fs-=0.5; el.style.fontSize=fs+'px'; } }); }
-drawTeam=(function(prev){ return function(){ const r=prev.apply(this,arguments); requestAnimationFrame(()=>fitText('.tcard .tname b, .tcard .tname span:not(.lvb)',8)); return r; }; })(drawTeam);
+// all reads first, then all writes: one layout for the whole screen instead of one per name per step (big collections opened slowly)
+function fitText(sel,min){ const els=[...document.querySelectorAll(sel)]; els.forEach(el=>el.style.fontSize='');
+  const m=els.map(el=>({el,sw:el.scrollWidth,cw:el.clientWidth,fs:parseFloat(getComputedStyle(el).fontSize)||14}));
+  m.forEach(({el,sw,cw,fs})=>{ if(sw>cw+1&&cw>0) el.style.fontSize=Math.max(min||8,Math.floor(fs*cw/sw*2)/2)+'px'; }); }
+// only the cards on screen are fitted, the rest as you scroll to them (measuring all 200+ forced every card to draw)
+function fitVisibleNames(){ const W=innerWidth, H=innerHeight; const els=[...document.querySelectorAll('.tcard .tname b, .tcard .tname span:not(.lvb)')].filter(el=>{ if(el._fit) return false; const c=el.closest('.tcard').getBoundingClientRect(); return c.right>-50&&c.left<W+50&&c.bottom>-50&&c.top<H+50; });
+  if(!els.length) return; els.forEach(el=>el.style.fontSize=''); const m=els.map(el=>({el,sw:el.scrollWidth,cw:el.clientWidth,fs:parseFloat(getComputedStyle(el).fontSize)||14}));
+  m.forEach(({el,sw,cw,fs})=>{ el._fit=1; if(sw>cw+1&&cw>0) el.style.fontSize=Math.max(8,Math.floor(fs*cw/sw*2)/2)+'px'; }); }
+drawTeam=(function(prev){ return function(){ const r=prev.apply(this,arguments); requestAnimationFrame(fitVisibleNames);
+  try{ const row=TEAMSH&&TEAMSH.body.querySelector('.bench-row'); if(row&&!row._fitHook){ row._fitHook=1; let t=null; row.addEventListener('scroll',()=>{ clearTimeout(t); t=setTimeout(fitVisibleNames,120); },{passive:true}); } }catch(_){} return r; }; })(drawTeam);
 
 // ---------- balance: Monster Kingdom numbers are the ability's level-10 values; level 1 stays at our early-game strength ----------
 (function(){ const L10=(a,t)=>[a,+((t-a)/9).toFixed(3)];
@@ -976,7 +984,7 @@ function openRestore(){
       if(!save||!save.name) return err('No game found for that code.');
       localStorage.setItem('mr-uid',code); if(ckey) localStorage.setItem('mr-key',ckey); localStorage.setItem(LS_KEY,JSON.stringify(save)); location.reload(); }catch(_){ err("Couldn't reach the server. Try again."); } }; }
 PANELS.menu=(function(prev){ return function(){ const c=myCode(); return prev()+`<div class="xfer"><b>Transfer code</b><span>Use it to move your game to another phone or to the home-screen app.</span><div class="xrow"><code id="xcode">${esc(c)}</code><button class="btn sm" id="xcopy">Copy</button></div><button class="btn ghost sm" id="xrest">Restore a game</button></div><div class="diag">${diagLine()}</div>`; }; })(PANELS.menu);
-function diagLine(){ const l=window.__lay||{}; return `v363 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
+function diagLine(){ const l=window.__lay||{}; return `v364 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
 bindView=(function(prev){ return function(v){ prev(v); v=v||document; const cp=v.querySelector('#xcopy'); if(cp) cp.onclick=()=>{ const c=myCode(); (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Copied'),()=>{ const r=document.createRange(); r.selectNodeContents(v.querySelector('#xcode')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Code selected'); }); };
   const rs=v.querySelector('#xrest'); if(rs) rs.onclick=openRestore; }; })(bindView);
 new MutationObserver(()=>{ const onb=[...document.querySelectorAll('.onb')].find(x=>!x.querySelector('#onbrst')); const go=onb&&onb.querySelector('#go'); if(!go) return; const b=document.createElement('button'); b.id='onbrst'; b.className='btn ghost sm'; b.textContent='Already playing? Restore your game'; b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); openRestore(); }; go.insertAdjacentElement('afterend',b); }).observe(document.documentElement,{childList:true,subtree:true});
@@ -3032,4 +3040,10 @@ render=(function(prev){ return function(){ const r=prev.apply(this,arguments); s
   .cc-art{padding:2px 4px 0!important}.cc-art svg,.cc-art .uart{width:94%!important;height:auto!important;max-height:100%!important}
   .cc-st{padding:calc(.6*var(--vh)) 2px calc(1*var(--vh))!important;font-size:min(calc(5.2*var(--vh)),calc(1.9*var(--vw)),22px)!important;white-space:nowrap;flex-wrap:nowrap!important}.cc-st>*{white-space:nowrap}
   .cc-x{width:calc(10*var(--vh))!important;height:calc(10*var(--vh))!important;right:calc(-3.2*var(--vh))!important;top:calc(-3.8*var(--vh))!important;font-size:calc(4.6*var(--vh))!important;line-height:calc(10*var(--vh))!important}`;
+  document.head.appendChild(css); })();
+
+// ---------- My Monsters opens fast with a big collection: off-screen cards aren't drawn until scrolled to, and only your team bobs ----------
+(function(){ const css=document.createElement('style');
+  css.textContent=`.bench-row .tcard{content-visibility:auto;contain-intrinsic-size:auto 130px auto 170px}
+  .bench-row .tcard svg,.bench-row .tcard .uart img{animation:none!important}`;
   document.head.appendChild(css); })();

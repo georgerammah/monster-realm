@@ -157,7 +157,7 @@ function roamTick(t){
   requestAnimationFrame(roamTick);
   if(t-(_roamT||0)<30) return;            // ~30 fps is plenty for walking monsters (saves battery)
   const dt=Math.min(80,t-(_roamT||t)); _roamT=t;
-  if(!ROAM||B||document.hidden) return;
+  if(!ROAM||B||document.hidden||document.querySelector('.tscreen')||(typeof TEAMSH!=='undefined'&&TEAMSH&&document.body.contains(TEAMSH.body))) return; // nothing walks behind a full-screen page
   const els=document.querySelectorAll('#view .pet.roam'); if(!els.length) return;
   const box=els[0].offsetParent; const W=box?box.clientWidth:innerWidth, H=box?box.clientHeight:innerHeight;  // one read per frame
   ROAM.forEach(r=>{
