@@ -976,7 +976,7 @@ function openRestore(){
       if(!save||!save.name) return err('No game found for that code.');
       localStorage.setItem('mr-uid',code); if(ckey) localStorage.setItem('mr-key',ckey); localStorage.setItem(LS_KEY,JSON.stringify(save)); location.reload(); }catch(_){ err("Couldn't reach the server. Try again."); } }; }
 PANELS.menu=(function(prev){ return function(){ const c=myCode(); return prev()+`<div class="xfer"><b>Transfer code</b><span>Use it to move your game to another phone or to the home-screen app.</span><div class="xrow"><code id="xcode">${esc(c)}</code><button class="btn sm" id="xcopy">Copy</button></div><button class="btn ghost sm" id="xrest">Restore a game</button></div><div class="diag">${diagLine()}</div>`; }; })(PANELS.menu);
-function diagLine(){ const l=window.__lay||{}; return `v358 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
+function diagLine(){ const l=window.__lay||{}; return `v359 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
 bindView=(function(prev){ return function(v){ prev(v); v=v||document; const cp=v.querySelector('#xcopy'); if(cp) cp.onclick=()=>{ const c=myCode(); (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Copied'),()=>{ const r=document.createRange(); r.selectNodeContents(v.querySelector('#xcode')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Code selected'); }); };
   const rs=v.querySelector('#xrest'); if(rs) rs.onclick=openRestore; }; })(bindView);
 new MutationObserver(()=>{ const onb=[...document.querySelectorAll('.onb')].find(x=>!x.querySelector('#onbrst')); const go=onb&&onb.querySelector('#go'); if(!go) return; const b=document.createElement('button'); b.id='onbrst'; b.className='btn ghost sm'; b.textContent='Already playing? Restore your game'; b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); openRestore(); }; go.insertAdjacentElement('afterend',b); }).observe(document.documentElement,{childList:true,subtree:true});
@@ -2998,7 +2998,9 @@ render=(function(prev){ return function(){ const r=prev.apply(this,arguments); s
     const atk=pick([A+st+'_attack.png',A+'attack.png']), hurt=pick([A+st+'_hurt.png',A+'hurt.png']);
     return `<span class="uart${cls?' '+cls:''}"><img class="ua-n" src="${main}" alt="">${atk?`<img class="ua-a" src="${atk}" alt="">`:''}${hurt?`<img class="ua-h" src="${hurt}" alt="">`:''}</span>`; }; }; if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',install); else setTimeout(install,0);
   const css=document.createElement('style');
-  css.textContent=`.uart{display:inline-flex;align-items:flex-end;justify-content:center;width:100%;height:100%;position:relative}
+  css.textContent=`.uart{display:inline-flex;align-items:flex-end;justify-content:center;width:100%;height:auto;aspect-ratio:108/100;position:relative;vertical-align:bottom}
+  .mcard .uart{width:76px;height:76px;aspect-ratio:auto}
+  .tcard .uart img,.fart .uart .ua-n{animation:idle 2.4s ease-in-out infinite;transform-origin:50% 90%}.fighter.r .fart .uart .ua-n{animation-name:idleR}
   .uart img{width:100%;height:100%;object-fit:contain;object-position:center bottom;pointer-events:none;-webkit-user-drag:none}
   .uart .ua-a,.uart .ua-h{display:none;position:absolute;inset:0}
   .fighter.r .uart img{transform:scaleX(-1)}
@@ -3008,3 +3010,14 @@ render=(function(prev){ return function(){ const r=prev.apply(this,arguments); s
   .zs-f .uart{display:block;height:auto}.zs-f .uart img{height:auto;display:block}.zs-f.sil .uart img{filter:brightness(0)!important;opacity:.85}`;
   document.head.appendChild(css);
 })();
+
+
+// ---------- Choose Your Champions / Practice Match: MK's card proportions (narrow, tall cards, big art, tight spacing) ----------
+(function(){ const css=document.createElement('style');
+  css.textContent=`.cc-row{gap:calc(2.2*var(--vw))!important}
+  .cc-card{flex:none!important;width:min(calc(21.5*var(--vw)),calc(44*var(--vh)))!important;max-width:none!important;height:auto!important;aspect-ratio:.86;max-height:calc(56*var(--vh))!important;border-radius:6px!important}
+  .cc-h{padding:calc(.8*var(--vh)) 6px!important;gap:5px!important;font-size:min(calc(6.4*var(--vh)),calc(2.5*var(--vw)),28px)!important}.cc-h b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cc-h .lvb,.cc-h .mst{flex:none}
+  .cc-art{padding:2px 4px 0!important}.cc-art svg,.cc-art .uart{width:94%!important;height:auto!important;max-height:100%!important}
+  .cc-st{padding:calc(.6*var(--vh)) 2px calc(1*var(--vh))!important;font-size:min(calc(5.2*var(--vh)),calc(1.9*var(--vw)),22px)!important;white-space:nowrap;flex-wrap:nowrap!important}.cc-st>*{white-space:nowrap}
+  .cc-x{width:calc(10*var(--vh))!important;height:calc(10*var(--vh))!important;right:calc(-3.2*var(--vh))!important;top:calc(-3.8*var(--vh))!important;font-size:calc(4.6*var(--vh))!important;line-height:calc(10*var(--vh))!important}`;
+  document.head.appendChild(css); })();
