@@ -976,7 +976,7 @@ function openRestore(){
       if(!save||!save.name) return err('No game found for that code.');
       localStorage.setItem('mr-uid',code); if(ckey) localStorage.setItem('mr-key',ckey); localStorage.setItem(LS_KEY,JSON.stringify(save)); location.reload(); }catch(_){ err("Couldn't reach the server. Try again."); } }; }
 PANELS.menu=(function(prev){ return function(){ const c=myCode(); return prev()+`<div class="xfer"><b>Transfer code</b><span>Use it to move your game to another phone or to the home-screen app.</span><div class="xrow"><code id="xcode">${esc(c)}</code><button class="btn sm" id="xcopy">Copy</button></div><button class="btn ghost sm" id="xrest">Restore a game</button></div><div class="diag">${diagLine()}</div>`; }; })(PANELS.menu);
-function diagLine(){ const l=window.__lay||{}; return `v359 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
+function diagLine(){ const l=window.__lay||{}; return `v360 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
 bindView=(function(prev){ return function(v){ prev(v); v=v||document; const cp=v.querySelector('#xcopy'); if(cp) cp.onclick=()=>{ const c=myCode(); (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Copied'),()=>{ const r=document.createRange(); r.selectNodeContents(v.querySelector('#xcode')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Code selected'); }); };
   const rs=v.querySelector('#xrest'); if(rs) rs.onclick=openRestore; }; })(bindView);
 new MutationObserver(()=>{ const onb=[...document.querySelectorAll('.onb')].find(x=>!x.querySelector('#onbrst')); const go=onb&&onb.querySelector('#go'); if(!go) return; const b=document.createElement('button'); b.id='onbrst'; b.className='btn ghost sm'; b.textContent='Already playing? Restore your game'; b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); openRestore(); }; go.insertAdjacentElement('afterend',b); }).observe(document.documentElement,{childList:true,subtree:true});
@@ -2984,6 +2984,8 @@ render=(function(prev){ return function(){ const r=prev.apply(this,arguments); s
 // ---------- your own monster art: drop a PNG in the art folder and it replaces the drawing ----------
 // art/<name>_baby.png, _junior.png, _adult.png (levels 1–9, 10–19, 20+), plus optional _attack.png / _hurt.png (or _adult_attack.png etc. per stage)
 (function(){
+  // monster numbers for art files named pet_<number>_<stage>.png (stage 1 baby, 2 junior, 3 adult; _atk attacking, _dmg getting hit)
+  const PET_NUM={rubblejaw:27};
   const OK=new Map(); let redraw=null;
   const slug=n=>String(n||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
   function probe(u){ if(OK.has(u)) return OK.get(u); OK.set(u,null);
@@ -2993,9 +2995,9 @@ render=(function(prev){ return function(){ const r=prev.apply(this,arguments); s
   const pick=list=>{ for(const u of list){ const s=probe(u); if(s) return u; } return null; };
   const install=()=>{ const prev=monSVG; // installed last, after every other art layer
   monSVG=function(spId,lvl,cls){ const base=prev(spId,lvl,cls); const sp=SPI[spId]; if(!sp) return base;
-    const n=slug(sp.n), st=['baby','junior','adult'][stageOf(lvl||1)], A='art/'+n+'_';
-    const main=pick([A+st+'.png']); if(!main) return base;
-    const atk=pick([A+st+'_attack.png',A+'attack.png']), hurt=pick([A+st+'_hurt.png',A+'hurt.png']);
+    const n=slug(sp.n), si=stageOf(lvl||1), st=['baby','junior','adult'][si], A='art/'+n+'_', num=PET_NUM[spId], P=num?'art/pet_'+num+'_'+(si+1):null;
+    const main=pick((P?[P+'.png']:[]).concat([A+st+'.png'])); if(!main) return base;
+    const atk=pick((P?[P+'_atk.png']:[]).concat([A+st+'_attack.png',A+'attack.png'])), hurt=pick((P?[P+'_dmg.png']:[]).concat([A+st+'_hurt.png',A+'hurt.png']));
     return `<span class="uart${cls?' '+cls:''}"><img class="ua-n" src="${main}" alt="">${atk?`<img class="ua-a" src="${atk}" alt="">`:''}${hurt?`<img class="ua-h" src="${hurt}" alt="">`:''}</span>`; }; }; if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',install); else setTimeout(install,0);
   const css=document.createElement('style');
   css.textContent=`.uart{display:inline-flex;align-items:flex-end;justify-content:center;width:100%;height:auto;aspect-ratio:108/100;position:relative;vertical-align:bottom}

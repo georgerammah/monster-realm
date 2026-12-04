@@ -1,23 +1,21 @@
 # Monster art
 
-Upload a PNG here and it replaces that monster's drawing in the game. Missing or empty files keep the built-in drawing.
+Upload PNGs here and they replace that monster's drawing in the game. Missing or empty files keep the built-in drawing.
 
-Name each file `<name>_<stage>.png`:
+Each monster has a number (Ghost is 27). Name its files:
 
-| File | Used at |
+| File | Shows |
 |---|---|
-| ghost_baby.png | Levels 1–9 |
-| ghost_junior.png | Levels 10–19 |
-| ghost_adult.png | Level 20 and up |
-| ghost_attack.png | Attacking pose (any stage) |
-| ghost_hurt.png | Getting-hit pose (any stage) |
+| pet_27_1.png | Baby (levels 1–9) |
+| pet_27_1_atk.png | Baby attacking |
+| pet_27_1_dmg.png | Baby getting hit |
+| pet_27_2.png / _atk / _dmg | Junior (levels 10–19) |
+| pet_27_3.png / _atk / _dmg | Adult (level 20+) |
 
 The zone screen's "not found yet" silhouette is made from the baby picture automatically.
+Monsters without a number yet can still use name-based files (ghost_baby.png, ghost_adult_attack.png, ghost_junior_hurt.png…).
 
-For a pose that changes by stage, use `ghost_adult_attack.png`, `ghost_baby_hurt.png` and so on. Those win over the any-stage ones.
-
-Tips: transparent background, monster facing right (the game flips it for the opponent), feet at the bottom edge, about 512×512.
-Only use art you made, paid for, or have permission to use.
+Tips: transparent background, facing right (the game flips it for the opponent), feet at the bottom edge, 512×512 looks sharpest.
 
 ## Names
 
