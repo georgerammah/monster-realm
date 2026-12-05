@@ -984,7 +984,7 @@ function openRestore(){
       if(!save||!save.name) return err('No game found for that code.');
       localStorage.setItem('mr-uid',code); if(ckey) localStorage.setItem('mr-key',ckey); localStorage.setItem(LS_KEY,JSON.stringify(save)); location.reload(); }catch(_){ err("Couldn't reach the server. Try again."); } }; }
 PANELS.menu=(function(prev){ return function(){ const c=myCode(); return prev()+`<div class="xfer"><b>Transfer code</b><span>Use it to move your game to another phone or to the home-screen app.</span><div class="xrow"><code id="xcode">${esc(c)}</code><button class="btn sm" id="xcopy">Copy</button></div><button class="btn ghost sm" id="xrest">Restore a game</button></div><div class="diag">${diagLine()}</div>`; }; })(PANELS.menu);
-function diagLine(){ const l=window.__lay||{}; return `v392 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
+function diagLine(){ const l=window.__lay||{}; return `v393 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
 bindView=(function(prev){ return function(v){ prev(v); v=v||document; const cp=v.querySelector('#xcopy'); if(cp) cp.onclick=()=>{ const c=myCode(); (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Copied'),()=>{ const r=document.createRange(); r.selectNodeContents(v.querySelector('#xcode')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Code selected'); }); };
   const rs=v.querySelector('#xrest'); if(rs) rs.onclick=openRestore; }; })(bindView);
 new MutationObserver(()=>{ const onb=[...document.querySelectorAll('.onb')].find(x=>!x.querySelector('#onbrst')); const go=onb&&onb.querySelector('#go'); if(!go) return; const b=document.createElement('button'); b.id='onbrst'; b.className='btn ghost sm'; b.textContent='Already playing? Restore your game'; b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); openRestore(); }; go.insertAdjacentElement('afterend',b); }).observe(document.documentElement,{childList:true,subtree:true});
@@ -3246,3 +3246,16 @@ document.addEventListener('DOMContentLoaded',()=>{ renderBattle=(function(prev){
   const c=document.createElement('style'); c.textContent='.zs-f .uart .ua-z{display:block!important;position:static!important;width:100%;height:auto;filter:none!important;opacity:1!important;animation:none!important;transform:none!important}.zs-f .uart .ua-z.ua-blk{filter:brightness(0)!important;opacity:.85!important}'; document.head.appendChild(c); })();
 /* destination cards use the zone picture too */
 document.addEventListener('DOMContentLoaded',()=>{ zoneScene=(function(prev){ return function(id){ const zi=ZONES.findIndex(z=>z.id===id); const u=zi>=0&&zoneBgUrl(zi); return u?`<div class="zart-img" style="position:absolute;inset:0;background:url(${u}) center/cover no-repeat"></div>`:prev.apply(this,arguments); }; })(zoneScene); });
+
+/* silhouettes are drawn at the same size and spot as the monster's baby picture */
+(function(){ const box={}, load=src=>box[src]||(box[src]=new Promise(res=>{ const im=new Image(); im.onload=()=>{ try{ const w=im.naturalWidth,h=im.naturalHeight,c=document.createElement('canvas'); c.width=w; c.height=h; const x=c.getContext('2d'); x.drawImage(im,0,0); const d=x.getImageData(0,0,w,h).data; let l=w,t=h,r=-1,bo=-1;
+      for(let y=0;y<h;y++) for(let i=0;i<w;i++) if(d[(y*w+i)*4+3]>40){ if(i<l)l=i; if(i>r)r=i; if(y<t)t=y; if(y>bo)bo=y; }
+      res(r<0?null:{w,h,l:l/w,r:(r+1)/w,t:t/h,b:(bo+1)/h}); }catch(_){ res(null); } }; im.onerror=()=>res(null); im.src=src; }));
+  const fit=async img=>{ const s=img.getAttribute('src'), m=s.match(/pet_(\d+)_silhouette/); if(!m) return; const baby='art/pet_'+m[1]+'_1.png';
+    const [sb,bb]=await Promise.all([load(s),load(baby)]); if(!sb||!bb) return;
+    const k=(bb.r-bb.l)/(sb.r-sb.l); /* silhouette width relative to the slot */
+    const cx=(bb.l+bb.r)/2, scx=(sb.l+sb.r)/2, by=bb.b;
+    const W=k, H=k*sb.h/sb.w*(bb.w/bb.h);
+    Object.assign(img.style,{position:'absolute',width:(W*100)+'%',height:'auto',left:((cx-scx*W)*100)+'%',top:((by-sb.b*H)*100)+'%'});
+    const u=img.closest('.uart'); if(u){ u.style.position='relative'; u.style.aspectRatio=bb.w+'/'+bb.h; u.style.width='100%'; } };
+  new MutationObserver(()=>document.querySelectorAll('.zs-f.sil img.ua-z:not([data-fit])').forEach(im=>{ im.dataset.fit=1; fit(im); })).observe(document.documentElement,{childList:true,subtree:true}); })();
