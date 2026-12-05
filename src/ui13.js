@@ -534,7 +534,7 @@ function kbOpen(el){ KBIN=el; KBSHIFT=!el.value; KBNUM=false; if(!KB){ KB=docume
       kbInsert(k==='space'?' ':(KBSHIFT&&!KBNUM?k.toUpperCase():k)); if(KBSHIFT&&!KBNUM){ KBSHIFT=false; kbDraw(); } });
     document.body.appendChild(KB); }
   document.body.classList.add('kb-open'); kbDraw(); setTimeout(()=>{ try{ el.scrollIntoView({block:'center'}); }catch(_){} },50); }
-document.addEventListener('focusin',e=>{ const el=e.target; if(!(el instanceof HTMLInputElement||el instanceof HTMLTextAreaElement)) return; if(el.type&&/checkbox|radio|range|file|button|submit/.test(el.type)) return;
+document.addEventListener('focusin',e=>{ const el=e.target; if(!(el instanceof HTMLInputElement||el instanceof HTMLTextAreaElement)) return; if(el.type&&/checkbox|radio|range|file|button|submit/.test(el.type)) return; if(el.hasAttribute('data-native')){ el.removeAttribute('inputmode'); return; }
   if(!useKbd()){ el.removeAttribute('inputmode'); return; } el.setAttribute('inputmode','none'); kbOpen(el); },true);
 document.addEventListener('pointerdown',e=>{ if(!KB) return; if(e.target.closest('.kbd')||e.target===KBIN) return; kbClose(); },true);
 
@@ -968,15 +968,15 @@ monSVG=(function(prev){ const F={penguin:penguinNew,ram:ramNew,frog:frogNew,liza
   return `<svg class="${cls||''}" viewBox="-4 0 108 100"><g transform="translate(50 92) scale(${sc}) translate(-50 -92)">${F[shape](c1,c2,c3,st,id)}</g></svg>`; }; })(monSVG);
 
 // ---------- no native keyboard in the rotated game: decide before the tap focuses the box ----------
-['touchstart','pointerdown'].forEach(ev=>document.addEventListener(ev,e=>{ const el=e.target&&e.target.closest&&e.target.closest('input,textarea'); if(!el||!useKbd()) return; if(el.type&&/checkbox|radio|range|file|button|submit/.test(el.type)) return; el.setAttribute('inputmode','none'); },{capture:true,passive:true}));
-new MutationObserver(()=>{ if(!useKbd()) return; document.querySelectorAll('input:not([inputmode="none"]):not([type=checkbox]):not([type=radio]):not([type=range]), textarea:not([inputmode="none"])').forEach(el=>el.setAttribute('inputmode','none')); }).observe(document.documentElement,{childList:true,subtree:true});
+['touchstart','pointerdown'].forEach(ev=>document.addEventListener(ev,e=>{ const el=e.target&&e.target.closest&&e.target.closest('input,textarea'); if(!el||!useKbd()||el.hasAttribute('data-native')) return; if(el.type&&/checkbox|radio|range|file|button|submit/.test(el.type)) return; el.setAttribute('inputmode','none'); },{capture:true,passive:true}));
+new MutationObserver(()=>{ if(!useKbd()) return; document.querySelectorAll('input:not([inputmode="none"]):not([data-native]):not([type=checkbox]):not([type=radio]):not([type=range]), textarea:not([inputmode="none"])').forEach(el=>el.setAttribute('inputmode','none')); }).observe(document.documentElement,{childList:true,subtree:true});
 kbOpen=(function(prev){ return function(el){ const r=prev(el); setTimeout(()=>{ try{ window.scrollTo(0,0); document.documentElement.scrollTop=0; document.body.scrollTop=0; }catch(_){} },60); return r; }; })(kbOpen);
 Element.prototype._siv=Element.prototype.scrollIntoView; Element.prototype.scrollIntoView=function(o){ if(useKbd()&&this.closest&&this.closest('input,textarea,.sheet')) return; return this._siv(o); };
 
 // ---------- move your game between Safari and the home-screen app: a transfer code ----------
 function myCode(){ const u=window.MR_UID||localStorage.getItem('mr-uid')||'', k=window.MR_KEY||localStorage.getItem('mr-key')||''; return k?u+'.'+k:u; }
 function openRestore(){
-  const sh=sheet(`<div class="rst"><h2>Restore your game</h2><p>Enter the transfer code from Menu on your other device or browser.</p><div class="xrow"><input id="rcode" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Transfer code"><button class="btn sm" id="rpaste">Paste</button></div><p class="nm-err" id="rerr"></p><button class="btn" id="rgo">Restore</button></div>`);
+  const sh=sheet(`<div class="rst"><h2>Restore your game</h2><p>Enter the transfer code from Menu on your other device or browser.</p><div class="xrow"><input id="rcode" data-native autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Transfer code"><button class="btn sm" id="rpaste">Paste</button></div><p class="nm-err" id="rerr"></p><button class="btn" id="rgo">Restore</button></div>`);
   sh.body.querySelector('#rpaste').onclick=async()=>{ try{ const t=await navigator.clipboard.readText(); sh.body.querySelector('#rcode').value=(t||'').trim(); }catch(_){ err('Allow paste, or type the code.'); } };
   const err=t=>{ sh.body.querySelector('#rerr').textContent=t; };
   sh.body.querySelector('#rgo').onclick=async()=>{ const raw=sh.body.querySelector('#rcode').value.trim().replace(/\s+/g,''); if(!/^u[a-z0-9]{8,}(\.k[a-z0-9]{16,64})?$/i.test(raw)) return err("That doesn't look like a transfer code."); const [code,ckey]=raw.split('.');
@@ -984,13 +984,13 @@ function openRestore(){
       if(!save||!save.name) return err('No game found for that code.');
       localStorage.setItem('mr-uid',code); if(ckey) localStorage.setItem('mr-key',ckey); localStorage.setItem(LS_KEY,JSON.stringify(save)); location.reload(); }catch(_){ err("Couldn't reach the server. Try again."); } }; }
 PANELS.menu=(function(prev){ return function(){ const c=myCode(); return prev()+`<div class="xfer"><b>Transfer code</b><span>Use it to move your game to another phone or to the home-screen app.</span><div class="xrow"><code id="xcode">${esc(c)}</code><button class="btn sm" id="xcopy">Copy</button></div><button class="btn ghost sm" id="xrest">Restore a game</button></div><div class="diag">${diagLine()}</div>`; }; })(PANELS.menu);
-function diagLine(){ const l=window.__lay||{}; return `v378 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
+function diagLine(){ const l=window.__lay||{}; return `v379 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
 bindView=(function(prev){ return function(v){ prev(v); v=v||document; const cp=v.querySelector('#xcopy'); if(cp) cp.onclick=()=>{ const c=myCode(); (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Copied'),()=>{ const r=document.createRange(); r.selectNodeContents(v.querySelector('#xcode')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Code selected'); }); };
   const rs=v.querySelector('#xrest'); if(rs) rs.onclick=openRestore; }; })(bindView);
 new MutationObserver(()=>{ const onb=[...document.querySelectorAll('.onb')].find(x=>!x.querySelector('#onbrst')); const go=onb&&onb.querySelector('#go'); if(!go) return; const b=document.createElement('button'); b.id='onbrst'; b.className='btn ghost sm'; b.textContent='Already playing? Restore your game'; b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); openRestore(); }; go.insertAdjacentElement('afterend',b); }).observe(document.documentElement,{childList:true,subtree:true});
 
 // rotated play: tapping a text box never focuses it (no iPhone AutoFill bar), our keyboard types into it directly
-document.addEventListener('touchstart',e=>{ if(!useKbd()) return; const el=e.target&&e.target.closest&&e.target.closest('input,textarea'); if(!el) return; if(el.type&&/checkbox|radio|range|file|button|submit/.test(el.type)) return;
+document.addEventListener('touchstart',e=>{ if(!useKbd()) return; const el=e.target&&e.target.closest&&e.target.closest('input,textarea'); if(!el||el.hasAttribute('data-native')) return; if(el.type&&/checkbox|radio|range|file|button|submit/.test(el.type)) return;
   e.preventDefault(); if(document.activeElement&&document.activeElement.blur) document.activeElement.blur(); if(KBIN!==el){ if(KB) kbClose(); kbOpen(el); } },{capture:true,passive:false});
 kbOpen=(function(prev){ return function(el){ document.querySelectorAll('.kbf').forEach(x=>x.classList.remove('kbf')); const r=prev.apply(this,arguments); if(el){ el.classList.add('kbf'); try{ const n=el.value.length; el.setSelectionRange(n,n); }catch(_){} if(document.activeElement===el) el.blur(); } return r; }; })(kbOpen);
 kbClose=(function(prev){ return function(){ document.querySelectorAll('.kbf').forEach(x=>x.classList.remove('kbf')); return prev.apply(this,arguments); }; })(kbClose);
