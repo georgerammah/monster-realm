@@ -984,7 +984,7 @@ function openRestore(){
       if(!save||!save.name) return err('No game found for that code.');
       localStorage.setItem('mr-uid',code); if(ckey) localStorage.setItem('mr-key',ckey); localStorage.setItem(LS_KEY,JSON.stringify(save)); location.reload(); }catch(_){ err("Couldn't reach the server. Try again."); } }; }
 PANELS.menu=(function(prev){ return function(){ const c=myCode(); return prev()+`<div class="xfer"><b>Transfer code</b><span>Use it to move your game to another phone or to the home-screen app.</span><div class="xrow"><code id="xcode">${esc(c)}</code><button class="btn sm" id="xcopy">Copy</button></div><button class="btn ghost sm" id="xrest">Restore a game</button></div><div class="diag">${diagLine()}</div>`; }; })(PANELS.menu);
-function diagLine(){ const l=window.__lay||{}; return `v376 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
+function diagLine(){ const l=window.__lay||{}; return `v377 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
 bindView=(function(prev){ return function(v){ prev(v); v=v||document; const cp=v.querySelector('#xcopy'); if(cp) cp.onclick=()=>{ const c=myCode(); (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Copied'),()=>{ const r=document.createRange(); r.selectNodeContents(v.querySelector('#xcode')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Code selected'); }); };
   const rs=v.querySelector('#xrest'); if(rs) rs.onclick=openRestore; }; })(bindView);
 new MutationObserver(()=>{ const onb=[...document.querySelectorAll('.onb')].find(x=>!x.querySelector('#onbrst')); const go=onb&&onb.querySelector('#go'); if(!go) return; const b=document.createElement('button'); b.id='onbrst'; b.className='btn ghost sm'; b.textContent='Already playing? Restore your game'; b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); openRestore(); }; go.insertAdjacentElement('afterend',b); }).observe(document.documentElement,{childList:true,subtree:true});
@@ -1256,7 +1256,7 @@ function practiceTeam(){
   const avg=k=>Math.round(mine.reduce((t,m)=>t+((m.bonus&&m.bonus[k])|0),0)/n);
   const bonus={atk:avg('atk'),hp:avg('hp'),mp:avg('mp')};
   // items aren't averaged: foe #k carries exactly what your monster #k carries
-  const gear=k=>{ const m=mine[k]||{}, b=m.bonus||{}; return {g:{rmp:b.rmp|0,rhp:b.rhp|0,dflat:b.dflat|0,tflat:b.tflat|0,belem:b.belem|0,bphys:b.bphys|0,dnat:b.dnat|0,dwat:b.dwat|0,dfir:b.dfir|0}, items:(m.items||[]).slice()}; };
+  const gear=k=>{ const m=mine[k]||{}, b=m.bonus||{}; return {g:{rmp:b.rmp|0,rhp:b.rhp|0,dflat:b.dflat|0,tflat:b.tflat|0,belem:b.belem|0,bphys:b.bphys|0,dnat:b.dnat|0,dwat:b.dwat|0,dfir:b.dfir|0,dblt:b.dblt|0}, items:(m.items||[]).slice()}; };
   const abil=Math.max(1,Math.round(mine.reduce((t,m)=>{ const v=Object.values(m.skl||{}); return t+(v.length?v.reduce((a,b)=>a+b,0)/v.length:1); },0)/n));
   const myEls=mine.map(m=>FAM[SPI[m.sp].fam].el);
   const pool=SP.filter(s=>FAM[s.fam]&&FAM[s.fam].shape!=='dummy'&&s.fam!=='dummy'&&!s.boss&&!s.rare&&!s.legacy).map(s=>{ const el=FAM[s.fam].el;
@@ -1413,7 +1413,7 @@ act=(function(prev){ return function(b,action){
 function itemLine(id){ const it=ITEMS[id], f=it.fx||{}, b=it.b||{};
   if(f.rmp) return `Recovers ${f.rmp} mana after each turn`; if(f.rhp) return `Recovers ${f.rhp} life after each turn`;
   if(f.dflat) return `Deals ${f.dflat} more damage to foes, takes ${f.tflat} more damage from foes`;
-  if(f.dnat) return `Deals ${f.dnat} more nature damage to foes`; if(f.dwat) return `Deals ${f.dwat} more water damage to foes`; if(f.dfir) return `Deals ${f.dfir} more fire damage to foes`;
+  if(f.dnat) return `Deals ${f.dnat} more nature damage to foes`; if(f.dwat) return `Deals ${f.dwat} more water damage to foes`; if(f.dfir) return `Deals ${f.dfir} more fire damage to foes`; if(f.dblt) return `Deals ${f.dblt} more lightning damage to foes`;
   if(f.belem||f.bphys) return [f.bphys?`Reduces physical attack damage by ${f.bphys}`:'',f.belem?`Reduces fire, lightning, water, nature attack damage by ${f.belem}`:''].filter(Boolean).join('. ');
   return Object.keys(b).map(k=>`+${b[k]} ${STAT_N[k]||k}`).join(', '); }
 function itemCopies(fx,m){
@@ -1621,7 +1621,7 @@ openSub=(function(prev){ return function(key,btn){ if(key==='shop'){ closeSub();
     if(s.pctCur) t=t.replace('{pct}',pc(lv(s.pctCur,L))); if(s.v) t=t.replace('{v}',pc(lv(s.v,L))); return t.replace('{turns}',s.turns||''); }; })(skillDesc);
   // item level requirements from MK's equip screen
   Object.assign(ITEMS.vest,{lv:10}); Object.assign(ITEMS.diploma,{lv:10}); Object.assign(ITEMS.blade,{lv:10});
-  Object.assign(ITEMS.hydrant,{lv:17}); Object.assign(ITEMS.gauntlets,{lv:17}); Object.assign(ITEMS.flamethrower,{lv:17});
+  Object.assign(ITEMS.hydrant,{lv:17}); Object.assign(ITEMS.gauntlets,{lv:17}); Object.assign(ITEMS.flamethrower,{lv:17}); Object.assign(ITEMS.cannon,{lv:17});
   // General Krill's creation: Firescream guards Vernon Village
   FAM.krill={n:'Avian', el:'neutral', shape:'bird', base:{hp:84,atk:17,mp:58,spd:15}};
   const fs={id:'firescream',n:'Firescream',fam:'krill',col:['#5ab0e8','#e85a2a','#e8f4fc'],tw:{},sk:['burn','flame','thunder','spark'],boss:1};
@@ -2713,7 +2713,7 @@ function aiLoadout(spId,lvl,count,vsEls){ const s=SPI[spId]; if(!s||count<=0) re
     const nAtk=Object.keys(have).reduce((t,k)=>t+((ITEMS[k].b&&ITEMS[k].b.atk)?have[k]:0),0);
     v+=(b.atk|0)*7*R.physFrac*Math.pow(.62,nAtk)+(b.hp|0)*1.3+(b.mp|0)*(R.role==='mana'?1.15:.3*R.manaNeed);
     if(f.rhp) v+=f.rhp*4.5*(have[id]?0:1); if(f.rmp) v+=f.rmp*4*R.manaNeed*(have[id]?0:1);
-    if(f.dwat) v+=f.dwat*9*R.elFrac('water'); if(f.dfir) v+=f.dfir*9*R.elFrac('fire'); if(f.dnat) v+=f.dnat*9*R.elFrac('nature');
+    if(f.dwat) v+=f.dwat*9*R.elFrac('water'); if(f.dfir) v+=f.dfir*9*R.elFrac('fire'); if(f.dblt) v+=f.dblt*9*R.elFrac('bolt'); if(f.dnat) v+=f.dnat*9*R.elFrac('nature');
     if(f.dflat) v+=f.dflat*8*R.physFrac-(f.tflat|0)*6;
     if(f.bphys||f.belem) v+=((f.bphys|0)*phys+(f.belem|0)*(1-phys))*5;
     return v*Math.pow(0.7,have[id]|0); };
@@ -2926,7 +2926,7 @@ newBattle=(function(prev){ return function(A,Bt,o){ const g=t=>{ (t&&t.mons||[])
     if(blockers){ const phys=vsEls&&vsEls.length?vsEls.filter(e=>e==='neutral').length/vsEls.length:.4; main=pickAvail(phys>=.5?['vest','diploma','amulet','medipod','potion','ironshell','leaf']:['diploma','vest','amulet','medipod','potion','ironshell','leaf'],lvl); }
     else { const els={}; dmgSk.concat(sks.filter(id=>SK[id].k==='buff'&&SK[id].t==='self'&&SK[id].el==='fire')).forEach(id=>{ const e=E(id); els[e]=(els[e]||0)+1; }); els.neutral=(els.neutral||0)+sks.filter(id=>SK[id].k==='passive'&&['furyfist','pounce','double'].includes(id)).length; /* Fury Fist, Double Attack, Pounce make it a physical hitter */ const top=Object.keys(els).sort((a,b)=>els[b]-els[a])[0]||'neutral';
       const abEls=new Set(dmgSk.filter(id=>!['furyfist','pounce','double'].includes(id)).map(E)); // damage from different elements: Krill's Sword adds to every hit
-      const elItem=abEls.size>=2?null:{water:'hydrant',fire:'flamethrower',nature:'gauntlets'}[top];
+      const elItem=abEls.size>=2?null:{water:'hydrant',fire:'flamethrower',nature:'gauntlets',bolt:'cannon'}[top];
       if(abEls.size>=2){ main=pickAvail(['blade','gcrown','capacitor','powersuit','blaster','collar','fang','bone'],lvl); }
       const atkChain=['gcrown','capacitor','powersuit','blaster','collar','fang','bone'];
       if(!main) main=elItem?pickAvail([elItem,'blade'].concat(atkChain),lvl):pickAvail((top==='bolt'?['blade']:Math.random()<.35?['blade']:[]).concat(atkChain),lvl); }
@@ -3156,7 +3156,7 @@ html.has-buff_tooltip .tipmk-tab.l-art,html.has-buff_tooltipr .tipmk-tab.r-art{d
   const c=document.createElement('style'); c.textContent='.avimg{display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit;pointer-events:none}'; document.head.appendChild(c); })();
 
 /* item pictures: art/item_N.png (numbers from the Items tab); item_0.png is the remove-item button */
-const ITEM_NUM={hydrant:140,gauntlets:141,lifebowl:146,manabowl:147,manawood:1000,manaplant:1010,leaf:2000,bone:3000,collar:3003,blade:5000,vest:5001,diploma:5002};
+const ITEM_NUM={cannon:139,flamethrower:138,gcrown:3012,hydrant:140,gauntlets:141,lifebowl:146,manabowl:147,manawood:1000,manaplant:1010,leaf:2000,bone:3000,collar:3003,blade:5000,vest:5001,diploma:5002};
 document.addEventListener('DOMContentLoaded',()=>{ itemSVG=(function(prev){ return function(id){ const n=ITEM_NUM[id], u=n!=null&&('art/item_'+n+'.png');
   return u&&window.ART_HAS&&ART_HAS(u)?`<img class="itimg" src="${u}" alt="" draggable="false">`:prev(id); }; })(itemSVG); });
 (function(){ const FILES=['item_0']; const mark=()=>FILES.forEach(f=>document.documentElement.classList.toggle('has-'+f,!!(window.ART_HAS&&ART_HAS('art/'+f+'.png')))); document.addEventListener('artlist',mark);

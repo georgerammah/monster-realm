@@ -144,6 +144,7 @@ function hudIcons(m){
   if(f.dnat) out.push(`<span class="hi ifx" data-tip="Nature Damage|Deals ${f.dnat} more nature damage to foes">${icon('up',EL.nature.c,26)}</span>`);
   if(f.dwat) out.push(`<span class="hi ifx" data-tip="Water Damage|Deals ${f.dwat} more water damage to foes">${icon('up',EL.water.c,26)}</span>`);
   if(f.dfir) out.push(`<span class="hi ifx" data-tip="Fire Damage|Deals ${f.dfir} more fire damage to foes">${icon('up',EL.fire.c,26)}</span>`);
+  if(f.dblt) out.push(`<span class="hi ifx" data-tip="Lightning Damage|Deals ${f.dblt} more lightning damage to foes">${icon('up',EL.bolt.c,26)}</span>`);
   if(f.bphys) out.push(`<span class="hi ifx" data-tip="|Reduces physical attack damage by ${f.bphys}">${ITEM_FX_IC}</span>`);
   if(f.belem) out.push(`<span class="hi ifx" data-tip="|Reduces fire, lightning, water, nature attack damage by ${f.belem}">${ITEM_FX_IC}</span>`);
   if(f.tflat) out.push(`<span class="hi ifx" data-tip="Damage Taken|Takes ${f.tflat} more damage from foes">${ITEM_FX_IC}</span>`);
