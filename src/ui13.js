@@ -984,7 +984,7 @@ function openRestore(){
       if(!save||!save.name) return err('No game found for that code.');
       localStorage.setItem('mr-uid',code); if(ckey) localStorage.setItem('mr-key',ckey); localStorage.setItem(LS_KEY,JSON.stringify(save)); location.reload(); }catch(_){ err("Couldn't reach the server. Try again."); } }; }
 PANELS.menu=(function(prev){ return function(){ const c=myCode(); return prev()+`<div class="xfer"><b>Transfer code</b><span>Use it to move your game to another phone or to the home-screen app.</span><div class="xrow"><code id="xcode">${esc(c)}</code><button class="btn sm" id="xcopy">Copy</button></div><button class="btn ghost sm" id="xrest">Restore a game</button></div><div class="diag">${diagLine()}</div>`; }; })(PANELS.menu);
-function diagLine(){ const l=window.__lay||{}; return `v381 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
+function diagLine(){ const l=window.__lay||{}; return `v382 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
 bindView=(function(prev){ return function(v){ prev(v); v=v||document; const cp=v.querySelector('#xcopy'); if(cp) cp.onclick=()=>{ const c=myCode(); (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Copied'),()=>{ const r=document.createRange(); r.selectNodeContents(v.querySelector('#xcode')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Code selected'); }); };
   const rs=v.querySelector('#xrest'); if(rs) rs.onclick=openRestore; }; })(bindView);
 new MutationObserver(()=>{ const onb=[...document.querySelectorAll('.onb')].find(x=>!x.querySelector('#onbrst')); const go=onb&&onb.querySelector('#go'); if(!go) return; const b=document.createElement('button'); b.id='onbrst'; b.className='btn ghost sm'; b.textContent='Already playing? Restore your game'; b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); openRestore(); }; go.insertAdjacentElement('afterend',b); }).observe(document.documentElement,{childList:true,subtree:true});
@@ -3097,14 +3097,14 @@ html body .bhub .bh-body{gap:0!important;justify-content:flex-start!important;pa
 .bh-b.bh-img em{z-index:1;left:-9%!important;top:-6%!important;font-size:min(calc(8*var(--vh)),36px)!important}`; document.head.appendChild(c); })();
 (function(){ const c=document.createElement('style'); c.textContent=`.sp-logo{display:none}
 #splash.has-logo .sp-plate{display:none!important}
-#splash.has-logo .sp-logo{display:block;position:relative;z-index:2;width:min(70vw,calc(95*var(--vh)),640px);height:auto;max-height:calc(55*var(--vh));object-fit:contain;margin-bottom:calc(3*var(--vh));pointer-events:none;animation:splogo .6s cubic-bezier(.2,1.4,.4,1) both}
+#splash.has-logo .sp-logo{display:block;position:relative;z-index:2;width:min(84vw,calc(150*var(--vh)),900px);height:auto;max-height:calc(52*var(--vh));object-fit:contain;margin-bottom:calc(3*var(--vh));pointer-events:none;animation:splogo .6s cubic-bezier(.2,1.4,.4,1) both}
 @keyframes splogo{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:none}}`; document.head.appendChild(c); })();
 (function(){ const c=document.createElement('style'); c.textContent='.lila-por .breta-img{display:block;width:130%;max-width:none;height:auto;margin-left:-15%;pointer-events:none}'; document.head.appendChild(c); })();
 
 
 /* button + tooltip artwork from the art folder */
 (function(){
-  const FILES=['button_back','button_autofight','button_autofight_dim','button_battlemenu','button_battlemenu_inspectenemy','button_battlemenu_inspectself','button_battlemenu_flee','buff_tooltip','buff_tooltipr','homescreen_button_menu','homescreen_button_shop','homescreen_button_social','hs_button_zones','hs_buttoncontainer_left','hs_battlebutton','hs_buttoncontainer_right','knocked_out','level_30','level','livearena_battletext','livearena_battletextcontainer'];
+  const FILES=['button_back','button_autofight','button_autofight_dim','button_battlemenu','button_battlemenu_inspectenemy','button_battlemenu_inspectself','button_battlemenu_flee','buff_tooltip','buff_tooltipr','homescreen_button_menu','homescreen_button_shop','homescreen_button_social','hs_button_zones','hs_buttoncontainer_left','hs_battlebutton','hs_buttoncontainer_right','knocked_out','level_30','level','livearena_battletext','livearena_battletextcontainer','livearena_readybutton','livearena_readybutton_lit','livearena_readybutton_searching','livearena_vstext','mailbox'];
   const mark=()=>FILES.forEach(f=>document.documentElement.classList.toggle('has-'+f,!!(window.ART_HAS&&ART_HAS('art/'+f+'.png'))));
   document.addEventListener('artlist',mark);
   const bg=f=>`background:url(art/${f}.png) center/100% 100% no-repeat!important;box-shadow:none!important;border:0!important;border-radius:0!important;clip-path:none!important`;
@@ -3128,6 +3128,13 @@ ${[['zones','hs_button_zones','hs_buttoncontainer_left','l'],['battle','hs_battl
 html.has-${b}.has-${cn} #bar .nb[data-p=${k}]>span,html.has-${b}.has-${cn} #bar .nb[data-p=${k}]>i{visibility:hidden}`).join('\n')}
 html.has-knocked_out .kotext{width:min(calc(56*var(--vh)),270px);aspect-ratio:416/192;background:url(art/knocked_out.png) center/contain no-repeat}
 html.has-knocked_out .kotext>*{visibility:hidden}
+html.has-livearena_vstext .iv-vs{background:url(art/livearena_vstext.png) center/contain no-repeat!important;-webkit-background-clip:border-box!important;background-clip:border-box!important;color:transparent!important;-webkit-text-stroke:0!important;text-shadow:none!important;width:min(calc(22*var(--vh)),104px)!important;min-width:min(calc(22*var(--vh)),104px)!important;height:auto!important;aspect-ratio:132/98;font-size:0!important;flex:none!important}
+html.has-mailbox .mailb{background:url(art/mailbox.png) center/contain no-repeat!important;box-shadow:none!important;border:0!important;border-radius:0!important}
+html.has-mailbox .mailb>svg{visibility:hidden}
+html.has-livearena_readybutton .cc-ready{background:url(art/livearena_readybutton.png) center/100% 100% no-repeat!important;box-shadow:none!important;border:0!important;border-radius:0!important;padding:0!important;height:min(calc(15*var(--vh)),66px)!important;width:auto!important;aspect-ratio:361/124;font-size:0!important;color:transparent!important}
+html.has-livearena_readybutton .cc-ready>i{visibility:hidden}
+html.has-livearena_readybutton_lit .cc-ready:active,html.has-livearena_readybutton_lit .cc-ready.lit{background-image:url(art/livearena_readybutton_lit.png)!important;transform:none}
+html.has-livearena_readybutton_searching .cc-ready.searching{background-image:url(art/livearena_readybutton_searching.png)!important}
 html.has-livearena_battletextcontainer .iv-band.top.iv-live{background:url(art/livearena_battletextcontainer.png) center/100% 100% no-repeat!important;border:0!important;box-shadow:none!important;padding:0!important;position:relative;height:min(calc(22*var(--vh)),13vw);overflow:visible}
 html.has-livearena_battletext .iv-band.top.iv-live .iv-title{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);height:150%;aspect-ratio:823/176;background:url(art/livearena_battletext.png) center/contain no-repeat;animation:none;font-size:0!important}
 html.has-livearena_battletext .iv-band.top.iv-live .iv-title>*{display:none}
@@ -3183,3 +3190,7 @@ html.has-item_0 .pitem[data-pi=""]{background-image:url(art/item_0.png)!importan
 
 /* live arena intro: mark the band so its artwork can show */
 new MutationObserver(()=>{ document.querySelectorAll('.intro .iv-band.top:not(.iv-mk)').forEach(t=>{ t.classList.add('iv-mk'); if(typeof B!=='undefined'&&B&&B.mode==='pvp'&&!B.spar) t.classList.add('iv-live'); }); }).observe(document.documentElement,{childList:true,subtree:true});
+
+/* READY! button: lit when pressed, grey while the search popup is up */
+document.addEventListener('pointerdown',e=>{ const r=e.target.closest&&e.target.closest('.cc-ready'); if(!r) return; r.classList.add('lit'); setTimeout(()=>r.classList.remove('lit'),450); },true);
+(()=>{ let last=null; const sync=()=>{ const on=!!document.querySelector('.srch'); document.querySelectorAll('.cc-ready').forEach(r=>{ if(r.classList.contains('searching')!==on) r.classList.toggle('searching',on); }); }; new MutationObserver(sync).observe(document.body||document.documentElement,{childList:true,subtree:true}); })();
