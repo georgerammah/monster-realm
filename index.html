@@ -5127,7 +5127,7 @@ function splash(){
     const loading=()=>{
     const sparks=Array.from({length:26},()=>{ const s=(.5+Math.random()*1.3).toFixed(2); return `<i class="spark glow" style="left:${Math.random()*100}%;--dx:${(Math.random()*80-40).toFixed(0)}px;--s:${s};animation-duration:${(5+Math.random()*6).toFixed(1)}s;animation-delay:-${(Math.random()*10).toFixed(1)}s"></i>`; }).join('');
     el.innerHTML=`${sparks}<div class="sp-plate"><div class="sp-mon l">${monSVG('pyrodrake',22)}</div><div class="sp-mon r">${monSVG('thundra',22)}</div><div class="sp-title"><span>Monster</span><span>Realm</span></div></div><img class="sp-logo" src="art/mk_splash105.png" alt="" draggable="false" onload="this.parentNode.classList.add('has-logo')" onerror="if(!this.dataset.f){this.dataset.f=1;this.src='art/biglogo.png'}else this.remove()">
-      <div class="ld-box"><div class="ld-t" id="sptxt">Checking Content...</div><div class="ld-bar"><i></i></div></div><div class="ld-studio">Tiny Tusk Studios</div><div class="ld-ver">v1.0 (405).0</div>`;
+      <div class="ld-box"><div class="ld-t" id="sptxt">Checking Content...</div><div class="ld-bar"><i></i></div></div><div class="ld-studio">Tiny Tusk Studios</div><div class="ld-ver">v1.0 (406).0</div>`;
     const bar=el.querySelector('.ld-bar i'), txt=el.querySelector('#sptxt');
     let done=false; const finish=()=>{ if(done) return; done=true; el.classList.add('out'); setTimeout(()=>{ el.remove(); res(); },500); };
     setTimeout(()=>{
@@ -6797,7 +6797,7 @@ function openRestore(){
       if(!save||!save.name) return err('No game found for that code.');
       localStorage.setItem('mr-uid',code); if(ckey) localStorage.setItem('mr-key',ckey); localStorage.setItem(LS_KEY,JSON.stringify(save)); location.reload(); }catch(_){ err("Couldn't reach the server. Try again."); } }; }
 PANELS.menu=(function(prev){ return function(){ const c=myCode(); return prev()+`<div class="xfer"><b>Transfer code</b><span>Use it to move your game to another phone or to the home-screen app.</span><div class="xrow"><code id="xcode">${esc(c)}</code><button class="btn sm" id="xcopy">Copy</button></div><button class="btn ghost sm" id="xrest">Restore a game</button></div><div class="diag">${diagLine()}</div>`; }; })(PANELS.menu);
-function diagLine(){ const l=window.__lay||{}; return `v405 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
+function diagLine(){ const l=window.__lay||{}; return `v406 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
 bindView=(function(prev){ return function(v){ prev(v); v=v||document; const cp=v.querySelector('#xcopy'); if(cp) cp.onclick=()=>{ const c=myCode(); (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Copied'),()=>{ const r=document.createRange(); r.selectNodeContents(v.querySelector('#xcode')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Code selected'); }); };
   const rs=v.querySelector('#xrest'); if(rs) rs.onclick=openRestore; }; })(bindView);
 new MutationObserver(()=>{ const onb=[...document.querySelectorAll('.onb')].find(x=>!x.querySelector('#onbrst')); const go=onb&&onb.querySelector('#go'); if(!go) return; const b=document.createElement('button'); b.id='onbrst'; b.className='btn ghost sm'; b.textContent='Already playing? Restore your game'; b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); openRestore(); }; go.insertAdjacentElement('afterend',b); }).observe(document.documentElement,{childList:true,subtree:true});
@@ -8922,7 +8922,7 @@ html body .bhub .bh-body{gap:0!important;justify-content:flex-start!important;pa
 
 /* button + tooltip artwork from the art folder */
 (function(){
-  const FILES=['button_back','button_autofight','button_autofight_dim','button_battlemenu','button_battlemenu_inspectenemy','button_battlemenu_inspectself','button_battlemenu_flee','buff_tooltip','buff_tooltipr','homescreen_button_menu','homescreen_button_shop','homescreen_button_social','hs_button_zones','hs_buttoncontainer_left','hs_battlebutton','hs_buttoncontainer_right','knocked_out','level_30','level','livearena_battletext','livearena_battletextcontainer','livearena_readybutton','livearena_readybutton_lit','livearena_readybutton_searching','livearena_vstext','mailbox','petswap','petswap_dim','profile_reset_button','profile_sell_button','shop_background','statbutton_minus','statbutton_plus','visit_shop','arena_teamcard_petpane','life','mana','attack'];
+  const FILES=['button_back','button_autofight','button_autofight_dim','button_battlemenu','button_battlemenu_inspectenemy','button_battlemenu_inspectself','button_battlemenu_flee','buff_tooltip','buff_tooltipr','homescreen_button_menu','homescreen_button_shop','homescreen_button_social','hs_button_zones','hs_buttoncontainer_left','hs_battlebutton','hs_buttoncontainer_right','knocked_out','level_30','level','livearena_battletext','livearena_battletextcontainer','livearena_readybutton','livearena_readybutton_lit','livearena_readybutton_searching','livearena_vstext','mailbox','petswap','petswap_dim','profile_reset_button','profile_sell_button','shop_background','statbutton_minus','statbutton_plus','visit_shop','arena_teamcard_petpane','life','mana','attack','mana_req','close_x'];
   const mark=()=>FILES.forEach(f=>document.documentElement.classList.toggle('has-'+f,!!(window.ART_HAS&&(ART_HAS('art/'+f+'.png')||ART_HAS('art/'+f+'.jpg')))));
   document.addEventListener('artlist',mark);
   const bg=f=>`background:url(art/${f}.png) center/100% 100% no-repeat!important;box-shadow:none!important;border:0!important;border-radius:0!important;clip-path:none!important`;
@@ -8946,6 +8946,8 @@ ${[['zones','hs_button_zones','hs_buttoncontainer_left','l'],['battle','hs_battl
 html.has-${b}.has-${cn} #bar .nb[data-p=${k}]>span,html.has-${b}.has-${cn} #bar .nb[data-p=${k}]>i{visibility:hidden}`).join('\n')}
 html.has-knocked_out .kotext{width:min(calc(56*var(--vh)),270px);aspect-ratio:416/192;background:url(art/knocked_out.png) center/contain no-repeat}
 html.has-knocked_out .kotext>*{visibility:hidden}
+html.has-close_x :is(.sheet-x,.nm-x,.cc-x){background:url(art/close_x.png) center/contain no-repeat!important;border:0!important;box-shadow:none!important;border-radius:0!important;color:transparent!important;font-size:0!important;text-shadow:none!important}
+html.has-close_x :is(.sheet-x,.nm-x,.cc-x)>*{visibility:hidden}
 html.has-life .cc-st i.h,html.has-mana .cc-st i.m,html.has-attack .cc-st i.a{display:inline-block;width:1.05em;height:1.05em;vertical-align:-.15em;margin-right:3px;font-size:inherit;color:transparent!important;text-shadow:none!important;background:center/contain no-repeat}
 html.has-life .cc-st i.h{background-image:url(art/life.png)}html.has-mana .cc-st i.m{background-image:url(art/mana.png)}html.has-attack .cc-st i.a{background-image:url(art/attack.png)}
 html.has-arena_teamcard_petpane .champs .cc-card:not(.empty){background:url(art/arena_teamcard_petpane.png) center/100% 100% no-repeat!important;box-shadow:none!important;border:0!important;border-radius:0!important;aspect-ratio:280/324!important;display:flex;flex-direction:column;padding:0!important;overflow:visible}
@@ -9141,6 +9143,20 @@ html.stage-art #battle .bhp.r .bdots{margin-left:12px!important}`; document.head
   new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>{ if(n.nodeType===1) swap(n); else if(n.nodeType===3&&n.parentElement) swap(n.parentElement); }))).observe(document.documentElement,{childList:true,subtree:true,characterData:false});
   document.addEventListener('artlist',()=>{ try{ swap(document.body); if(typeof renderHUD==='function') renderHUD(); }catch(_){} });
   const c=document.createElement('style'); c.textContent='.mushimg{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}.mushimg.mushinl{display:inline-block;width:1.15em;height:1.15em;vertical-align:-.2em}'; document.head.appendChild(c); })();
+
+/* tapping an ability (no swipe): MK-style yellow card - big icon, name, description, mana badge; no cast button */
+document.addEventListener('DOMContentLoaded',()=>{ showInfo=(function(prev){ return function(id,a){ const r=prev.apply(this,arguments); try{
+  const k=SK[id], L=(a.m.skl&&a.m.skl[id])||1, c=skCost(id,L), el=document.querySelector('#abinfo'); if(!el) return r;
+  const badge=c?`<div class="abi2-cost"><b>${c}</b></div>`:'';
+  el.innerHTML=`<div class="abi-card abi2">${badge}<div class="abi2-ic">${icon(skIconKey(id),EL[k.el].c,80)}</div><div class="abi2-t"><b>${k.n}</b><p>${skillDesc(id,L)}</p></div></div>`;
+  el.onclick=()=>hideInfo(); }catch(_){} return r; }; })(showInfo); });
+(function(){ const c=document.createElement('style'); c.textContent=`#abinfo .abi2{position:relative;display:flex;align-items:center;gap:min(calc(4*var(--vh)),18px);background:linear-gradient(#fffbd2,#fbf1a8)!important;border:2.5px solid #3b2d17!important;border-radius:14px!important;box-shadow:0 3px 10px rgba(0,0,0,.35)!important;padding:min(calc(4*var(--vh)),18px) min(calc(10*var(--vh)),56px) min(calc(5*var(--vh)),22px) min(calc(4*var(--vh)),18px)!important;min-height:min(calc(34*var(--vh)),150px);box-sizing:border-box}
+#abinfo .abi2-ic{flex:none}#abinfo .abi2-ic .ic{width:min(calc(19*var(--vh)),86px)!important;height:min(calc(19*var(--vh)),86px)!important}
+#abinfo .abi2-t b{display:block;font:700 min(calc(6*var(--vh)),25px) system-ui,-apple-system,sans-serif;color:#1d1608;margin-bottom:4px}
+#abinfo .abi2-t p{margin:0;font:min(calc(4.8*var(--vh)),20px)/1.3 system-ui,-apple-system,sans-serif;color:#2a2210}
+#abinfo .abi2-cost{position:absolute;right:-6px;top:-10px;width:min(calc(14*var(--vh)),60px);height:min(calc(15.3*var(--vh)),65.6px);display:block;box-sizing:border-box;background:radial-gradient(circle at 50% 60%,#4b8ee6,#1b4fa8 70%);border-radius:50% 50% 50% 50%/60% 60% 40% 40%;color:#fff;font:min(calc(5.4*var(--vh)),24px) "Lilita One",system-ui;text-shadow:0 1px 2px rgba(0,0,0,.5)}
+html.has-mana_req #abinfo .abi2-cost{background:url(art/mana_req.png) center/contain no-repeat;border-radius:0}`; document.head.appendChild(c); })();
+(function(){ const c=document.createElement('style'); c.textContent='#abinfo .abi2-cost b{position:absolute;left:0;right:0;top:58%;transform:translateY(-50%);text-align:center;font-weight:400}'; document.head.appendChild(c); })();
 
 // ===== ART4: redraws modeled on the Monster Kingdom look (original drawings, same creatures/colors/features) =====
 const ART4={};
