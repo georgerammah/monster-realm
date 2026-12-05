@@ -121,7 +121,7 @@ function showLevelUps(){
 let MONSH=null;
 function openMon(uid){
   const m=monBy(uid); if(!m) return; ensureMon(m);
-  const sh=sheet(`<div class="prof"></div>`,{onClose:()=>{ if(MONSH&&MONSH.sh===sh) MONSH=null; render(); }});
+  const sh=sheet(`<div class="prof"></div>`,{onClose:()=>{ if(MONSH&&MONSH.sh===sh) MONSH=null; render(); try{ window.CHAMPS_REDRAW&&CHAMPS_REDRAW(); }catch(_){} }});
   MONSH={sh,uid}; drawMon();
   if(S.tut===6){ setTimeout(()=>pointAt('.eslot.open'),400); }
   else if(m.free>0 && !S.tutPts && S.tut>=8){ S.tutPts=1; persist(); setTimeout(async()=>{ await lilaSay(["Each time your monster levels up, you get points to put into its stats.","You can also make its abilities stronger by training them right here in its profile."]); pointAt('.pbtn.plus'); },400); }

@@ -4074,7 +4074,7 @@ function showLevelUps(){
 let MONSH=null;
 function openMon(uid){
   const m=monBy(uid); if(!m) return; ensureMon(m);
-  const sh=sheet(`<div class="prof"></div>`,{onClose:()=>{ if(MONSH&&MONSH.sh===sh) MONSH=null; render(); }});
+  const sh=sheet(`<div class="prof"></div>`,{onClose:()=>{ if(MONSH&&MONSH.sh===sh) MONSH=null; render(); try{ window.CHAMPS_REDRAW&&CHAMPS_REDRAW(); }catch(_){} }});
   MONSH={sh,uid}; drawMon();
   if(S.tut===6){ setTimeout(()=>pointAt('.eslot.open'),400); }
   else if(m.free>0 && !S.tutPts && S.tut>=8){ S.tutPts=1; persist(); setTimeout(async()=>{ await lilaSay(["Each time your monster levels up, you get points to put into its stats.","You can also make its abilities stronger by training them right here in its profile."]); pointAt('.pbtn.plus'); },400); }
@@ -5127,7 +5127,7 @@ function splash(){
     const loading=()=>{
     const sparks=Array.from({length:26},()=>{ const s=(.5+Math.random()*1.3).toFixed(2); return `<i class="spark glow" style="left:${Math.random()*100}%;--dx:${(Math.random()*80-40).toFixed(0)}px;--s:${s};animation-duration:${(5+Math.random()*6).toFixed(1)}s;animation-delay:-${(Math.random()*10).toFixed(1)}s"></i>`; }).join('');
     el.innerHTML=`${sparks}<div class="sp-plate"><div class="sp-mon l">${monSVG('pyrodrake',22)}</div><div class="sp-mon r">${monSVG('thundra',22)}</div><div class="sp-title"><span>Monster</span><span>Realm</span></div></div><img class="sp-logo" src="art/mk_splash105.png" alt="" draggable="false" onload="this.parentNode.classList.add('has-logo')" onerror="if(!this.dataset.f){this.dataset.f=1;this.src='art/biglogo.png'}else this.remove()">
-      <div class="ld-box"><div class="ld-t" id="sptxt">Checking Content...</div><div class="ld-bar"><i></i></div></div><div class="ld-studio">Tiny Tusk Studios</div><div class="ld-ver">v1.0 (391).0</div>`;
+      <div class="ld-box"><div class="ld-t" id="sptxt">Checking Content...</div><div class="ld-bar"><i></i></div></div><div class="ld-studio">Tiny Tusk Studios</div><div class="ld-ver">v1.0 (392).0</div>`;
     const bar=el.querySelector('.ld-bar i'), txt=el.querySelector('#sptxt');
     let done=false; const finish=()=>{ if(done) return; done=true; el.classList.add('out'); setTimeout(()=>{ el.remove(); res(); },500); };
     setTimeout(()=>{
@@ -5673,7 +5673,7 @@ PAS_IC.pounce='claw';
 // ===== Arena: Choose Your Champions -> READY -> Live Arena matchmaking =====
 function openChampions(){
   closeSub(); if(PANEL) PANEL.sh.close();
-  const sh=sheet(`<div class="tscreen champs"></div>`,{cls:'full'});
+  const sh=sheet(`<div class="tscreen champs"></div>`,{cls:'full', onClose:()=>{ if(window.CHAMPS_REDRAW===draw) window.CHAMPS_REDRAW=null; }});
   const draw=()=>{ const tm=teamMons();
     sh.body.querySelector('.champs').innerHTML=`${hubHud()}<h2 class="cc-title">Choose Your Champions</h2>
       <div class="cc-row">${[0,1,2].map(i=>{ const m=tm[i]; if(!m) return `<button class="cc-card empty" data-add="1"><span>+</span><b>Add a monster</b></button>`;
@@ -5693,6 +5693,7 @@ function openChampions(){
       c.onclick=e=>{ if(e.target.closest('.cc-x')) return; openMon(m.uid); }; });
     setTimeout(()=>sh.body.querySelectorAll('.cc-h b').forEach(b=>{ if(b.clientWidth<20) return; let f=parseFloat(getComputedStyle(b).fontSize); while(b.scrollWidth>b.clientWidth+1&&f>11){ f-=1; b.style.fontSize=f+'px'; } }),80);
   };
+  window.CHAMPS_REDRAW=draw;
   draw();
 }
 let SEARCH=null;
@@ -6796,7 +6797,7 @@ function openRestore(){
       if(!save||!save.name) return err('No game found for that code.');
       localStorage.setItem('mr-uid',code); if(ckey) localStorage.setItem('mr-key',ckey); localStorage.setItem(LS_KEY,JSON.stringify(save)); location.reload(); }catch(_){ err("Couldn't reach the server. Try again."); } }; }
 PANELS.menu=(function(prev){ return function(){ const c=myCode(); return prev()+`<div class="xfer"><b>Transfer code</b><span>Use it to move your game to another phone or to the home-screen app.</span><div class="xrow"><code id="xcode">${esc(c)}</code><button class="btn sm" id="xcopy">Copy</button></div><button class="btn ghost sm" id="xrest">Restore a game</button></div><div class="diag">${diagLine()}</div>`; }; })(PANELS.menu);
-function diagLine(){ const l=window.__lay||{}; return `v391 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
+function diagLine(){ const l=window.__lay||{}; return `v392 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
 bindView=(function(prev){ return function(v){ prev(v); v=v||document; const cp=v.querySelector('#xcopy'); if(cp) cp.onclick=()=>{ const c=myCode(); (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Copied'),()=>{ const r=document.createRange(); r.selectNodeContents(v.querySelector('#xcode')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Code selected'); }); };
   const rs=v.querySelector('#xrest'); if(rs) rs.onclick=openRestore; }; })(bindView);
 new MutationObserver(()=>{ const onb=[...document.querySelectorAll('.onb')].find(x=>!x.querySelector('#onbrst')); const go=onb&&onb.querySelector('#go'); if(!go) return; const b=document.createElement('button'); b.id='onbrst'; b.className='btn ghost sm'; b.textContent='Already playing? Restore your game'; b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); openRestore(); }; go.insertAdjacentElement('afterend',b); }).observe(document.documentElement,{childList:true,subtree:true});

@@ -19,7 +19,7 @@ function splash(){
     const loading=()=>{
     const sparks=Array.from({length:26},()=>{ const s=(.5+Math.random()*1.3).toFixed(2); return `<i class="spark glow" style="left:${Math.random()*100}%;--dx:${(Math.random()*80-40).toFixed(0)}px;--s:${s};animation-duration:${(5+Math.random()*6).toFixed(1)}s;animation-delay:-${(Math.random()*10).toFixed(1)}s"></i>`; }).join('');
     el.innerHTML=`${sparks}<div class="sp-plate"><div class="sp-mon l">${monSVG('pyrodrake',22)}</div><div class="sp-mon r">${monSVG('thundra',22)}</div><div class="sp-title"><span>Monster</span><span>Realm</span></div></div><img class="sp-logo" src="art/mk_splash105.png" alt="" draggable="false" onload="this.parentNode.classList.add('has-logo')" onerror="if(!this.dataset.f){this.dataset.f=1;this.src='art/biglogo.png'}else this.remove()">
-      <div class="ld-box"><div class="ld-t" id="sptxt">Checking Content...</div><div class="ld-bar"><i></i></div></div><div class="ld-studio">Tiny Tusk Studios</div><div class="ld-ver">v1.0 (391).0</div>`;
+      <div class="ld-box"><div class="ld-t" id="sptxt">Checking Content...</div><div class="ld-bar"><i></i></div></div><div class="ld-studio">Tiny Tusk Studios</div><div class="ld-ver">v1.0 (392).0</div>`;
     const bar=el.querySelector('.ld-bar i'), txt=el.querySelector('#sptxt');
     let done=false; const finish=()=>{ if(done) return; done=true; el.classList.add('out'); setTimeout(()=>{ el.remove(); res(); },500); };
     setTimeout(()=>{
@@ -565,7 +565,7 @@ PAS_IC.pounce='claw';
 // ===== Arena: Choose Your Champions -> READY -> Live Arena matchmaking =====
 function openChampions(){
   closeSub(); if(PANEL) PANEL.sh.close();
-  const sh=sheet(`<div class="tscreen champs"></div>`,{cls:'full'});
+  const sh=sheet(`<div class="tscreen champs"></div>`,{cls:'full', onClose:()=>{ if(window.CHAMPS_REDRAW===draw) window.CHAMPS_REDRAW=null; }});
   const draw=()=>{ const tm=teamMons();
     sh.body.querySelector('.champs').innerHTML=`${hubHud()}<h2 class="cc-title">Choose Your Champions</h2>
       <div class="cc-row">${[0,1,2].map(i=>{ const m=tm[i]; if(!m) return `<button class="cc-card empty" data-add="1"><span>+</span><b>Add a monster</b></button>`;
@@ -585,6 +585,7 @@ function openChampions(){
       c.onclick=e=>{ if(e.target.closest('.cc-x')) return; openMon(m.uid); }; });
     setTimeout(()=>sh.body.querySelectorAll('.cc-h b').forEach(b=>{ if(b.clientWidth<20) return; let f=parseFloat(getComputedStyle(b).fontSize); while(b.scrollWidth>b.clientWidth+1&&f>11){ f-=1; b.style.fontSize=f+'px'; } }),80);
   };
+  window.CHAMPS_REDRAW=draw;
   draw();
 }
 let SEARCH=null;
