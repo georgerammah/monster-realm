@@ -310,7 +310,7 @@ placeTip=function(h){
   const ic=h.querySelector('.ic')?h.querySelector('.ic').outerHTML:'';
   const tip=document.createElement('div'); tip.className='tipb tipmk '+(right?'r':'l'); tip.innerHTML=right?`<span>${body}</span>${ic}`:`${ic}<span>${body}</span>`;
   const tab=document.createElement('div'); tab.className='tipb tipmk-tab'; document.body.appendChild(tab); document.body.appendChild(tip);
-  const r=localRect(h), BR=document.body.getBoundingClientRect(); const W=isRot()?BR.height:innerWidth;
+  const r=localRect(h), BR=document.body.getBoundingClientRect(); const W=isRot()?BR.height:BR.width;
   const tabW=r.width+16, tabL=r.left-8, w=tip.offsetWidth, th=tip.offsetHeight;
   let left=right? tabL+tabW-w : tabL; left=Math.max(4,Math.min(W-w-4,left));
   let top=r.top-6-th; if(top<4) top=4;
@@ -984,7 +984,7 @@ function openRestore(){
       if(!save||!save.name) return err('No game found for that code.');
       localStorage.setItem('mr-uid',code); if(ckey) localStorage.setItem('mr-key',ckey); localStorage.setItem(LS_KEY,JSON.stringify(save)); location.reload(); }catch(_){ err("Couldn't reach the server. Try again."); } }; }
 PANELS.menu=(function(prev){ return function(){ const c=myCode(); return prev()+`<div class="xfer"><b>Transfer code</b><span>Use it to move your game to another phone or to the home-screen app.</span><div class="xrow"><code id="xcode">${esc(c)}</code><button class="btn sm" id="xcopy">Copy</button></div><button class="btn ghost sm" id="xrest">Restore a game</button></div><div class="diag">${diagLine()}</div>`; }; })(PANELS.menu);
-function diagLine(){ const l=window.__lay||{}; return `v411 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
+function diagLine(){ const l=window.__lay||{}; return `v412 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
 bindView=(function(prev){ return function(v){ prev(v); v=v||document; const cp=v.querySelector('#xcopy'); if(cp) cp.onclick=()=>{ const c=myCode(); (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Copied'),()=>{ const r=document.createRange(); r.selectNodeContents(v.querySelector('#xcode')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Code selected'); }); };
   const rs=v.querySelector('#xrest'); if(rs) rs.onclick=openRestore; }; })(bindView);
 new MutationObserver(()=>{ const onb=[...document.querySelectorAll('.onb')].find(x=>!x.querySelector('#onbrst')); const go=onb&&onb.querySelector('#go'); if(!go) return; const b=document.createElement('button'); b.id='onbrst'; b.className='btn ghost sm'; b.textContent='Already playing? Restore your game'; b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); openRestore(); }; go.insertAdjacentElement('afterend',b); }).observe(document.documentElement,{childList:true,subtree:true});
@@ -3135,11 +3135,12 @@ html.has-knocked_out .kotext{width:min(calc(56*var(--vh)),270px);aspect-ratio:41
 html.has-knocked_out .kotext>*{visibility:hidden}
 html.has-hs_button_centerbar #bar{justify-content:space-between}
 html.has-hs_button_centerbar #bar .nb.l,html.has-hs_button_centerbar #bar .nb.r{position:relative;z-index:2}
-html.has-hs_button_centerbar #bar .nb.blue:not(#z){flex:1 1 0!important;min-width:0!important;margin:0 0 calc(.8*var(--vh))!important;align-self:flex-end;height:min(calc(15*var(--vh)),66px)!important;width:auto!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;clip-path:none!important;color:transparent!important;text-shadow:none!important;font-size:0!important;background-color:transparent!important;background-repeat:no-repeat,no-repeat!important;background-size:auto 56%,300% 100%!important}
-html.has-hs_button_centerbar #bar .nb.blue:not(#z)>span,html.has-hs_button_centerbar #bar .nb.blue:not(#z)>i{visibility:hidden}
-html.has-hs_button_centerbar #bar .nb[data-p=social]:not(#z){background-image:url(art/hs_buttontext_social.png),url(art/hs_button_centerbar.png)!important;background-position:56% 46%,0% 0!important;margin-left:calc(-11*var(--vh))!important}
-html.has-hs_button_centerbar #bar .nb[data-p=menu]:not(#z){background-image:url(art/hs_buttontext_menu.png),url(art/hs_button_centerbar.png)!important;background-position:50% 46%,50% 0!important}
-html.has-hs_button_centerbar #bar .nb[data-p=shop]:not(#z){background-image:url(art/hs_buttontext_shop.png),url(art/hs_button_centerbar.png)!important;background-position:44% 46%,100% 0!important;margin-right:calc(-11*var(--vh))!important}
+html.has-hs_button_centerbar #bar .hs-mid{flex:1 1 0;min-width:0;display:flex;align-self:flex-end;height:min(calc(15*var(--vh)),66px);margin:0 calc(-11*var(--vh)) calc(.8*var(--vh));padding:0 calc(5.2*var(--vh)) 0 calc(5.2*var(--vh));box-sizing:border-box;background:url(art/hs_button_centerbar.png) center/100% 100% no-repeat}
+html.has-hs_button_centerbar #bar .hs-mid .nb.blue:not(#z){flex:1 1 0!important;min-width:0!important;height:100%!important;width:auto!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;clip-path:none!important;color:transparent!important;text-shadow:none!important;font-size:0!important;background:center 46%/auto 56% no-repeat transparent!important}
+html.has-hs_button_centerbar #bar .hs-mid .nb.blue>span,html.has-hs_button_centerbar #bar .hs-mid .nb.blue>i{visibility:hidden}
+html.has-hs_button_centerbar #bar .hs-mid .nb[data-p=social]:not(#z){background-image:url(art/hs_buttontext_social.png)!important}
+html.has-hs_button_centerbar #bar .hs-mid .nb[data-p=menu]:not(#z){background-image:url(art/hs_buttontext_menu.png)!important}
+html.has-hs_button_centerbar #bar .hs-mid .nb[data-p=shop]:not(#z){background-image:url(art/hs_buttontext_shop.png)!important}
 html.has-close_x :is(.sheet-x,.nm-x,.cc-x){background:url(art/close_x.png) center/contain no-repeat!important;border:0!important;box-shadow:none!important;border-radius:0!important;color:transparent!important;font-size:0!important;text-shadow:none!important}
 html.has-close_x :is(.sheet-x,.nm-x,.cc-x)>*{visibility:hidden}
 html.has-life .cc-st i.h,html.has-mana .cc-st i.m,html.has-attack .cc-st i.a{display:inline-block;width:1.05em;height:1.05em;vertical-align:-.15em;margin-right:3px;font-size:inherit;color:transparent!important;text-shadow:none!important;background:center/contain no-repeat}
@@ -3379,3 +3380,12 @@ html.frame169 body{position:relative;transform:translateZ(0);overflow:hidden;--s
 .prof .pabil,.prof .pab{max-width:100%!important;box-sizing:border-box!important;min-width:0!important}
 .prof .pab .pab-t,.prof .pab>div{min-width:0}`; document.head.appendChild(c); })();
 (function(){ const c=document.createElement('style'); c.textContent='html.has-profile_reset_button .rsm .rsm-c{display:flex!important;align-items:center;gap:5px;padding:3px 12px 3px 6px!important;border-radius:999px!important;width:auto!important}.rsm .rsm-c img,.rsm .rsm-c svg{width:1.3em!important;height:1.3em!important;flex:none;display:block}'; document.head.appendChild(c); })();
+
+/* home bar: the three middle buttons sit inside one center-bar picture so each label is centered in its slot */
+(function(){ const go=()=>{ const bar=document.getElementById('bar'); if(!bar||bar.querySelector('.hs-mid')) return; const bs=['social','menu','shop'].map(k=>bar.querySelector('.nb[data-p='+k+']')); if(bs.some(b=>!b)) return;
+  const w=document.createElement('div'); w.className='hs-mid'; bs[0].before(w); bs.forEach(b=>w.appendChild(b)); };
+  go(); document.addEventListener('DOMContentLoaded',go); setInterval(go,1500); })();
+/* inside the 16:9 frame, positions are measured from the frame's corner (popups, menus and tooltips land on what you tapped) */
+(function(){ const prev=localRect; localRect=function(el){ const r=prev(el); if(isRot()||!document.documentElement.classList.contains('frame169')) return r; const B=document.body.getBoundingClientRect();
+  return {left:r.left-B.left, top:r.top-B.top, right:r.right-B.left, bottom:r.bottom-B.top, width:r.width, height:r.height, x:r.left-B.left, y:r.top-B.top}; };
+})();

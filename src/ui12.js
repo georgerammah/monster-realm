@@ -19,7 +19,7 @@ function splash(){
     const loading=()=>{
     const sparks=Array.from({length:26},()=>{ const s=(.5+Math.random()*1.3).toFixed(2); return `<i class="spark glow" style="left:${Math.random()*100}%;--dx:${(Math.random()*80-40).toFixed(0)}px;--s:${s};animation-duration:${(5+Math.random()*6).toFixed(1)}s;animation-delay:-${(Math.random()*10).toFixed(1)}s"></i>`; }).join('');
     el.innerHTML=`${sparks}<div class="sp-plate"><div class="sp-mon l">${monSVG('pyrodrake',22)}</div><div class="sp-mon r">${monSVG('thundra',22)}</div><div class="sp-title"><span>Monster</span><span>Realm</span></div></div><img class="sp-logo" src="art/mk_splash105.png" alt="" draggable="false" onload="this.parentNode.classList.add('has-logo')" onerror="if(!this.dataset.f){this.dataset.f=1;this.src='art/biglogo.png'}else this.remove()">
-      <div class="ld-box"><div class="ld-t" id="sptxt">Checking Content...</div><div class="ld-bar"><i></i></div></div><div class="ld-studio">Tiny Tusk Studios</div><div class="ld-ver">v1.0 (411).0</div>`;
+      <div class="ld-box"><div class="ld-t" id="sptxt">Checking Content...</div><div class="ld-bar"><i></i></div></div><div class="ld-studio">Tiny Tusk Studios</div><div class="ld-ver">v1.0 (412).0</div>`;
     const bar=el.querySelector('.ld-bar i'), txt=el.querySelector('#sptxt');
     let done=false; const finish=()=>{ if(done) return; done=true; el.classList.add('out'); setTimeout(()=>{ el.remove(); res(); },500); };
     setTimeout(()=>{
@@ -465,7 +465,7 @@ let SUBM=null;
 function closeSub(){ if(SUBM){ SUBM.remove(); SUBM=null; document.querySelectorAll('#bar .nb.subon').forEach(x=>x.classList.remove('subon')); } }
 function openSub(key,btn){
   const was=SUBM&&SUBM.dataset.k===key; closeSub(); if(was) return;
-  const r=localRect(btn), R=isRot()?{w:document.body.getBoundingClientRect().height}:{w:innerWidth};
+  const r=localRect(btn), R=isRot()?{w:document.body.getBoundingClientRect().height}:{w:document.body.getBoundingClientRect().width||innerWidth};
   const el=document.createElement('div'); el.className='submenu'; el.dataset.k=key;
   el.innerHTML=SUBMENUS[key].map(([n],i)=>`<button class="subb" data-i="${i}">${n}</button>`).join('');
   document.body.appendChild(el);
@@ -617,7 +617,7 @@ bindTip=function(h){
   const show=e=>{ e.preventDefault(); hideTips(); const t=h.dataset.tip; if(!t) return;
     const [title,body]=t.split('|'); const tip=document.createElement('div'); tip.className='tipb';
     tip.innerHTML=`<b>${title}</b>${body?`<span>${body}</span>`:''}`; document.body.appendChild(tip);
-    const r=localRect(h), BR=document.body.getBoundingClientRect(); const W=isRot()?BR.height:innerWidth, H=isRot()?BR.width:innerHeight;
+    const r=localRect(h), BR=document.body.getBoundingClientRect(); const W=isRot()?BR.height:BR.width, H=isRot()?BR.width:innerHeight;
     const right=!!h.closest('.bhp.r'); const w=tip.offsetWidth, th=tip.offsetHeight;
     let left=right? r.left+r.width-w : r.left; left=Math.max(8,Math.min(W-w-8,left));
     let top=r.top+r.height+8; if(top+th>H-8) top=Math.max(8,r.top-th-8);
@@ -661,7 +661,7 @@ function placeTip(h){
   if(TIPH===h&&document.querySelector('.tipb')) return; TIPH=h; hideTips(); if(!h||!h.dataset.tip) return;
   const [title,body]=tipText(h); const tip=document.createElement('div'); tip.className='tipb big';
   tip.innerHTML=`<b>${title}</b>${body?`<span>${body}</span>`:''}${h.querySelector('.ic')?h.querySelector('.ic').outerHTML:''}`; document.body.appendChild(tip);
-  const r=localRect(h), BR=document.body.getBoundingClientRect(); const W=isRot()?BR.height:innerWidth, H=isRot()?BR.width:innerHeight;
+  const r=localRect(h), BR=document.body.getBoundingClientRect(); const W=isRot()?BR.height:BR.width, H=isRot()?BR.width:innerHeight;
   const right=!!h.closest('.bhp.r'); const w=tip.offsetWidth, th=tip.offsetHeight;
   let left=right? r.left+r.width-w : r.left; left=Math.max(6,Math.min(W-w-6,left));
   let top=r.top-th-10; if(top<4) top=4;
