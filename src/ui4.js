@@ -26,7 +26,7 @@ const ITEMS = {
   gauntlets:{n:'Gauntlets', cost:600, lv:12, b:{}, fx:{dnat:24}},
   hydrant:{n:'Hydrant', cost:600, lv:12, b:{}, fx:{dwat:24}},
   flamethrower:{n:'Flamethrower', cost:650, lv:12, b:{}, fx:{dfir:25}},
-  cannon:{n:'Lightning Cannon', cost:620, lv:12, b:{}, fx:{dblt:24}},
+  cannon:{n:'Electric Cannon', cost:620, lv:12, b:{}, fx:{dblt:24}},
   vest:{n:"Bob's Vest", cost:1300, lv:22, b:{}, fx:{bphys:25,belem:15}},
   diploma:{n:"Professor Goh's Diploma", cost:1500, lv:25, b:{}, fx:{belem:25,bphys:15}}
 };
