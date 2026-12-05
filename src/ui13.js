@@ -984,7 +984,7 @@ function openRestore(){
       if(!save||!save.name) return err('No game found for that code.');
       localStorage.setItem('mr-uid',code); if(ckey) localStorage.setItem('mr-key',ckey); localStorage.setItem(LS_KEY,JSON.stringify(save)); location.reload(); }catch(_){ err("Couldn't reach the server. Try again."); } }; }
 PANELS.menu=(function(prev){ return function(){ const c=myCode(); return prev()+`<div class="xfer"><b>Transfer code</b><span>Use it to move your game to another phone or to the home-screen app.</span><div class="xrow"><code id="xcode">${esc(c)}</code><button class="btn sm" id="xcopy">Copy</button></div><button class="btn ghost sm" id="xrest">Restore a game</button></div><div class="diag">${diagLine()}</div>`; }; })(PANELS.menu);
-function diagLine(){ const l=window.__lay||{}; return `v395 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
+function diagLine(){ const l=window.__lay||{}; return `v396 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
 bindView=(function(prev){ return function(v){ prev(v); v=v||document; const cp=v.querySelector('#xcopy'); if(cp) cp.onclick=()=>{ const c=myCode(); (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Copied'),()=>{ const r=document.createRange(); r.selectNodeContents(v.querySelector('#xcode')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Code selected'); }); };
   const rs=v.querySelector('#xrest'); if(rs) rs.onclick=openRestore; }; })(bindView);
 new MutationObserver(()=>{ const onb=[...document.querySelectorAll('.onb')].find(x=>!x.querySelector('#onbrst')); const go=onb&&onb.querySelector('#go'); if(!go) return; const b=document.createElement('button'); b.id='onbrst'; b.className='btn ghost sm'; b.textContent='Already playing? Restore your game'; b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); openRestore(); }; go.insertAdjacentElement('afterend',b); }).observe(document.documentElement,{childList:true,subtree:true});
@@ -3277,3 +3277,14 @@ document.addEventListener('DOMContentLoaded',()=>{ zoneScene=(function(prev){ re
 
 /* fighters stand on the ground line of the background, like MK */
 (function(){ const c=document.createElement('style'); c.textContent='#battle .fighter.solo{top:78%!important}'; document.head.appendChild(c); })();
+
+/* battle with a picture background: the whole battle screen (bars, buttons, abilities, pick box) fits inside the picture's 3:2 frame, black outside */
+(function(){ const c=document.createElement('style'); c.textContent=`html.stage-art #battle{left:calc(50% - var(--stageW)/2)!important;right:auto!important;width:var(--stageW)!important;--vw:calc(var(--stageW)/100);background-size:cover!important;box-shadow:0 0 0 100vmax #000}
+html.stage-art .pk-wrap .pk{max-width:calc(var(--stageW)*.92)!important}`; document.head.appendChild(c);
+  const sync=()=>{ const root=document.querySelector('#battle'); const on=!!(root&&root.classList.contains('bg-art')&&typeof B!=='undefined'&&B);
+    const de=document.documentElement; de.classList.toggle('stage-art',on); if(!on) return;
+    const vh=parseFloat(getComputedStyle(de).getPropertyValue('--vh'))||innerHeight/100; const vw0=root.parentElement?root.parentElement.clientWidth:innerWidth;
+    const longW=Math.max(vw0,document.body.clientWidth||0), shortH=vh*100; const W=Math.min(longW, shortH*1.5);
+    de.style.setProperty('--stageW',W+'px'); };
+  document.addEventListener('DOMContentLoaded',()=>{ renderBattle=(function(prev){ return function(){ const r=prev.apply(this,arguments); sync(); return r; }; })(renderBattle); });
+  addEventListener('resize',()=>setTimeout(sync,50)); setInterval(()=>{ if(document.documentElement.classList.contains('stage-art')&&!(typeof B!=='undefined'&&B)) document.documentElement.classList.remove('stage-art'); },1000); })();
