@@ -984,7 +984,7 @@ function openRestore(){
       if(!save||!save.name) return err('No game found for that code.');
       localStorage.setItem('mr-uid',code); if(ckey) localStorage.setItem('mr-key',ckey); localStorage.setItem(LS_KEY,JSON.stringify(save)); location.reload(); }catch(_){ err("Couldn't reach the server. Try again."); } }; }
 PANELS.menu=(function(prev){ return function(){ const c=myCode(); return prev()+`<div class="xfer"><b>Transfer code</b><span>Use it to move your game to another phone or to the home-screen app.</span><div class="xrow"><code id="xcode">${esc(c)}</code><button class="btn sm" id="xcopy">Copy</button></div><button class="btn ghost sm" id="xrest">Restore a game</button></div><div class="diag">${diagLine()}</div>`; }; })(PANELS.menu);
-function diagLine(){ const l=window.__lay||{}; return `v393 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
+function diagLine(){ const l=window.__lay||{}; return `v394 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
 bindView=(function(prev){ return function(v){ prev(v); v=v||document; const cp=v.querySelector('#xcopy'); if(cp) cp.onclick=()=>{ const c=myCode(); (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Copied'),()=>{ const r=document.createRange(); r.selectNodeContents(v.querySelector('#xcode')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Code selected'); }); };
   const rs=v.querySelector('#xrest'); if(rs) rs.onclick=openRestore; }; })(bindView);
 new MutationObserver(()=>{ const onb=[...document.querySelectorAll('.onb')].find(x=>!x.querySelector('#onbrst')); const go=onb&&onb.querySelector('#go'); if(!go) return; const b=document.createElement('button'); b.id='onbrst'; b.className='btn ghost sm'; b.textContent='Already playing? Restore your game'; b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); openRestore(); }; go.insertAdjacentElement('afterend',b); }).observe(document.documentElement,{childList:true,subtree:true});
@@ -2066,7 +2066,12 @@ setTimeout(()=>{ window.__defsReady=true; try{ const n=purgeRetired(); fixTeam()
 // the server corrects impossible numbers (and adds gifted mushrooms); take its values
 addEventListener('mr-fix',e=>{ const f=e.detail||{}; if(typeof S==='undefined'||!S) return; let gift=0;
   if(f.mush!=null){ gift=f.mush-(S.mush|0); S.mush=f.mush; } if(f.cash!=null) S.cash=f.cash;
-  if(Array.isArray(f.mons)){ const byU={}; f.mons.forEach(m=>byU[m.uid]=m); S.mons.forEach(m=>{ const n=byU[m.uid]; if(n){ m.lvl=n.lvl; m.pts=n.pts; m.free=n.free; } }); }
+  if(Array.isArray(f.mons)){ const byU={}; f.mons.forEach(m=>byU[m.uid]=m);
+    /* the server sends its copy of every monster when any one needs fixing; only take it for monsters that really break the rules,
+       so points added while that save was in flight aren't rolled back */
+    const bad=m=>{ const lv=m.lvl; if(!(lv>=1&&lv<=30&&lv===Math.floor(lv))) return true; const cap=(lv-1)*5, p=m.pts||{}, sp=(+p.atk||0)+(+p.hp||0)+(+p.mp||0);
+      if(sp<0||sp>cap||[p.atk,p.hp,p.mp].some(x=>x!=null&&(+x<0||+x!==Math.floor(+x)))) return true; const fr=+m.free||0; return fr<0||fr+sp>cap; };
+    S.mons.forEach(m=>{ const n=byU[m.uid]; if(n&&bad(m)){ m.lvl=n.lvl; m.pts=n.pts; m.free=n.free; } }); }
   try{ localStorage.setItem(LS_KEY,JSON.stringify(S)); }catch(_){} try{ renderHUD(); }catch(_){} try{ if(!B) render(); }catch(_){}
   if(gift>0) toast(`+${gift} 🍄`); });
 // this device's key doesn't match the account (e.g. a second phone set up before account keys existed)
@@ -3212,13 +3217,17 @@ document.addEventListener('pointerdown',e=>{ const r=e.target.closest&&e.target.
 /* zone backgrounds: art/zone_1.jpg (Training Camp) ... zone_20.jpg (Dante's Lab) */
 const zoneBgUrl=zi=>{ if(!ZONES[zi]) return null; const u='art/zone_'+((zi|0)+1)+'.jpg'; return window.ART_HAS&&ART_HAS(u)?u:null; };
 const ARENA_ART=null;
+/* full battle backgrounds (960x640): art/<zone name>.jpg; zone_N.jpg are the small zone-card pictures */
+const BG_ALIAS={"Training Camp":'tutorial',"Belmont Manor":'haunted_mansion',"Dante's Lab":'dantes_hideout'};
+const battleBgUrl=zi=>{ const z=ZONES[zi]; if(!z) return null; const n=BG_ALIAS[z.n]||String(z.n).toLowerCase().replace(/['’]/g,'').replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');
+  const u='art/'+n+'.jpg'; return window.ART_HAS&&ART_HAS(u)?u:null; };
 document.addEventListener('DOMContentLoaded',()=>{ renderBattle=(function(prev){ return function(){ const r=prev.apply(this,arguments); try{
-  if(!B) return r; if(B._bga===undefined){ if(B.mode==='campaign') B._bga=zoneBgUrl(B.meta&&B.meta.zi); else { const have=ZONES.map((_,i)=>i?zoneBgUrl(i):null).filter(Boolean); B._bga=have.length?have[Math.floor(Math.random()*have.length)]:null; } }
+  if(!B) return r; if(B._bga===undefined){ if(B.mode==='campaign') B._bga=battleBgUrl(B.meta&&B.meta.zi); else { const have=ZONES.map((_,i)=>i?battleBgUrl(i):null).filter(Boolean); B._bga=have.length?have[Math.floor(Math.random()*have.length)]:null; } }
   const root=document.querySelector('#battle'); if(!root) return r;
   if(!B._bga){ root.classList.remove('bg-art'); root.style.removeProperty('--bga'); return r; }
   if(root.dataset.bga!==B._bga){ root.dataset.bga=B._bga; root.style.setProperty('--bga',`url(${B._bga})`); } root.classList.add('bg-art');
   }catch(_){} return r; }; })(renderBattle); });
-(function(){ const c=document.createElement('style'); c.textContent='#battle.bg-art{background:var(--bga) center/cover no-repeat #000}#battle.bg-art .abg{visibility:hidden}'; document.head.appendChild(c); })();
+(function(){ const c=document.createElement('style'); c.textContent='#battle.bg-art{background:var(--bga) center bottom/auto 100% no-repeat #000}#battle.bg-art .abg{visibility:hidden}'; document.head.appendChild(c); })();
 
 /* zone screen uses that zone's background */
 openTasks=(function(prev){ return function(zi){ const r=prev.apply(this,arguments); try{ const u=zoneBgUrl(zi); if(u){ const f=[...document.querySelectorAll('.tfield')].pop(); const sc=f&&f.querySelector('.scene'); if(sc){ sc.style.background=`url(${u}) center/cover no-repeat`; sc.classList.add('scene-art'); } } }catch(_){} return r; }; })(openTasks);
@@ -3259,3 +3268,12 @@ document.addEventListener('DOMContentLoaded',()=>{ zoneScene=(function(prev){ re
     Object.assign(img.style,{position:'absolute',width:(W*100)+'%',height:'auto',left:((cx-scx*W)*100)+'%',top:((by-sb.b*H)*100)+'%'});
     const u=img.closest('.uart'); if(u){ u.style.position='relative'; u.style.aspectRatio=bb.w+'/'+bb.h; u.style.width='100%'; } };
   new MutationObserver(()=>document.querySelectorAll('.zs-f.sil img.ua-z:not([data-fit])').forEach(im=>{ im.dataset.fit=1; fit(im); })).observe(document.documentElement,{childList:true,subtree:true}); })();
+
+/* monster info: picture centered in its box, bigger ability symbols */
+(function(){ const c=document.createElement('style'); c.textContent=`.mi3-top .mi-art{display:flex!important;align-items:center;justify-content:center}
+.mi3-top .mi-art>.uart,.mi3-top .mi-art>svg{margin:auto!important;max-height:92%;max-width:92%}
+.pab.mkab .pab-ic .ic{width:min(calc(19*var(--vh)),80px)!important;height:min(calc(19*var(--vh)),80px)!important}
+.pab.mkab .pab-ic .ic img,.pab.mkab .pab-ic .ic svg{width:100%!important;height:100%!important}`; document.head.appendChild(c); })();
+
+/* fighters stand on the ground line of the background, like MK */
+(function(){ const c=document.createElement('style'); c.textContent='#battle .fighter.solo{top:78%!important}'; document.head.appendChild(c); })();
