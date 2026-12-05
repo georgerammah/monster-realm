@@ -984,7 +984,7 @@ function openRestore(){
       if(!save||!save.name) return err('No game found for that code.');
       localStorage.setItem('mr-uid',code); if(ckey) localStorage.setItem('mr-key',ckey); localStorage.setItem(LS_KEY,JSON.stringify(save)); location.reload(); }catch(_){ err("Couldn't reach the server. Try again."); } }; }
 PANELS.menu=(function(prev){ return function(){ const c=myCode(); return prev()+`<div class="xfer"><b>Transfer code</b><span>Use it to move your game to another phone or to the home-screen app.</span><div class="xrow"><code id="xcode">${esc(c)}</code><button class="btn sm" id="xcopy">Copy</button></div><button class="btn ghost sm" id="xrest">Restore a game</button></div><div class="diag">${diagLine()}</div>`; }; })(PANELS.menu);
-function diagLine(){ const l=window.__lay||{}; return `v410 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
+function diagLine(){ const l=window.__lay||{}; return `v411 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
 bindView=(function(prev){ return function(v){ prev(v); v=v||document; const cp=v.querySelector('#xcopy'); if(cp) cp.onclick=()=>{ const c=myCode(); (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Copied'),()=>{ const r=document.createRange(); r.selectNodeContents(v.querySelector('#xcode')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Code selected'); }); };
   const rs=v.querySelector('#xrest'); if(rs) rs.onclick=openRestore; }; })(bindView);
 new MutationObserver(()=>{ const onb=[...document.querySelectorAll('.onb')].find(x=>!x.querySelector('#onbrst')); const go=onb&&onb.querySelector('#go'); if(!go) return; const b=document.createElement('button'); b.id='onbrst'; b.className='btn ghost sm'; b.textContent='Already playing? Restore your game'; b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); openRestore(); }; go.insertAdjacentElement('afterend',b); }).observe(document.documentElement,{childList:true,subtree:true});
@@ -3373,3 +3373,9 @@ html.has-mana_req #abinfo .abi2-cost{background:url(art/mana_req.png) center/con
   document.addEventListener('DOMContentLoaded',frame); setTimeout(frame,0); setTimeout(frame,400); setTimeout(frame,1300);
   const c=document.createElement('style'); c.textContent=`html.frame169{background:#000!important}
 html.frame169 body{position:relative;transform:translateZ(0);overflow:hidden;--sa-left:0px!important;--sa-right:0px!important}`; document.head.appendChild(c); })();
+/* monster profile: no sideways scrolling; no team-swap buttons (teams are set in Choose Your Team) */
+(function(){ const c=document.createElement('style'); c.textContent=`.prof #tact{display:none!important}
+.sheet:has(.prof) .sheet-body,.sheet:has(.prof) .sbody,.prof{overflow-x:hidden!important;touch-action:pan-y}
+.prof .pabil,.prof .pab{max-width:100%!important;box-sizing:border-box!important;min-width:0!important}
+.prof .pab .pab-t,.prof .pab>div{min-width:0}`; document.head.appendChild(c); })();
+(function(){ const c=document.createElement('style'); c.textContent='html.has-profile_reset_button .rsm .rsm-c{display:flex!important;align-items:center;gap:5px;padding:3px 12px 3px 6px!important;border-radius:999px!important;width:auto!important}.rsm .rsm-c img,.rsm .rsm-c svg{width:1.3em!important;height:1.3em!important;flex:none;display:block}'; document.head.appendChild(c); })();
