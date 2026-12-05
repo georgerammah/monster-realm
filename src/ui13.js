@@ -984,7 +984,7 @@ function openRestore(){
       if(!save||!save.name) return err('No game found for that code.');
       localStorage.setItem('mr-uid',code); if(ckey) localStorage.setItem('mr-key',ckey); localStorage.setItem(LS_KEY,JSON.stringify(save)); location.reload(); }catch(_){ err("Couldn't reach the server. Try again."); } }; }
 PANELS.menu=(function(prev){ return function(){ const c=myCode(); return prev()+`<div class="xfer"><b>Transfer code</b><span>Use it to move your game to another phone or to the home-screen app.</span><div class="xrow"><code id="xcode">${esc(c)}</code><button class="btn sm" id="xcopy">Copy</button></div><button class="btn ghost sm" id="xrest">Restore a game</button></div><div class="diag">${diagLine()}</div>`; }; })(PANELS.menu);
-function diagLine(){ const l=window.__lay||{}; return `v374 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
+function diagLine(){ const l=window.__lay||{}; return `v375 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
 bindView=(function(prev){ return function(v){ prev(v); v=v||document; const cp=v.querySelector('#xcopy'); if(cp) cp.onclick=()=>{ const c=myCode(); (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Copied'),()=>{ const r=document.createRange(); r.selectNodeContents(v.querySelector('#xcode')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Code selected'); }); };
   const rs=v.querySelector('#xrest'); if(rs) rs.onclick=openRestore; }; })(bindView);
 new MutationObserver(()=>{ const onb=[...document.querySelectorAll('.onb')].find(x=>!x.querySelector('#onbrst')); const go=onb&&onb.querySelector('#go'); if(!go) return; const b=document.createElement('button'); b.id='onbrst'; b.className='btn ghost sm'; b.textContent='Already playing? Restore your game'; b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); openRestore(); }; go.insertAdjacentElement('afterend',b); }).observe(document.documentElement,{childList:true,subtree:true});
@@ -3104,7 +3104,7 @@ html body .bhub .bh-body{gap:0!important;justify-content:flex-start!important;pa
 
 /* button + tooltip artwork from the art folder */
 (function(){
-  const FILES=['button_back','button_autofight','button_autofight_dim','button_battlemenu','button_battlemenu_inspectenemy','button_battlemenu_inspectself','button_battlemenu_flee','buff_tooltip','buff_tooltipr','homescreen_button_menu','homescreen_button_shop','homescreen_button_social'];
+  const FILES=['button_back','button_autofight','button_autofight_dim','button_battlemenu','button_battlemenu_inspectenemy','button_battlemenu_inspectself','button_battlemenu_flee','buff_tooltip','buff_tooltipr','homescreen_button_menu','homescreen_button_shop','homescreen_button_social','hs_button_zones','hs_buttoncontainer_left','hs_battlebutton','hs_buttoncontainer_right'];
   const mark=()=>FILES.forEach(f=>document.documentElement.classList.toggle('has-'+f,!!(window.ART_HAS&&ART_HAS('art/'+f+'.png'))));
   document.addEventListener('artlist',mark);
   const bg=f=>`background:url(art/${f}.png) center/100% 100% no-repeat!important;box-shadow:none!important;border:0!important;border-radius:0!important;clip-path:none!important`;
@@ -3124,6 +3124,8 @@ html.has-button_battlemenu_inspectself .bm-b[data-bm=self]{${bg('button_battleme
 html.has-button_battlemenu_inspectenemy .bm-b[data-bm=enemy]{${bg('button_battlemenu_inspectenemy')}}
 ${['menu','shop','social'].map(k=>`html.has-homescreen_button_${k} #bar .nb[data-p=${k}]{background:url(art/homescreen_button_${k}.png) center/contain no-repeat!important;border:0!important;box-shadow:none!important;${hide}}
 html.has-homescreen_button_${k} #bar .nb[data-p=${k}]>span,html.has-homescreen_button_${k} #bar .nb[data-p=${k}]>i{visibility:hidden}`).join('\n')}
+${[['zones','hs_button_zones','hs_buttoncontainer_left','l'],['battle','hs_battlebutton','hs_buttoncontainer_right','r']].map(([k,b,cn,side])=>`html.has-${b}.has-${cn} #bar .nb[data-p=${k}]{background:url(art/${b}.png) center 30%/96% auto no-repeat,url(art/${cn}.png) ${side==='l'?'left':'right'} bottom/100% 100% no-repeat!important;border:0!important;box-shadow:none!important;clip-path:none!important;border-radius:0!important;flex:none!important;height:min(calc(19*var(--vh)),84px)!important;width:auto!important;aspect-ratio:228/94;margin:0!important;padding:0!important;align-self:flex-end;${hide}}
+html.has-${b}.has-${cn} #bar .nb[data-p=${k}]>span,html.has-${b}.has-${cn} #bar .nb[data-p=${k}]>i{visibility:hidden}`).join('\n')}
 html.has-buff_tooltip .tipmk.l,html.has-buff_tooltipr .tipmk.r{background:none!important;box-shadow:none!important}
 html.has-buff_tooltip .tipmk-tab.l-art,html.has-buff_tooltipr .tipmk-tab.r-art{display:none!important}
 .tipb.tipart{position:fixed;z-index:199;pointer-events:none;border-style:solid;box-sizing:border-box;background:none!important;box-shadow:none!important;padding:0!important;max-width:none!important;border-radius:0!important;animation:none}`;
@@ -3147,3 +3149,8 @@ html.has-buff_tooltip .tipmk-tab.l-art,html.has-buff_tooltipr .tipmk-tab.r-art{d
     document.body.appendChild(o);
   }catch(_){} }; })(placeTip);
 })();
+
+/* profile pictures: art/icon_1.png ... icon_N.png (picture i+1 is choice i) */
+(function(){ const fallback=window.iconSVG; while(ICONS.length<39) ICONS.push(ICONS[ICONS.length%18]);
+  window.iconSVG=i=>{ const u='art/icon_'+((i|0)+1)+'.png'; return window.ART_HAS&&ART_HAS(u)?`<img class="avimg" src="${u}" alt="" draggable="false">`:fallback(i); };
+  const c=document.createElement('style'); c.textContent='.avimg{display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit;pointer-events:none}'; document.head.appendChild(c); })();
