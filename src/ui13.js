@@ -984,7 +984,7 @@ function openRestore(){
       if(!save||!save.name) return err('No game found for that code.');
       localStorage.setItem('mr-uid',code); if(ckey) localStorage.setItem('mr-key',ckey); localStorage.setItem(LS_KEY,JSON.stringify(save)); location.reload(); }catch(_){ err("Couldn't reach the server. Try again."); } }; }
 PANELS.menu=(function(prev){ return function(){ const c=myCode(); return prev()+`<div class="xfer"><b>Transfer code</b><span>Use it to move your game to another phone or to the home-screen app.</span><div class="xrow"><code id="xcode">${esc(c)}</code><button class="btn sm" id="xcopy">Copy</button></div><button class="btn ghost sm" id="xrest">Restore a game</button></div><div class="diag">${diagLine()}</div>`; }; })(PANELS.menu);
-function diagLine(){ const l=window.__lay||{}; return `v386 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
+function diagLine(){ const l=window.__lay||{}; return `v387 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
 bindView=(function(prev){ return function(v){ prev(v); v=v||document; const cp=v.querySelector('#xcopy'); if(cp) cp.onclick=()=>{ const c=myCode(); (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Copied'),()=>{ const r=document.createRange(); r.selectNodeContents(v.querySelector('#xcode')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Code selected'); }); };
   const rs=v.querySelector('#xrest'); if(rs) rs.onclick=openRestore; }; })(bindView);
 new MutationObserver(()=>{ const onb=[...document.querySelectorAll('.onb')].find(x=>!x.querySelector('#onbrst')); const go=onb&&onb.querySelector('#go'); if(!go) return; const b=document.createElement('button'); b.id='onbrst'; b.className='btn ghost sm'; b.textContent='Already playing? Restore your game'; b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); openRestore(); }; go.insertAdjacentElement('afterend',b); }).observe(document.documentElement,{childList:true,subtree:true});
@@ -3104,7 +3104,7 @@ html body .bhub .bh-body{gap:0!important;justify-content:flex-start!important;pa
 
 /* button + tooltip artwork from the art folder */
 (function(){
-  const FILES=['button_back','button_autofight','button_autofight_dim','button_battlemenu','button_battlemenu_inspectenemy','button_battlemenu_inspectself','button_battlemenu_flee','buff_tooltip','buff_tooltipr','homescreen_button_menu','homescreen_button_shop','homescreen_button_social','hs_button_zones','hs_buttoncontainer_left','hs_battlebutton','hs_buttoncontainer_right','knocked_out','level_30','level','livearena_battletext','livearena_battletextcontainer','livearena_readybutton','livearena_readybutton_lit','livearena_readybutton_searching','livearena_vstext','mailbox','petswap','petswap_dim','profile_reset_button','profile_sell_button','shop_background','statbutton_minus','statbutton_plus'];
+  const FILES=['button_back','button_autofight','button_autofight_dim','button_battlemenu','button_battlemenu_inspectenemy','button_battlemenu_inspectself','button_battlemenu_flee','buff_tooltip','buff_tooltipr','homescreen_button_menu','homescreen_button_shop','homescreen_button_social','hs_button_zones','hs_buttoncontainer_left','hs_battlebutton','hs_buttoncontainer_right','knocked_out','level_30','level','livearena_battletext','livearena_battletextcontainer','livearena_readybutton','livearena_readybutton_lit','livearena_readybutton_searching','livearena_vstext','mailbox','petswap','petswap_dim','profile_reset_button','profile_sell_button','shop_background','statbutton_minus','statbutton_plus','visit_shop'];
   const mark=()=>FILES.forEach(f=>document.documentElement.classList.toggle('has-'+f,!!(window.ART_HAS&&(ART_HAS('art/'+f+'.png')||ART_HAS('art/'+f+'.jpg')))));
   document.addEventListener('artlist',mark);
   const bg=f=>`background:url(art/${f}.png) center/100% 100% no-repeat!important;box-shadow:none!important;border:0!important;border-radius:0!important;clip-path:none!important`;
@@ -3128,6 +3128,8 @@ ${[['zones','hs_button_zones','hs_buttoncontainer_left','l'],['battle','hs_battl
 html.has-${b}.has-${cn} #bar .nb[data-p=${k}]>span,html.has-${b}.has-${cn} #bar .nb[data-p=${k}]>i{visibility:hidden}`).join('\n')}
 html.has-knocked_out .kotext{width:min(calc(56*var(--vh)),270px);aspect-ratio:416/192;background:url(art/knocked_out.png) center/contain no-repeat}
 html.has-knocked_out .kotext>*{visibility:hidden}
+html.has-visit_shop .shopbanner:not(#z){background:url(art/visit_shop.png) center/100% 100% no-repeat!important;box-shadow:none!important;border:0!important;border-radius:0!important;color:transparent!important;text-shadow:none!important;font-size:0!important;height:auto!important;aspect-ratio:714/126;padding:0!important}
+html.has-visit_shop .shopbanner:not(#z)>svg{visibility:hidden}
 html.has-statbutton_minus .pbtn.minus:not(#z),html.has-statbutton_plus .pbtn.plus:not(#z){background-color:transparent!important;background-position:center!important;background-size:100% 100%!important;background-repeat:no-repeat!important;box-shadow:none!important;border:0!important;border-radius:0!important;color:transparent!important;text-shadow:none!important;width:auto!important;aspect-ratio:79/60}
 html.has-statbutton_minus .pbtn.minus:not(#z){background-image:url(art/statbutton_minus.png)!important}
 html.has-statbutton_plus .pbtn.plus:not(#z){background-image:url(art/statbutton_plus.png)!important}
@@ -3207,9 +3209,18 @@ document.addEventListener('pointerdown',e=>{ const r=e.target.closest&&e.target.
 (()=>{ let last=null; const sync=()=>{ const on=!!document.querySelector('.srch'); document.querySelectorAll('.cc-ready').forEach(r=>{ if(r.classList.contains('searching')!==on) r.classList.toggle('searching',on); }); }; new MutationObserver(sync).observe(document.body||document.documentElement,{childList:true,subtree:true}); })();
 
 /* arena battle backgrounds: one picked at random per battle from the art folder */
-const ARENA_ART=['lost_city','luna_woods','mochi_beach','peppermint_forest','sora_grasslands'];
+/* zone backgrounds: art/zone_1.jpg (Training Camp) ... zone_20.jpg (Dante's Lab) */
+const zoneBgUrl=zi=>{ if(!ZONES[zi]) return null; const u='art/zone_'+((zi|0)+1)+'.jpg'; return window.ART_HAS&&ART_HAS(u)?u:null; };
+const ARENA_ART=null;
 document.addEventListener('DOMContentLoaded',()=>{ renderBattle=(function(prev){ return function(){ const r=prev.apply(this,arguments); try{
-  if(!B||B.mode==='campaign') return r; if(B._bga===undefined){ const have=ARENA_ART.map(n=>'art/'+n+'.jpg').filter(u=>window.ART_HAS&&ART_HAS(u)); B._bga=have.length?have[Math.floor(Math.random()*have.length)]:null; }
+  if(!B) return r; if(B._bga===undefined){ if(B.mode==='campaign') B._bga=zoneBgUrl(B.meta&&B.meta.zi); else { const have=ZONES.map((_,i)=>i?zoneBgUrl(i):null).filter(Boolean); B._bga=have.length?have[Math.floor(Math.random()*have.length)]:null; } }
   if(!B._bga) return r; const g=document.querySelector('#battle .abg'); if(g&&!g.classList.contains('abg-art')){ g.classList.add('abg-art'); g.style.background=`url(${B._bga}) center/cover no-repeat`; }
   }catch(_){} return r; }; })(renderBattle); });
 (function(){ const c=document.createElement('style'); c.textContent='.abg.abg-art>svg{visibility:hidden}'; document.head.appendChild(c); })();
+
+/* zone screen uses that zone's background */
+openTasks=(function(prev){ return function(zi){ const r=prev.apply(this,arguments); try{ const u=zoneBgUrl(zi); if(u){ const f=[...document.querySelectorAll('.tfield')].pop(); const sc=f&&f.querySelector('.scene'); if(sc){ sc.style.background=`url(${u}) center/cover no-repeat`; sc.classList.add('scene-art'); } } }catch(_){} return r; }; })(openTasks);
+(function(){ const c=document.createElement('style'); c.textContent='.scene.scene-art>*:not(.pet):not(button){visibility:hidden}'; document.head.appendChild(c); })();
+
+/* zone cards (zone select, team screen) show the zone's picture */
+document.addEventListener('DOMContentLoaded',()=>{ zoneArt=(function(prev){ return function(zi){ const u=zoneBgUrl(zi); return u?`<div class="zart scn zart-img" style="background:url(${u}) center/cover no-repeat"></div>`:prev(zi); }; })(zoneArt); });
