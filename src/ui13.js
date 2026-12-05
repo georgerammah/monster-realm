@@ -984,7 +984,7 @@ function openRestore(){
       if(!save||!save.name) return err('No game found for that code.');
       localStorage.setItem('mr-uid',code); if(ckey) localStorage.setItem('mr-key',ckey); localStorage.setItem(LS_KEY,JSON.stringify(save)); location.reload(); }catch(_){ err("Couldn't reach the server. Try again."); } }; }
 PANELS.menu=(function(prev){ return function(){ const c=myCode(); return prev()+`<div class="xfer"><b>Transfer code</b><span>Use it to move your game to another phone or to the home-screen app.</span><div class="xrow"><code id="xcode">${esc(c)}</code><button class="btn sm" id="xcopy">Copy</button></div><button class="btn ghost sm" id="xrest">Restore a game</button></div><div class="diag">${diagLine()}</div>`; }; })(PANELS.menu);
-function diagLine(){ const l=window.__lay||{}; return `v380 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
+function diagLine(){ const l=window.__lay||{}; return `v381 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
 bindView=(function(prev){ return function(v){ prev(v); v=v||document; const cp=v.querySelector('#xcopy'); if(cp) cp.onclick=()=>{ const c=myCode(); (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Copied'),()=>{ const r=document.createRange(); r.selectNodeContents(v.querySelector('#xcode')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Code selected'); }); };
   const rs=v.querySelector('#xrest'); if(rs) rs.onclick=openRestore; }; })(bindView);
 new MutationObserver(()=>{ const onb=[...document.querySelectorAll('.onb')].find(x=>!x.querySelector('#onbrst')); const go=onb&&onb.querySelector('#go'); if(!go) return; const b=document.createElement('button'); b.id='onbrst'; b.className='btn ghost sm'; b.textContent='Already playing? Restore your game'; b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); openRestore(); }; go.insertAdjacentElement('afterend',b); }).observe(document.documentElement,{childList:true,subtree:true});
@@ -3104,7 +3104,7 @@ html body .bhub .bh-body{gap:0!important;justify-content:flex-start!important;pa
 
 /* button + tooltip artwork from the art folder */
 (function(){
-  const FILES=['button_back','button_autofight','button_autofight_dim','button_battlemenu','button_battlemenu_inspectenemy','button_battlemenu_inspectself','button_battlemenu_flee','buff_tooltip','buff_tooltipr','homescreen_button_menu','homescreen_button_shop','homescreen_button_social','hs_button_zones','hs_buttoncontainer_left','hs_battlebutton','hs_buttoncontainer_right','knocked_out','level_30','level'];
+  const FILES=['button_back','button_autofight','button_autofight_dim','button_battlemenu','button_battlemenu_inspectenemy','button_battlemenu_inspectself','button_battlemenu_flee','buff_tooltip','buff_tooltipr','homescreen_button_menu','homescreen_button_shop','homescreen_button_social','hs_button_zones','hs_buttoncontainer_left','hs_battlebutton','hs_buttoncontainer_right','knocked_out','level_30','level','livearena_battletext','livearena_battletextcontainer'];
   const mark=()=>FILES.forEach(f=>document.documentElement.classList.toggle('has-'+f,!!(window.ART_HAS&&ART_HAS('art/'+f+'.png'))));
   document.addEventListener('artlist',mark);
   const bg=f=>`background:url(art/${f}.png) center/100% 100% no-repeat!important;box-shadow:none!important;border:0!important;border-radius:0!important;clip-path:none!important`;
@@ -3128,6 +3128,9 @@ ${[['zones','hs_button_zones','hs_buttoncontainer_left','l'],['battle','hs_battl
 html.has-${b}.has-${cn} #bar .nb[data-p=${k}]>span,html.has-${b}.has-${cn} #bar .nb[data-p=${k}]>i{visibility:hidden}`).join('\n')}
 html.has-knocked_out .kotext{width:min(calc(56*var(--vh)),270px);aspect-ratio:416/192;background:url(art/knocked_out.png) center/contain no-repeat}
 html.has-knocked_out .kotext>*{visibility:hidden}
+html.has-livearena_battletextcontainer .iv-band.top.iv-live{background:url(art/livearena_battletextcontainer.png) center/100% 100% no-repeat!important;border:0!important;box-shadow:none!important;padding:0!important;position:relative;height:min(calc(22*var(--vh)),13vw);overflow:visible}
+html.has-livearena_battletext .iv-band.top.iv-live .iv-title{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);height:150%;aspect-ratio:823/176;background:url(art/livearena_battletext.png) center/contain no-repeat;animation:none;font-size:0!important}
+html.has-livearena_battletext .iv-band.top.iv-live .iv-title>*{display:none}
 html.has-level_30 .lvb.mast,html.has-level_30 .lvb.mst{background:url(art/level_30.png) center/contain no-repeat!important;box-shadow:none!important;border:0!important;border-radius:0!important;color:transparent!important}
 html.has-level .lvb:not(.mast):not(.mst){background:url(art/level.png) center/100% 100% no-repeat!important;padding:0 1px!important;min-width:0;width:auto;aspect-ratio:56/60;box-shadow:none!important;border:0!important;border-radius:0!important;color:#fff!important;text-shadow:0 1px 1px rgba(0,0,0,.6),0 0 2px rgba(0,0,0,.5)}
 html.has-level_30 .lvb.mast>svg,html.has-level_30 .lvb.mst>svg{visibility:hidden}
@@ -3177,3 +3180,6 @@ html.has-item_0 .pitem[data-pi=""]{background-image:url(art/item_0.png)!importan
   fledPopup=(function(prev){ return function(){ window.LILA_MOOD='angry'; const r=prev.apply(this,arguments); window.LILA_MOOD=''; return r; }; })(fledPopup);
   const c=document.createElement('style'); c.textContent=`.lila-por .lila-img{display:block;width:130%;max-width:none;height:auto;margin-left:-15%;pointer-events:none}
 .zd-lila .lila-img,.fp-lila .lila-img,.story-lila .lila-img{display:block;width:100%;height:100%;object-fit:contain;object-position:bottom;pointer-events:none}`; document.head.appendChild(c); })();
+
+/* live arena intro: mark the band so its artwork can show */
+new MutationObserver(()=>{ document.querySelectorAll('.intro .iv-band.top:not(.iv-mk)').forEach(t=>{ t.classList.add('iv-mk'); if(typeof B!=='undefined'&&B&&B.mode==='pvp'&&!B.spar) t.classList.add('iv-live'); }); }).observe(document.documentElement,{childList:true,subtree:true});
