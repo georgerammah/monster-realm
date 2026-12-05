@@ -664,7 +664,7 @@ renderBattle=(function(prev){ return function(){
   let n=0; const iv=setInterval(()=>{ if(give()||++n>40) clearInterval(iv); },1500); })();
 
 // home yard: a tap opens the monster actually drawn under your finger (overlapping monsters no longer steal taps)
-document.addEventListener('click',e=>{ if(!e.isTrusted) return; const t=e.target; if(t.closest&&t.closest('.pet.roam')) return; if(!(t.closest&&t.closest('#view'))||document.querySelector('#battle')||document.querySelector('.sheet')) return;
+document.addEventListener('click',e=>{ if(!e.isTrusted) return; const t=e.target; if(t.closest&&t.closest('.pet.roam')) return; if(!(t.closest&&t.closest('#view'))||(typeof B!=='undefined'&&B)||document.querySelector('.sheet')) return;
   if(t.closest&&t.closest('button,a,input,.sheet,.hbar,[data-go]')) return;
   const x=e.clientX, y=e.clientY; let best=null, bd=1e9;
   document.querySelectorAll('.pet.roam').forEach(p=>{ const r=p.getBoundingClientRect(); const pad=8;
@@ -984,7 +984,7 @@ function openRestore(){
       if(!save||!save.name) return err('No game found for that code.');
       localStorage.setItem('mr-uid',code); if(ckey) localStorage.setItem('mr-key',ckey); localStorage.setItem(LS_KEY,JSON.stringify(save)); location.reload(); }catch(_){ err("Couldn't reach the server. Try again."); } }; }
 PANELS.menu=(function(prev){ return function(){ const c=myCode(); return prev()+`<div class="xfer"><b>Transfer code</b><span>Use it to move your game to another phone or to the home-screen app.</span><div class="xrow"><code id="xcode">${esc(c)}</code><button class="btn sm" id="xcopy">Copy</button></div><button class="btn ghost sm" id="xrest">Restore a game</button></div><div class="diag">${diagLine()}</div>`; }; })(PANELS.menu);
-function diagLine(){ const l=window.__lay||{}; return `v387 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
+function diagLine(){ const l=window.__lay||{}; return `v388 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
 bindView=(function(prev){ return function(v){ prev(v); v=v||document; const cp=v.querySelector('#xcopy'); if(cp) cp.onclick=()=>{ const c=myCode(); (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Copied'),()=>{ const r=document.createRange(); r.selectNodeContents(v.querySelector('#xcode')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Code selected'); }); };
   const rs=v.querySelector('#xrest'); if(rs) rs.onclick=openRestore; }; })(bindView);
 new MutationObserver(()=>{ const onb=[...document.querySelectorAll('.onb')].find(x=>!x.querySelector('#onbrst')); const go=onb&&onb.querySelector('#go'); if(!go) return; const b=document.createElement('button'); b.id='onbrst'; b.className='btn ghost sm'; b.textContent='Already playing? Restore your game'; b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); openRestore(); }; go.insertAdjacentElement('afterend',b); }).observe(document.documentElement,{childList:true,subtree:true});
@@ -3224,3 +3224,6 @@ openTasks=(function(prev){ return function(zi){ const r=prev.apply(this,argument
 
 /* zone cards (zone select, team screen) show the zone's picture */
 document.addEventListener('DOMContentLoaded',()=>{ zoneArt=(function(prev){ return function(zi){ const u=zoneBgUrl(zi); return u?`<div class="zart scn zart-img" style="background:url(${u}) center/cover no-repeat"></div>`:prev(zi); }; })(zoneArt); });
+
+/* home yard: monsters drawn with art pictures take taps too */
+(function(){ const c=document.createElement('style'); c.textContent='.pet .uart,.pet .uart img{pointer-events:auto!important}'; document.head.appendChild(c); })();
