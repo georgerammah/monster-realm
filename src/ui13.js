@@ -984,7 +984,7 @@ function openRestore(){
       if(!save||!save.name) return err('No game found for that code.');
       localStorage.setItem('mr-uid',code); if(ckey) localStorage.setItem('mr-key',ckey); localStorage.setItem(LS_KEY,JSON.stringify(save)); location.reload(); }catch(_){ err("Couldn't reach the server. Try again."); } }; }
 PANELS.menu=(function(prev){ return function(){ const c=myCode(); return prev()+`<div class="xfer"><b>Transfer code</b><span>Use it to move your game to another phone or to the home-screen app.</span><div class="xrow"><code id="xcode">${esc(c)}</code><button class="btn sm" id="xcopy">Copy</button></div><button class="btn ghost sm" id="xrest">Restore a game</button></div><div class="diag">${diagLine()}</div>`; }; })(PANELS.menu);
-function diagLine(){ const l=window.__lay||{}; return `v375 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
+function diagLine(){ const l=window.__lay||{}; return `v376 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
 bindView=(function(prev){ return function(v){ prev(v); v=v||document; const cp=v.querySelector('#xcopy'); if(cp) cp.onclick=()=>{ const c=myCode(); (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Copied'),()=>{ const r=document.createRange(); r.selectNodeContents(v.querySelector('#xcode')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Code selected'); }); };
   const rs=v.querySelector('#xrest'); if(rs) rs.onclick=openRestore; }; })(bindView);
 new MutationObserver(()=>{ const onb=[...document.querySelectorAll('.onb')].find(x=>!x.querySelector('#onbrst')); const go=onb&&onb.querySelector('#go'); if(!go) return; const b=document.createElement('button'); b.id='onbrst'; b.className='btn ghost sm'; b.textContent='Already playing? Restore your game'; b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); openRestore(); }; go.insertAdjacentElement('afterend',b); }).observe(document.documentElement,{childList:true,subtree:true});
@@ -3154,3 +3154,12 @@ html.has-buff_tooltip .tipmk-tab.l-art,html.has-buff_tooltipr .tipmk-tab.r-art{d
 (function(){ const fallback=window.iconSVG; while(ICONS.length<39) ICONS.push(ICONS[ICONS.length%18]);
   window.iconSVG=i=>{ const u='art/icon_'+((i|0)+1)+'.png'; return window.ART_HAS&&ART_HAS(u)?`<img class="avimg" src="${u}" alt="" draggable="false">`:fallback(i); };
   const c=document.createElement('style'); c.textContent='.avimg{display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit;pointer-events:none}'; document.head.appendChild(c); })();
+
+/* item pictures: art/item_N.png (numbers from the Items tab); item_0.png is the remove-item button */
+const ITEM_NUM={hydrant:140,gauntlets:141,lifebowl:146,manabowl:147,manawood:1000,manaplant:1010,leaf:2000,bone:3000,collar:3003,blade:5000,vest:5001,diploma:5002};
+document.addEventListener('DOMContentLoaded',()=>{ itemSVG=(function(prev){ return function(id){ const n=ITEM_NUM[id], u=n!=null&&('art/item_'+n+'.png');
+  return u&&window.ART_HAS&&ART_HAS(u)?`<img class="itimg" src="${u}" alt="" draggable="false">`:prev(id); }; })(itemSVG); });
+(function(){ const FILES=['item_0']; const mark=()=>FILES.forEach(f=>document.documentElement.classList.toggle('has-'+f,!!(window.ART_HAS&&ART_HAS('art/'+f+'.png')))); document.addEventListener('artlist',mark);
+  const c=document.createElement('style'); c.textContent=`.itimg{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
+html.has-item_0 .pitem[data-pi=""]>svg{visibility:hidden}
+html.has-item_0 .pitem[data-pi=""]{background-image:url(art/item_0.png)!important;background-position:center!important;background-size:70% auto!important;background-repeat:no-repeat!important}`; document.head.appendChild(c); })();
