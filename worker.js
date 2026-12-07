@@ -2,6 +2,21 @@
 export class Room {
   constructor(state){ this.state = state; }
   async fetch(req){
+    // a player's mailbox (feeding notices etc.): POST adds a message, GET lists them
+    if (req.headers.get('Upgrade') !== 'websocket') {
+      const H = {'content-type':'application/json','cache-control':'no-store'};
+      let list = (await this.state.storage.get('m')) || [];
+      if (req.method === 'POST') {
+        let m = null; try { m = await req.json(); } catch (_) {}
+        if (!m || typeof m !== 'object') return new Response('{"ok":0}', {status:400, headers:H});
+        const clean = {id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), t: Date.now(), k: String(m.k || '').slice(0, 20), from: String(m.from || '').slice(0, 16), n: Math.max(0, Math.min(9, m.n | 0))};
+        // one feeding notice per trainer per day
+        if (clean.k === 'feed' && list.some(x => x.k === 'feed' && x.from.toLowerCase() === clean.from.toLowerCase() && clean.t - x.t < 20 * 3600 * 1000)) return new Response('{"ok":1,"dup":1}', {headers:H});
+        list.push(clean); list = list.slice(-60); await this.state.storage.put('m', list);
+        return new Response('{"ok":1}', {headers:H});
+      }
+      return new Response(JSON.stringify({ok:1, m:list}), {headers:H});
+    }
     const pair = new WebSocketPair(); const [client, server] = Object.values(pair);
     this.state.acceptWebSocket(server);
     return new Response(null, {status: 101, webSocket: client});
@@ -21,6 +36,8 @@ export default {
       if (req.headers.get('Upgrade') !== 'websocket') return new Response('websocket only', {status: 426});
       return env.ROOMS.get(env.ROOMS.idFromName(m[1])).fetch(req);
     }
+    const mb = u.pathname.match(/^\/mail\/([A-Za-z0-9_-]{6,64})$/);
+    if (mb && (req.method === 'GET' || req.method === 'POST')) return env.ROOMS.get(env.ROOMS.idFromName('mail-' + mb[1])).fetch(req);
     return env.ASSETS.fetch(req);
   }
 };
