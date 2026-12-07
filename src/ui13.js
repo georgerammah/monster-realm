@@ -984,7 +984,7 @@ function openRestore(){
       if(!save||!save.name) return err('No game found for that code.');
       localStorage.setItem('mr-uid',code); if(ckey) localStorage.setItem('mr-key',ckey); localStorage.setItem(LS_KEY,JSON.stringify(save)); location.reload(); }catch(_){ err("Couldn't reach the server. Try again."); } }; }
 PANELS.menu=(function(prev){ return function(){ const c=myCode(); return prev()+`<div class="xfer"><b>Transfer code</b><span>Use it to move your game to another phone or to the home-screen app.</span><div class="xrow"><code id="xcode">${esc(c)}</code><button class="btn sm" id="xcopy">Copy</button></div><button class="btn ghost sm" id="xrest">Restore a game</button></div><div class="diag">${diagLine()}</div>`; }; })(PANELS.menu);
-function diagLine(){ const l=window.__lay||{}; return `v422 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
+function diagLine(){ const l=window.__lay||{}; return `v423 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
 bindView=(function(prev){ return function(v){ prev(v); v=v||document; const cp=v.querySelector('#xcopy'); if(cp) cp.onclick=()=>{ const c=myCode(); (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Copied'),()=>{ const r=document.createRange(); r.selectNodeContents(v.querySelector('#xcode')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Code selected'); }); };
   const rs=v.querySelector('#xrest'); if(rs) rs.onclick=openRestore; }; })(bindView);
 new MutationObserver(()=>{ const onb=[...document.querySelectorAll('.onb')].find(x=>!x.querySelector('#onbrst')); const go=onb&&onb.querySelector('#go'); if(!go) return; const b=document.createElement('button'); b.id='onbrst'; b.className='btn ghost sm'; b.textContent='Already playing? Restore your game'; b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); openRestore(); }; go.insertAdjacentElement('afterend',b); }).observe(document.documentElement,{childList:true,subtree:true});
@@ -3430,3 +3430,8 @@ html.has-hs_mymonsters #myteam:not(#z)>*{visibility:hidden}`; document.head.appe
   return `html.has-${f} .hbar.${k} .ico{position:relative;overflow:visible!important;color:transparent!important;font-size:0!important}
 html.has-${f} .hbar.${k} .ico>*{visibility:hidden}
 html.has-${f} .hbar.${k} .ico::after{content:'';position:absolute;left:50%;top:50%;width:120%;height:120%;transform:translate(-50%,-50%);background:url(art/${f}.png) center/contain no-repeat}`; }).join('\n'); document.head.appendChild(c); })();
+/* HUD: mushroom bar is the same width as the money bar, right-aligned under it (MK layout) */
+(function(){ const fit=()=>{ const c=document.querySelector('#hud .hbar.cash'), m=document.querySelector('#hud .hbar.shrooms'); if(!c||!m) return;
+    const w=Math.round(c.getBoundingClientRect().width); if(w&&m.style.width!==w+'px'){ m.style.flex='0 0 auto'; m.style.width=w+'px'; m.style.marginLeft='auto'; }
+    const e=document.querySelector('#hud .hbar.energy'); if(e) e.style.flex='1 1 auto'; };
+  new MutationObserver(fit).observe(document.documentElement,{childList:true,subtree:true}); addEventListener('resize',()=>setTimeout(fit,60)); setTimeout(fit,500); })();
