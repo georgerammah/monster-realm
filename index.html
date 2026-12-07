@@ -5127,7 +5127,7 @@ function splash(){
     const loading=()=>{
     const sparks=Array.from({length:26},()=>{ const s=(.5+Math.random()*1.3).toFixed(2); return `<i class="spark glow" style="left:${Math.random()*100}%;--dx:${(Math.random()*80-40).toFixed(0)}px;--s:${s};animation-duration:${(5+Math.random()*6).toFixed(1)}s;animation-delay:-${(Math.random()*10).toFixed(1)}s"></i>`; }).join('');
     el.innerHTML=`${sparks}<div class="sp-plate"><div class="sp-mon l">${monSVG('pyrodrake',22)}</div><div class="sp-mon r">${monSVG('thundra',22)}</div><div class="sp-title"><span>Monster</span><span>Realm</span></div></div><img class="sp-logo" src="art/mk_splash105.png" alt="" draggable="false" onload="this.parentNode.classList.add('has-logo')" onerror="if(!this.dataset.f){this.dataset.f=1;this.src='art/biglogo.png'}else this.remove()">
-      <div class="ld-box"><div class="ld-t" id="sptxt">Checking Content...</div><div class="ld-bar"><i></i></div></div><div class="ld-studio">Tiny Tusk Studios</div><div class="ld-ver">v1.0 (438).0</div>`;
+      <div class="ld-box"><div class="ld-t" id="sptxt">Checking Content...</div><div class="ld-bar"><i></i></div></div><div class="ld-studio">Tiny Tusk Studios</div><div class="ld-ver">v1.0 (439).0</div>`;
     const bar=el.querySelector('.ld-bar i'), txt=el.querySelector('#sptxt');
     let done=false; const finish=()=>{ if(done) return; done=true; el.classList.add('out'); setTimeout(()=>{ el.remove(); res(); },500); };
     setTimeout(()=>{
@@ -6797,7 +6797,7 @@ function openRestore(){
       if(!save||!save.name) return err('No game found for that code.');
       localStorage.setItem('mr-uid',code); if(ckey) localStorage.setItem('mr-key',ckey); localStorage.setItem(LS_KEY,JSON.stringify(save)); location.reload(); }catch(_){ err("Couldn't reach the server. Try again."); } }; }
 PANELS.menu=(function(prev){ return function(){ const c=myCode(); return prev()+`<div class="xfer"><b>Transfer code</b><span>Use it to move your game to another phone or to the home-screen app.</span><div class="xrow"><code id="xcode">${esc(c)}</code><button class="btn sm" id="xcopy">Copy</button></div><button class="btn ghost sm" id="xrest">Restore a game</button></div><div class="diag">${diagLine()}</div>`; }; })(PANELS.menu);
-function diagLine(){ const l=window.__lay||{}; return `v438 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
+function diagLine(){ const l=window.__lay||{}; return `v439 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
 bindView=(function(prev){ return function(v){ prev(v); v=v||document; const cp=v.querySelector('#xcopy'); if(cp) cp.onclick=()=>{ const c=myCode(); (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Copied'),()=>{ const r=document.createRange(); r.selectNodeContents(v.querySelector('#xcode')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Code selected'); }); };
   const rs=v.querySelector('#xrest'); if(rs) rs.onclick=openRestore; }; })(bindView);
 new MutationObserver(()=>{ const onb=[...document.querySelectorAll('.onb')].find(x=>!x.querySelector('#onbrst')); const go=onb&&onb.querySelector('#go'); if(!go) return; const b=document.createElement('button'); b.id='onbrst'; b.className='btn ghost sm'; b.textContent='Already playing? Restore your game'; b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); openRestore(); }; go.insertAdjacentElement('afterend',b); }).observe(document.documentElement,{childList:true,subtree:true});
@@ -9448,6 +9448,35 @@ render=(function(prev){ return function(){ const r=prev.apply(this,arguments); t
 .tp-berry i{flex:none;width:min(calc(7.5*var(--vh)),30px);aspect-ratio:1;background:url(art/berries.png) center/contain no-repeat}
 .tp-berry span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:min(calc(4.6*var(--vh)),19px) "Lilita One",system-ui;color:#fff;text-shadow:0 1px 2px #000,0 0 5px rgba(0,0,0,.7)}
 .mail-q{display:block;margin:0 auto 10px}.mail-r{align-items:center;gap:10px}.mail-r>div{display:flex;flex-direction:column}.mail-berry{flex:none;width:30px;height:30px;background:url(art/berries.png) center/contain no-repeat}`; document.head.appendChild(c); })();
+/* only the supplied profile pictures exist now: any old-style avatar (drawn trainer or monster) shows as the Practice Dummy (icon_1) */
+(function(){ const pS=sanitizeAv; sanitizeAv=function(a){ const s=pS(a); return s&&s.t==='icon'?s:{t:'icon',i:0}; };
+  const pA=avatarSVG; avatarSVG=function(a){ return pA(sanitizeAv(a)); };
+  try{ if(S&&S.avatar&&S.avatar.t!=='icon'){ S.avatar={t:'icon',i:0}; persist(); } }catch(_){} })();
+/* roaming "!" uses the supplied art when it's there */
+(function(){ const c=document.createElement('style'); c.textContent=`html.has-icon_levelpending .pet.roam .roam-alert{font-size:0!important;color:transparent!important;-webkit-text-stroke:0!important;text-shadow:none!important;width:min(calc(9*var(--vh)),40px);aspect-ratio:158/210;background:url(art/icon_levelpending.png) center/contain no-repeat}`; document.head.appendChild(c);
+  const mark=()=>document.documentElement.classList.toggle('has-icon_levelpending',!!(window.ART_HAS&&ART_HAS('art/icon_levelpending.png'))); document.addEventListener('artlist',mark); setTimeout(mark,1500); })();
+/* destination cards: all the same size; the name always on one line (shrinks to fit); level banner hangs from the card's top edge like the champion cards */
+(function(){ const c=document.createElement('style'); c.textContent=`.zd-card{height:auto}
+.zd-h{position:relative;height:calc(11*var(--vh));min-height:0;flex:none;padding:0 10px 0 calc(13*var(--vh))!important;overflow:visible}
+.zd-h b{white-space:nowrap;overflow:hidden;min-width:0}
+.zd-h .lvb{position:absolute!important;left:calc(2.5*var(--vh));top:0;margin:0!important;height:calc(10*var(--vh))!important;width:auto!important;aspect-ratio:56/60;display:flex;align-items:center;justify-content:center;font:calc(5*var(--vh)) "Lilita One",system-ui!important;padding:0 0 calc(1.2*var(--vh))!important;z-index:2}
+.zd-foot{flex:1 1 auto;min-height:calc(23*var(--vh));display:flex;flex-direction:column;align-items:center;justify-content:flex-start}
+.zd-foot .zs-found{align-self:stretch;align-items:flex-end}.zs-f{align-self:flex-end}`; document.head.appendChild(c);
+  const fitNames=()=>document.querySelectorAll('.zd-h b:not([data-fit])').forEach(b=>{ if(!b.clientWidth) return; b.dataset.fit=1; b.style.fontSize=''; const fs=parseFloat(getComputedStyle(b).fontSize)||20; if(b.scrollWidth>b.clientWidth+1) b.style.fontSize=Math.max(11,Math.floor(fs*b.clientWidth/b.scrollWidth*0.97*2)/2)+'px'; });
+  new MutationObserver(()=>requestAnimationFrame(fitNames)).observe(document.documentElement,{childList:true,subtree:true}); })();
+/* "Monsters Found": every slot the same size, every monster (or silhouette) standing on the same floor line, centered */
+(function(){ const box={}, load=src=>box[src]||(box[src]=new Promise(res=>{ const im=new Image(); im.onload=()=>{ try{ const w=im.naturalWidth,h=im.naturalHeight,c=document.createElement('canvas'); c.width=w; c.height=h; const x=c.getContext('2d'); x.drawImage(im,0,0); const d=x.getImageData(0,0,w,h).data; let l=w,t=h,r=-1,bo=-1;
+      for(let y=0;y<h;y++) for(let i=0;i<w;i++) if(d[(y*w+i)*4+3]>40){ if(i<l)l=i; if(i>r)r=i; if(y<t)t=y; if(y>bo)bo=y; }
+      res(r<0?null:{w,h,l:l/w,r:(r+1)/w,t:t/h,b:(bo+1)/h}); }catch(_){ res(null); } }; im.onerror=()=>res(null); im.src=src; }));
+  const place=async img=>{ const f=img.closest('.zs-f'); if(!f) return; const s=img.getAttribute('src'); const m=s.match(/pet_(\d+)_(silhouette|1)/); const baby=m?'art/pet_'+m[1]+'_1.png':s;
+    const [own,bb]=await Promise.all([load(s),load(baby)]); if(!own||!bb) return;
+    const apply=()=>{ const W=f.clientWidth, H=f.clientHeight; if(!W) return; let iw,ih,left,top;
+      if(s===baby){ iw=W; ih=W*own.h/own.w; left=0; top=H-own.b*ih; }
+      else { const want=(bb.r-bb.l)*W; iw=want/(own.r-own.l); ih=iw*own.h/own.w; left=W*(bb.l+bb.r)/2-iw*(own.l+own.r)/2; top=H-own.b*ih; }
+      [['position','absolute'],['width',iw+'px'],['height',ih+'px'],['left',left+'px'],['top',top+'px'],['max-width','none']].forEach(([k,v])=>img.style.setProperty(k,v,'important')); };
+    apply(); setTimeout(apply,30); setTimeout(apply,400); };
+  new MutationObserver(()=>document.querySelectorAll('.zs-f img.ua-z:not([data-pl])').forEach(im=>{ im.dataset.pl=1; place(im); })).observe(document.documentElement,{childList:true,subtree:true});
+  const c=document.createElement('style'); c.textContent=`.zs-f{position:relative;aspect-ratio:1;height:auto}.zs-f .uart{position:absolute!important;inset:0;width:auto!important;height:auto!important;aspect-ratio:auto!important;display:block}`; document.head.appendChild(c); })();
 
 // ===== ART4: redraws modeled on the Monster Kingdom look (original drawings, same creatures/colors/features) =====
 const ART4={};
