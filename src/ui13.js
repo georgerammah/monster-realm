@@ -984,7 +984,7 @@ function openRestore(){
       if(!save||!save.name) return err('No game found for that code.');
       localStorage.setItem('mr-uid',code); if(ckey) localStorage.setItem('mr-key',ckey); localStorage.setItem(LS_KEY,JSON.stringify(save)); location.reload(); }catch(_){ err("Couldn't reach the server. Try again."); } }; }
 PANELS.menu=(function(prev){ return function(){ const c=myCode(); return prev()+`<div class="xfer"><b>Transfer code</b><span>Use it to move your game to another phone or to the home-screen app.</span><div class="xrow"><code id="xcode">${esc(c)}</code><button class="btn sm" id="xcopy">Copy</button></div><button class="btn ghost sm" id="xrest">Restore a game</button></div><div class="diag">${diagLine()}</div>`; }; })(PANELS.menu);
-function diagLine(){ const l=window.__lay||{}; return `v426 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
+function diagLine(){ const l=window.__lay||{}; return `v427 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
 bindView=(function(prev){ return function(v){ prev(v); v=v||document; const cp=v.querySelector('#xcopy'); if(cp) cp.onclick=()=>{ const c=myCode(); (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Copied'),()=>{ const r=document.createRange(); r.selectNodeContents(v.querySelector('#xcode')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Code selected'); }); };
   const rs=v.querySelector('#xrest'); if(rs) rs.onclick=openRestore; }; })(bindView);
 new MutationObserver(()=>{ const onb=[...document.querySelectorAll('.onb')].find(x=>!x.querySelector('#onbrst')); const go=onb&&onb.querySelector('#go'); if(!go) return; const b=document.createElement('button'); b.id='onbrst'; b.className='btn ghost sm'; b.textContent='Already playing? Restore your game'; b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); openRestore(); }; go.insertAdjacentElement('afterend',b); }).observe(document.documentElement,{childList:true,subtree:true});
@@ -3464,3 +3464,19 @@ html.has-battleresults_dollaricon .mksucc .mkc i{display:inline-block;color:tran
 
 /* trainer profile walkers drawn from image art: same walk bob as the drawn ones, no idle sway while gliding */
 (function(){ const c=document.createElement('style'); c.textContent=`.tp-team.tp-free .tp-m .uart img{animation:none!important}.tp-team.tp-free .tp-m.walk .uart .ua-n{animation:walkbob .38s ease-in-out infinite!important}`; document.head.appendChild(c); })();
+/* Choose Your Champions: energy-cost bubble popping out of READY (Live Arena 8 like Monster Kingdom, Practice 1); live energy is taken once a real match starts */
+const ARENA_EN=8; let ARENA_PAY=false;
+openChampions=(function(prev){ return function(opts){ const r=prev.apply(this,arguments); const practice=!!(opts&&opts.practice);
+  const put=()=>{ const sh=[...document.querySelectorAll('.sheet-wrap')].pop(); const b=sh&&sh.querySelector('#ccr'); if(!b||b.querySelector('.cc-en')) return;
+    b.insertAdjacentHTML('beforeend',`<span class="cc-en" aria-label="costs ${practice?1:ARENA_EN} energy"><span><i></i><b>${practice?1:ARENA_EN}</b></span></span>`); };
+  put(); setTimeout(put,60); return r; }; })(openChampions);
+startSearch=(function(prev){ return function(sh){ if(NET.status==='on'){ tickEnergy(); if(S.energy<ARENA_EN){ toast(`Live Arena costs ${ARENA_EN} energy · +1 in ${nextEnergyIn()}`); return; } ARENA_PAY=true; } return prev.apply(this,arguments); }; })(startSearch);
+stopSearch=(function(prev){ return function(){ ARENA_PAY=false; return prev.apply(this,arguments); }; })(stopSearch);
+['startHost','startGuest'].forEach(k=>{ const prev=NET[k]; NET[k]=function(d){ if(ARENA_PAY&&!(d&&d.spar)){ ARENA_PAY=false; tickEnergy(); if(S.energy>=S.maxEnergy) S.energyAt=Date.now(); S.energy=Math.max(0,S.energy-ARENA_EN); persist(); } return prev.apply(this,arguments); }; });
+(function(){ const c=document.createElement('style'); c.textContent=`#ccr{position:relative;overflow:visible!important}
+#ccr .cc-en{position:absolute;right:4%;bottom:92%;width:min(calc(16*var(--vh)),70px);aspect-ratio:128/104;background:url(art/arena_energycost.png) center/100% 100% no-repeat;display:block;pointer-events:none;z-index:3;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))}
+html:not(.has-arena_energycost) #ccr .cc-en{background:#fffbd0;border:2px solid #000;border-radius:12px;aspect-ratio:2/1}
+#ccr .cc-en>span{position:absolute;left:8%;right:8%;top:8%;height:60%;display:flex;align-items:center;justify-content:center;gap:8%}
+#ccr .cc-en i{position:static!important;display:block!important;width:40%!important;height:auto!important;aspect-ratio:46/50!important;margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:url(art/energy.png) center/contain no-repeat!important}
+#ccr .cc-en b{font:min(calc(7*var(--vh)),30px) "Lilita One",system-ui;color:#d8241c;line-height:1}`; document.head.appendChild(c);
+  const FILES=['arena_energycost']; const mark=()=>FILES.forEach(f=>document.documentElement.classList.toggle('has-'+f,!!(window.ART_HAS&&ART_HAS('art/'+f+'.png')))); document.addEventListener('artlist',mark); setTimeout(mark,1500); })();
