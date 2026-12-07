@@ -984,7 +984,7 @@ function openRestore(){
       if(!save||!save.name) return err('No game found for that code.');
       localStorage.setItem('mr-uid',code); if(ckey) localStorage.setItem('mr-key',ckey); localStorage.setItem(LS_KEY,JSON.stringify(save)); location.reload(); }catch(_){ err("Couldn't reach the server. Try again."); } }; }
 PANELS.menu=(function(prev){ return function(){ const c=myCode(); return prev()+`<div class="xfer"><b>Transfer code</b><span>Use it to move your game to another phone or to the home-screen app.</span><div class="xrow"><code id="xcode">${esc(c)}</code><button class="btn sm" id="xcopy">Copy</button></div><button class="btn ghost sm" id="xrest">Restore a game</button></div><div class="diag">${diagLine()}</div>`; }; })(PANELS.menu);
-function diagLine(){ const l=window.__lay||{}; return `v425 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
+function diagLine(){ const l=window.__lay||{}; return `v426 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
 bindView=(function(prev){ return function(v){ prev(v); v=v||document; const cp=v.querySelector('#xcopy'); if(cp) cp.onclick=()=>{ const c=myCode(); (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Copied'),()=>{ const r=document.createRange(); r.selectNodeContents(v.querySelector('#xcode')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Code selected'); }); };
   const rs=v.querySelector('#xrest'); if(rs) rs.onclick=openRestore; }; })(bindView);
 new MutationObserver(()=>{ const onb=[...document.querySelectorAll('.onb')].find(x=>!x.querySelector('#onbrst')); const go=onb&&onb.querySelector('#go'); if(!go) return; const b=document.createElement('button'); b.id='onbrst'; b.className='btn ghost sm'; b.textContent='Already playing? Restore your game'; b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); openRestore(); }; go.insertAdjacentElement('afterend',b); }).observe(document.documentElement,{childList:true,subtree:true});
@@ -2157,7 +2157,7 @@ function roamProfile(field){ if(!field||field._roam) return; field._roam=1;
   const els=[...field.querySelectorAll('.tp-m')]; if(!els.length) return;
   const team=field.querySelector('.tp-team'); if(team) team.classList.add('tp-free');
   const R=els.map((el,k)=>({el, x:22+k*28+Math.random()*6, y:72+Math.random()*16, dir:1, tx:null, ty:null, wait:400+Math.random()*1800, walk:false}));
-  R.forEach(r=>{ r.el.style.animation='none'; r.el.insertAdjacentHTML('afterbegin','<i class="shadow"></i>'); const s=r.el.querySelector('svg'); if(s){ s.outerHTML=`<div class="flip">${s.outerHTML}</div>`; } });
+  R.forEach(r=>{ r.el.style.animation='none'; r.el.insertAdjacentHTML('afterbegin','<i class="shadow"></i>'); const s=r.el.querySelector(':scope > .uart, :scope > svg'); if(s){ const f=document.createElement('div'); f.className='flip'; s.replaceWith(f); f.appendChild(s); } });
   let last=0; const tick=t=>{ if(!field.isConnected) return; requestAnimationFrame(tick); if(t-last<30) return; const dt=Math.min(80,t-(last||t)); last=t;
     const W=field.clientWidth, H=field.clientHeight;
     R.forEach(r=>{ if(r.wait>0){ r.wait-=dt; if(r.walk){ r.walk=false; r.el.classList.remove('walk'); } if(r.wait<=0){ r.tx=10+Math.random()*80; r.ty=66+Math.random()*24; } }
@@ -3461,3 +3461,6 @@ html.has-battleresults_dollaricon .mksucc .mkc i{display:inline-block;color:tran
 .mksucc .rw-mon .uart{height:calc(30*var(--vh));width:auto;max-width:100%;aspect-ratio:108/100}
 .mksucc:not(.mkdef) .rw-mon .uart:has(.ua-a) .ua-n{visibility:hidden}.mksucc:not(.mkdef) .rw-mon .uart .ua-a{display:block}
 .mksucc .rw-mon .uart img{animation:none}`; document.head.appendChild(c); })();
+
+/* trainer profile walkers drawn from image art: same walk bob as the drawn ones, no idle sway while gliding */
+(function(){ const c=document.createElement('style'); c.textContent=`.tp-team.tp-free .tp-m .uart img{animation:none!important}.tp-team.tp-free .tp-m.walk .uart .ua-n{animation:walkbob .38s ease-in-out infinite!important}`; document.head.appendChild(c); })();
