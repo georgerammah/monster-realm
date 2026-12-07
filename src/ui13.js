@@ -984,7 +984,7 @@ function openRestore(){
       if(!save||!save.name) return err('No game found for that code.');
       localStorage.setItem('mr-uid',code); if(ckey) localStorage.setItem('mr-key',ckey); localStorage.setItem(LS_KEY,JSON.stringify(save)); location.reload(); }catch(_){ err("Couldn't reach the server. Try again."); } }; }
 PANELS.menu=(function(prev){ return function(){ const c=myCode(); return prev()+`<div class="xfer"><b>Transfer code</b><span>Use it to move your game to another phone or to the home-screen app.</span><div class="xrow"><code id="xcode">${esc(c)}</code><button class="btn sm" id="xcopy">Copy</button></div><button class="btn ghost sm" id="xrest">Restore a game</button></div><div class="diag">${diagLine()}</div>`; }; })(PANELS.menu);
-function diagLine(){ const l=window.__lay||{}; return `v424 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
+function diagLine(){ const l=window.__lay||{}; return `v425 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
 bindView=(function(prev){ return function(v){ prev(v); v=v||document; const cp=v.querySelector('#xcopy'); if(cp) cp.onclick=()=>{ const c=myCode(); (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Copied'),()=>{ const r=document.createRange(); r.selectNodeContents(v.querySelector('#xcode')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Code selected'); }); };
   const rs=v.querySelector('#xrest'); if(rs) rs.onclick=openRestore; }; })(bindView);
 new MutationObserver(()=>{ const onb=[...document.querySelectorAll('.onb')].find(x=>!x.querySelector('#onbrst')); const go=onb&&onb.querySelector('#go'); if(!go) return; const b=document.createElement('button'); b.id='onbrst'; b.className='btn ghost sm'; b.textContent='Already playing? Restore your game'; b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); openRestore(); }; go.insertAdjacentElement('afterend',b); }).observe(document.documentElement,{childList:true,subtree:true});
@@ -3440,3 +3440,24 @@ html.has-${f} .hbar.${k} .ico::after{content:'';position:absolute;left:50%;top:5
 .avgrid.icons .avo{aspect-ratio:1!important;width:100%!important;height:auto!important;min-height:0!important;padding:0!important;margin:0!important;box-shadow:none!important;border-radius:8px!important;overflow:hidden}
 .avgrid.icons .avo .avimg{width:100%!important;height:100%!important;object-fit:cover!important}
 .avgrid.icons .avo.sel{outline:3px solid #f6c64a;outline-offset:1px}`; document.head.appendChild(c); })();
+/* battle results popup art: victory/defeat panel, title text, stars, $ icon; the team in its attack pose, feet never cut off */
+(function(){ const FILES=['battleresults_victorypopup','battleresults_defeatpopup','battleresults_victorytext','battleresults_defeattext','battleresults_successtext','battleresults_victorystarsleft','battleresults_victorystarsright','battleresults_dollaricon'];
+  const mark=()=>FILES.forEach(f=>document.documentElement.classList.toggle('has-'+f,!!(window.ART_HAS&&ART_HAS('art/'+f+'.png')))); document.addEventListener('artlist',mark); setTimeout(mark,1500);
+  rewardPopup=(function(prev){ return function(o){ const r=prev(o); try{ const t=o&&o.title; const k=t==='VICTORY!'?'victory':t==='DEFEAT'?'defeat':t==='SUCCESS!'?'success':null;
+    if(k){ const s=r.body.closest('.sheet')||r.body; s.classList.add('br-'+k); const h=r.body.querySelector('.rw-t');
+      if(h){ h.setAttribute('aria-label',t); h.innerHTML=`${k!=='defeat'?'<i class="br-sl"></i>':''}<span class="br-tx">${t}</span><img class="br-ti" src="art/battleresults_${k}text.png" alt="">${k!=='defeat'?'<i class="br-sr"></i>':''}`; } } }catch(_){} return r; }; })(rewardPopup);
+  const c=document.createElement('style'); c.textContent=`
+html.has-battleresults_victorypopup .sheet.mksucc:not(.mkdef){background:url(art/battleresults_victorypopup.png) center/100% 100% no-repeat,repeating-linear-gradient(0deg,rgba(255,255,255,.035) 0 2px,transparent 2px 7px) center/94% 90% no-repeat,linear-gradient(#2f9a2a,#5cba3a 70%,#7cc64a) center/94% 90% no-repeat!important;box-shadow:none!important;border-radius:3.2%/4.8%!important}
+html.has-battleresults_defeatpopup .sheet.mksucc.mkdef{background:url(art/battleresults_defeatpopup.png) center/100% 100% no-repeat,repeating-linear-gradient(0deg,rgba(255,255,255,.035) 0 2px,transparent 2px 7px) center/94% 90% no-repeat,linear-gradient(#b81d1d,#d8362e 70%,#e04a3a) center/94% 90% no-repeat!important;box-shadow:none!important;border-radius:3.2%/4.8%!important}
+.mksucc .rw-t .br-ti,.mksucc .rw-t i{display:none}
+html.has-battleresults_victorytext .br-victory .rw-t .br-tx,html.has-battleresults_defeattext .br-defeat .rw-t .br-tx,html.has-battleresults_successtext .br-success .rw-t .br-tx{display:none}
+html.has-battleresults_victorytext .br-victory .rw-t .br-ti,html.has-battleresults_defeattext .br-defeat .rw-t .br-ti,html.has-battleresults_successtext .br-success .rw-t .br-ti{display:block;height:min(calc(15*var(--vh)),66px);width:auto}
+.mksucc .rw-t:has(.br-ti){display:flex;align-items:center;justify-content:center;gap:calc(1*var(--vh));-webkit-text-stroke:0!important;text-shadow:none!important;line-height:1}
+html.has-battleresults_victorystarsleft .mksucc .rw-t i.br-sl{display:block;width:min(calc(9*var(--vh)),40px);aspect-ratio:156/150;background:url(art/battleresults_victorystarsleft.png) center/contain no-repeat;align-self:flex-start}
+html.has-battleresults_victorystarsright .mksucc .rw-t i.br-sr{display:block;width:min(calc(8*var(--vh)),35px);aspect-ratio:1;background:url(art/battleresults_victorystarsright.png) center/contain no-repeat;align-self:flex-end}
+html.has-battleresults_dollaricon .mksucc .mkc i{display:inline-block;color:transparent!important;font-size:0!important;-webkit-text-stroke:0;width:min(calc(6*var(--vh)),26px);height:min(calc(9.6*var(--vh)),42px);background:url(art/battleresults_dollaricon.png) center/contain no-repeat}
+.mksucc .rw-mons{overflow:visible!important;max-height:none!important;align-items:flex-end!important}
+.mksucc .rw-mon .runner{display:flex;justify-content:center;align-items:flex-end;width:100%}
+.mksucc .rw-mon .uart{height:calc(30*var(--vh));width:auto;max-width:100%;aspect-ratio:108/100}
+.mksucc:not(.mkdef) .rw-mon .uart:has(.ua-a) .ua-n{visibility:hidden}.mksucc:not(.mkdef) .rw-mon .uart .ua-a{display:block}
+.mksucc .rw-mon .uart img{animation:none}`; document.head.appendChild(c); })();
