@@ -984,7 +984,7 @@ function openRestore(){
       if(!save||!save.name) return err('No game found for that code.');
       localStorage.setItem('mr-uid',code); if(ckey) localStorage.setItem('mr-key',ckey); localStorage.setItem(LS_KEY,JSON.stringify(save)); location.reload(); }catch(_){ err("Couldn't reach the server. Try again."); } }; }
 PANELS.menu=(function(prev){ return function(){ const c=myCode(); return prev()+`<div class="xfer"><b>Transfer code</b><span>Use it to move your game to another phone or to the home-screen app.</span><div class="xrow"><code id="xcode">${esc(c)}</code><button class="btn sm" id="xcopy">Copy</button></div><button class="btn ghost sm" id="xrest">Restore a game</button></div><div class="diag">${diagLine()}</div>`; }; })(PANELS.menu);
-function diagLine(){ const l=window.__lay||{}; return `v433 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
+function diagLine(){ const l=window.__lay||{}; return `v434 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
 bindView=(function(prev){ return function(v){ prev(v); v=v||document; const cp=v.querySelector('#xcopy'); if(cp) cp.onclick=()=>{ const c=myCode(); (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Copied'),()=>{ const r=document.createRange(); r.selectNodeContents(v.querySelector('#xcode')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Code selected'); }); };
   const rs=v.querySelector('#xrest'); if(rs) rs.onclick=openRestore; }; })(bindView);
 new MutationObserver(()=>{ const onb=[...document.querySelectorAll('.onb')].find(x=>!x.querySelector('#onbrst')); const go=onb&&onb.querySelector('#go'); if(!go) return; const b=document.createElement('button'); b.id='onbrst'; b.className='btn ghost sm'; b.textContent='Already playing? Restore your game'; b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); openRestore(); }; go.insertAdjacentElement('afterend',b); }).observe(document.documentElement,{childList:true,subtree:true});
@@ -3525,3 +3525,53 @@ openTopTrainers=function(){ let all=null, tab='me'; const myId=String(window.MR_
 .ttr-rk{flex:none;width:24%;display:flex;align-items:center;gap:8px;padding-left:4%}.ttr-rk svg,.ttr-rk img{flex:none}
 .ttr-n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:12px}
 .ttr-msg{color:#ccc;text-align:center;padding:20px}`; document.head.appendChild(c); })();
+/* someone else's profile (MK): BACK | name plate | HOME; BLOCK on the field; motto ticker along the bottom of the field;
+   bottom row WALL · ADD AS FRIEND / FRIENDS! · AWARDS · STATS · SPAR. Friends and blocks are kept on this phone by trainer name. */
+const tKey=n=>String(n||'').trim().toLowerCase();
+function isFriend(n){ return (S.friends||[]).some(f=>tKey(f.name)===tKey(n)); }
+function isBlocked(n){ return (S.blocked||[]).some(f=>tKey(f)===tKey(n)); }
+NET.showIncoming=(function(prev){ return function(d){ if(d&&isBlocked(d.name)){ try{ NET.room.emit('decline',{to:d.from, matchId:d.matchId}); }catch(_){} return; } return prev.apply(this,arguments); }; })(NET.showIncoming);
+openProfile=(function(prev){ return function(p){ const r=prev(p); if(!p||p.me) return r;
+  setTimeout(()=>{ const box=[...document.querySelectorAll('.tprof')].pop(); if(!box) return; const wrap=box.closest('.sheet-wrap');
+    const close=()=>{ const x=box.querySelector('#tpb'); x&&x.click(); };
+    const apply=()=>{ if(box.querySelector('.tp-home')) return; const top=box.querySelector('.tp-top'), field=box.querySelector('.tp-field'), bar=box.querySelector('.tp-bar'), motto=box.querySelector('.tp-motto'); if(!top||!field||!bar) return;
+      box.classList.add('tp-other');
+      top.insertAdjacentHTML('beforeend','<button class="tp-home" aria-label="Home">HOME</button>');
+      top.querySelector('.tp-home').onclick=()=>{ closeAllSheets(); PANEL=null; };
+      const blk=document.createElement('button'); blk.className='tp-block'; const setBlk=()=>{ const b=isBlocked(p.name); blk.classList.toggle('on',b); blk.textContent=b?'UNBLOCK':'BLOCK'; blk.setAttribute('aria-label',blk.textContent); }; setBlk();
+      blk.onclick=()=>{ if(isBlocked(p.name)){ S.blocked=(S.blocked||[]).filter(x=>tKey(x)!==tKey(p.name)); persist(); setBlk(); drawBar(); toast(`${p.name} unblocked`); }
+        else confirmBox(`Block ${esc(p.name)}? They won't be able to send you spar requests.`,'BLOCK',()=>{ S.blocked=(S.blocked||[]).concat([p.name]); S.friends=(S.friends||[]).filter(f=>tKey(f.name)!==tKey(p.name)); persist(); setBlk(); drawBar(); }); };
+      field.appendChild(blk);
+      if(motto){ const txt=motto.textContent.trim(); motto.remove(); if(txt&&!/No motto yet/i.test(txt)){ field.insertAdjacentHTML('beforeend',`<div class="tp-tick"><i></i><div class="tp-tick-w"><span>${esc(txt)}</span></div></div>`);
+        requestAnimationFrame(()=>{ const w=field.querySelector('.tp-tick-w'), s=w&&w.firstElementChild; if(s&&s.scrollWidth>w.clientWidth+2) s.classList.add('run'); }); } }
+      const orig={}; bar.querySelectorAll('[data-tp]').forEach(b=>orig[b.dataset.tp]=b.onclick);
+      const sparOld=bar.querySelector('[data-tp="spar"]'); const sparOk=sparOld&&!sparOld.disabled; const sparLbl=sparOld?sparOld.textContent.trim():'';
+      const drawBar=()=>{ const fr=isFriend(p.name), bl=isBlocked(p.name);
+        bar.innerHTML=`<button class="tpx wall" data-x="wall">WALL</button><button class="tpx ${fr?'friends':'addf'}" data-x="friend"${bl?' disabled':''}>${fr?'FRIENDS!':'ADD AS FRIEND'}</button><button class="tpx awards" data-tp="awards">AWARDS</button><button class="tpx stats" data-tp="stats">STATS</button><button class="tpx spar" data-tp="spar"${sparOk&&!bl?'':' disabled'}>${sparOk?'SPAR':sparLbl||'OFFLINE'}</button>`;
+        bar.querySelector('[data-x="wall"]').onclick=()=>alertBox('Walls are coming soon!');
+        bar.querySelector('[data-x="friend"]').onclick=()=>{ if(isFriend(p.name)) confirmBox(`Remove ${esc(p.name)} from your friends?`,'UNFRIEND',()=>{ S.friends=(S.friends||[]).filter(f=>tKey(f.name)!==tKey(p.name)); persist(); drawBar(); });
+          else { S.friends=(S.friends||[]).concat([{name:p.name,uid:p.uid||null}]); persist(); drawBar(); toast(`${p.name} added as a friend`); } };
+        bar.querySelectorAll('[data-tp]').forEach(b=>{ const k=b.dataset.tp; b.onclick=k==='spar'?()=>{ if(!p.cid) return; close(); NET.challenge(p.cid,true); }:orig[k]; });
+      };
+      drawBar();
+    };
+    apply(); new MutationObserver(apply).observe(box,{childList:true}); },40); return r; }; })(openProfile);
+(function(){ const c=document.createElement('style'); c.textContent=`
+.tp-other .tp-top{position:relative}
+.tp-home{flex:none;height:min(calc(12*var(--vh)),50px);aspect-ratio:180/88;border:0;padding:0;font:min(calc(5*var(--vh)),20px) "Lilita One",system-ui;color:#fff;background:linear-gradient(#e8402a,#a81810);border-radius:6px;box-shadow:0 0 0 2px #fff}
+html.has-button_home .tp-home{background:url(art/button_home.png) center/contain no-repeat;box-shadow:none;font-size:0;color:transparent;border-radius:0}
+.tp-block{position:absolute;right:2.5%;top:5%;z-index:3;height:min(calc(9.5*var(--vh)),40px);aspect-ratio:178/58;border:0;padding:0 10px;border-radius:8px;background:rgba(40,40,50,.75);color:#fff;font:min(calc(4.4*var(--vh)),18px) "Lilita One",system-ui}
+html.has-button_block .tp-block{background:url(art/button_block.png) center/contain no-repeat;font-size:0;color:transparent;padding:0;border-radius:0}
+html.has-button_unblock .tp-block.on{background-image:url(art/button_unblock.png)}
+.tp-tick{position:absolute;left:0;right:0;bottom:3%;z-index:3;display:flex;align-items:center;gap:8px;padding:0 3%;pointer-events:none}
+.tp-tick i{flex:none;width:min(calc(7*var(--vh)),28px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 40% 35%,#ff7a6a,#c8201a);box-shadow:0 0 0 2px #fff}
+.tp-tick-w{flex:1;min-width:0;overflow:hidden;white-space:nowrap;font:min(calc(5*var(--vh)),20px) "American Typewriter",Georgia,serif;color:#fff;text-shadow:0 1px 2px #000,0 0 6px rgba(0,0,0,.6)}
+.tp-tick-w span{display:inline-block}.tp-tick-w span.run{padding-left:100%;animation:tpTick 14s linear infinite}
+@keyframes tpTick{from{transform:translateX(0)}to{transform:translateX(-100%)}}
+.tp-other .tp-bar{gap:1%;padding-left:1.5%;padding-right:1.5%;align-items:center}.tp-other .tp-bar .tpx{margin:0!important;transform:none!important;align-self:center!important;position:static!important}
+.tpx{flex:1 1 0;min-width:0;height:min(calc(14*var(--vh)),60px);border:0;padding:0 4px;border-radius:8px;color:#fff;font:min(calc(4.6*var(--vh)),19px)/1.05 "Lilita One",system-ui;background:linear-gradient(#4fa8f0,#1a5ec0);box-shadow:0 0 0 2px #fff}
+.tpx.spar{background:linear-gradient(#ff5a3a,#c01e14)}.tpx:disabled{filter:grayscale(1) brightness(.75)}
+${[['wall','trainerprofile_button_wall'],['addf','button_friendsadd'],['friends','button_friendscheck'],['awards','trainerprofile_button_awards'],['stats','trainerprofile_button_stats'],['spar','button_spar']].map(([k,f])=>`html.has-${f} .tpx.${k}{background:url(art/${f}.png) center/contain no-repeat;box-shadow:none;font-size:0;color:transparent;border-radius:0;aspect-ratio:192/100;height:auto;max-height:none}`).join('\n')}`;
+  document.head.appendChild(c);
+  const FILES=['button_home','button_block','button_unblock','trainerprofile_button_wall','button_friendsadd','button_friendscheck','trainerprofile_button_awards','trainerprofile_button_stats','button_spar'];
+  const mark=()=>FILES.forEach(f=>document.documentElement.classList.toggle('has-'+f,!!(window.ART_HAS&&ART_HAS('art/'+f+'.png')))); document.addEventListener('artlist',mark); setTimeout(mark,1500); })();
