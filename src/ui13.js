@@ -984,7 +984,7 @@ function openRestore(){
       if(!save||!save.name) return err('No game found for that code.');
       localStorage.setItem('mr-uid',code); if(ckey) localStorage.setItem('mr-key',ckey); localStorage.setItem(LS_KEY,JSON.stringify(save)); location.reload(); }catch(_){ err("Couldn't reach the server. Try again."); } }; }
 PANELS.menu=(function(prev){ return function(){ const c=myCode(); return prev()+`<div class="xfer"><b>Transfer code</b><span>Use it to move your game to another phone or to the home-screen app.</span><div class="xrow"><code id="xcode">${esc(c)}</code><button class="btn sm" id="xcopy">Copy</button></div><button class="btn ghost sm" id="xrest">Restore a game</button></div><div class="diag">${diagLine()}</div>`; }; })(PANELS.menu);
-function diagLine(){ const l=window.__lay||{}; return `v432 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
+function diagLine(){ const l=window.__lay||{}; return `v433 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
 bindView=(function(prev){ return function(v){ prev(v); v=v||document; const cp=v.querySelector('#xcopy'); if(cp) cp.onclick=()=>{ const c=myCode(); (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Copied'),()=>{ const r=document.createRange(); r.selectNodeContents(v.querySelector('#xcode')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Code selected'); }); };
   const rs=v.querySelector('#xrest'); if(rs) rs.onclick=openRestore; }; })(bindView);
 new MutationObserver(()=>{ const onb=[...document.querySelectorAll('.onb')].find(x=>!x.querySelector('#onbrst')); const go=onb&&onb.querySelector('#go'); if(!go) return; const b=document.createElement('button'); b.id='onbrst'; b.className='btn ghost sm'; b.textContent='Already playing? Restore your game'; b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); openRestore(); }; go.insertAdjacentElement('afterend',b); }).observe(document.documentElement,{childList:true,subtree:true});
@@ -3490,3 +3490,38 @@ html:not(.has-arena_energycost) #ccr .cc-en{background:#fffbd0;border:2px solid 
 /* roaming "!" (unspent level-up points): fades in, rises, fades away, repeats (MK) */
 (function(){ const c=document.createElement('style'); c.textContent=`@keyframes ralertRise{0%{opacity:0;transform:translate(-50%,40%)}22%{opacity:1}70%{opacity:1}100%{opacity:0;transform:translate(-50%,-55%)}}
 .pet.roam .roam-alert{animation:ralertRise 1.6s ease-out infinite!important;text-shadow:0 3px 0 #7a3b00,0 0 12px rgba(255,190,60,.85)}`; document.head.appendChild(c); })();
+/* Top Trainers (MK): MY RANK (red) / TOP TRAINERS (blue) tabs; rows = place | rank badge + rank | name; your row green; tap a row for their profile */
+openTopTrainers=function(){ let all=null, tab='me'; const myId=String(window.MR_UID||'').slice(-6);
+  const sh=sheet(`<div class="tscreen ttr"><div class="ttr-top"><button class="backb" id="bhb">Back</button><h2 class="ttr-h">Top Trainers</h2></div><div class="ttr-tabs"><button class="ttr-t red" data-t="me"><i></i>MY RANK</button><button class="ttr-t blue" data-t="top"><i></i>TOP TRAINERS</button></div><div class="ttr-list"><p class="ttr-msg">Loading trainers…</p></div></div>`,{cls:'full ttrs'});
+  const $t=x=>sh.body.querySelector(x); $t('#bhb').onclick=sh.close;
+  const draw=()=>{ sh.body.querySelectorAll('.ttr-t').forEach(b=>b.classList.toggle('on',b.dataset.t===tab)); const box=$t('.ttr-list'); if(!all){ return; }
+    const list=all.map(p=>p.id===myId?Object.assign({},p,{me:true,rank:myRank(),name:S.name||p.name}):p); if(!list.some(p=>p.me)) list.push({id:myId,me:true,name:S.name||'You',rank:myRank()});
+    list.sort((a,b)=>b.rank-a.rank);
+    // MY RANK: the top 25 trainers of your own rank (e.g. Bronze Stripe); below 25th you're added at the bottom with your real place
+    let rows; if(tab==='top') rows=list.slice(0,100).map((p,i)=>[p,i,i]);
+    else { const tier=rankOf(myRank())[1]; const mine=list.map((p,i)=>[p,i]).filter(([p])=>p.me||rankOf(p.rank)[1]===tier).map(([p,i],k)=>[p,i,k]);
+      const mk=mine.findIndex(([p])=>p.me); rows=mine.slice(0,25); if(mk>=25) rows.push(mine[mk]); }
+    box.innerHTML=rows.map(([p,i,k])=>`<div class="ttr-row ${p.me?'me':''}" data-i="${i}"><b class="ttr-pos">${k+1}</b><div class="ttr-rk">${rankBadge(p.rank,30)}<span>${p.rank}</span></div><div class="ttr-n">${esc(p.name)}</div></div>`).join('');
+    box.querySelectorAll('.ttr-row').forEach(r=>r.onclick=()=>{ const p=list[+r.dataset.i]; if(p.me) return openProfile({me:true}); openTrainer(p); });
+    const me=box.querySelector('.ttr-row.me'); box.scrollTop=(tab==='me'&&me)?Math.max(0,me.offsetTop-box.clientHeight/2+me.offsetHeight/2):0; };
+  // reopening lands on your row; the list keeps its spot only while you scroll
+  sh.body.querySelectorAll('.ttr-t').forEach(b=>b.onclick=()=>{ tab=b.dataset.t; draw(); });
+  draw();
+  (window.MR_ACCT&&MR_ACCT.top?MR_ACCT.top():Promise.resolve(null)).then(r=>{ if(r&&r.ok&&Array.isArray(r.players)){ all=r.players; draw(); }
+    else { all=[{id:myId,me:true,name:S.name||'You',rank:myRank()}].concat(NET.peers.filter(p=>!p.me).map(p=>({name:p.name||'Trainer',rank:p.rank||200}))); draw(); } })
+    .catch(()=>{ $t('.ttr-list').innerHTML='<p class="ttr-msg">Couldn\'t reach the server.</p>'; });
+  return sh; };
+(function(){ const c=document.createElement('style'); c.textContent=`.sheet.ttrs{overflow:hidden!important}.ttr{display:flex;flex-direction:column;height:100%;min-height:0}
+.ttr-top{display:flex;align-items:center;gap:12px;flex:none;margin-bottom:calc(1.4*var(--vh))}.ttr-top .backb{flex:none}
+.ttr-h{flex:1;margin:0;text-align:center;font:min(calc(8*var(--vh)),34px) "Lilita One",system-ui;color:#fff;text-shadow:0 3px 0 #000}
+.ttr-tabs{display:flex;flex:none}
+.ttr-t{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;padding:calc(1.6*var(--vh)) 8px;font:italic min(calc(5.6*var(--vh)),24px) "Lilita One",system-ui;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.35);opacity:.7;border:0}
+.ttr-t.red{background:linear-gradient(#ff5a3a,#c81e14)}.ttr-t.blue{background:linear-gradient(#3ab0ff,#1a6fd0)}.ttr-t.on{opacity:1}
+.ttr-t i{width:min(calc(4.4*var(--vh)),18px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff,#cfe6ff);box-shadow:0 0 0 1px rgba(0,0,0,.25)}.ttr-t:not(.on) i{opacity:.45}
+.ttr-list{position:relative;flex:1 1 auto;min-height:0;overflow-y:auto;background:#101418;border-top:3px solid #e8e8e8}
+.ttr-row{display:flex;align-items:center;min-height:calc(15*var(--vh));border-bottom:2px solid #d8d8d8;font:min(calc(6*var(--vh)),26px) "Lilita One",system-ui;color:#fff;cursor:pointer}
+.ttr-row.me{background:linear-gradient(#3cb81e,#a8dc1e 60%,#d4e81e)}
+.ttr-pos{flex:none;width:16%;align-self:stretch;display:flex;align-items:center;justify-content:center;border-right:3px solid #d8d8d8;font-weight:400}
+.ttr-rk{flex:none;width:24%;display:flex;align-items:center;gap:8px;padding-left:4%}.ttr-rk svg,.ttr-rk img{flex:none}
+.ttr-n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:12px}
+.ttr-msg{color:#ccc;text-align:center;padding:20px}`; document.head.appendChild(c); })();
