@@ -5127,7 +5127,7 @@ function splash(){
     const loading=()=>{
     const sparks=Array.from({length:26},()=>{ const s=(.5+Math.random()*1.3).toFixed(2); return `<i class="spark glow" style="left:${Math.random()*100}%;--dx:${(Math.random()*80-40).toFixed(0)}px;--s:${s};animation-duration:${(5+Math.random()*6).toFixed(1)}s;animation-delay:-${(Math.random()*10).toFixed(1)}s"></i>`; }).join('');
     el.innerHTML=`${sparks}<div class="sp-plate"><div class="sp-mon l">${monSVG('pyrodrake',22)}</div><div class="sp-mon r">${monSVG('thundra',22)}</div><div class="sp-title"><span>Monster</span><span>Realm</span></div></div><img class="sp-logo" src="art/mk_splash105.png" alt="" draggable="false" onload="this.parentNode.classList.add('has-logo')" onerror="if(!this.dataset.f){this.dataset.f=1;this.src='art/biglogo.png'}else this.remove()">
-      <div class="ld-box"><div class="ld-t" id="sptxt">Checking Content...</div><div class="ld-bar"><i></i></div></div><div class="ld-studio">Tiny Tusk Studios</div><div class="ld-ver">v1.0 (445).0</div>`;
+      <div class="ld-box"><div class="ld-t" id="sptxt">Checking Content...</div><div class="ld-bar"><i></i></div></div><div class="ld-studio">Tiny Tusk Studios</div><div class="ld-ver">v1.0 (446).0</div>`;
     const bar=el.querySelector('.ld-bar i'), txt=el.querySelector('#sptxt');
     let done=false; const finish=()=>{ if(done) return; done=true; el.classList.add('out'); setTimeout(()=>{ el.remove(); res(); },500); };
     setTimeout(()=>{
@@ -6797,7 +6797,7 @@ function openRestore(){
       if(!save||!save.name) return err('No game found for that code.');
       localStorage.setItem('mr-uid',code); if(ckey) localStorage.setItem('mr-key',ckey); localStorage.setItem(LS_KEY,JSON.stringify(save)); location.reload(); }catch(_){ err("Couldn't reach the server. Try again."); } }; }
 PANELS.menu=(function(prev){ return function(){ const c=myCode(); return prev()+`<div class="xfer"><b>Transfer code</b><span>Use it to move your game to another phone or to the home-screen app.</span><div class="xrow"><code id="xcode">${esc(c)}</code><button class="btn sm" id="xcopy">Copy</button></div><button class="btn ghost sm" id="xrest">Restore a game</button></div><div class="diag">${diagLine()}</div>`; }; })(PANELS.menu);
-function diagLine(){ const l=window.__lay||{}; return `v445 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
+function diagLine(){ const l=window.__lay||{}; return `v446 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
 bindView=(function(prev){ return function(v){ prev(v); v=v||document; const cp=v.querySelector('#xcopy'); if(cp) cp.onclick=()=>{ const c=myCode(); (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Copied'),()=>{ const r=document.createRange(); r.selectNodeContents(v.querySelector('#xcode')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Code selected'); }); };
   const rs=v.querySelector('#xrest'); if(rs) rs.onclick=openRestore; }; })(bindView);
 new MutationObserver(()=>{ const onb=[...document.querySelectorAll('.onb')].find(x=>!x.querySelector('#onbrst')); const go=onb&&onb.querySelector('#go'); if(!go) return; const b=document.createElement('button'); b.id='onbrst'; b.className='btn ghost sm'; b.textContent='Already playing? Restore your game'; b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); openRestore(); }; go.insertAdjacentElement('afterend',b); }).observe(document.documentElement,{childList:true,subtree:true});
@@ -8490,20 +8490,20 @@ animateBattle=(function(prev){ return function(root,b,animating){ const r=prev(r
 // ---------- Sudden Death: 30 turns without a knockout -> red screen, then damage doubles every round ----------
 act=(function(prev){ return function(b,action){ if(!b||b.over) return prev(b,action); const a=actor(b); if(!a) return prev(b,action);
   const isTurn=!(action&&action.swap!=null); // swapping in doesn't use up a turn
-  let trig=false, c=b.sdC||0;
-  if(isTurn){ if(!b.sd&&(b.sdN||0)>=30) trig=true; else if(b.sd) c++; }
-  const on=b.sd||trig; b.sdMul=on&&c>0?1+Math.ceil(c/2):1; // trigger turn normal, then x2 x2 x3 x3 x4 ...
+  // announced right after the 30th turn ends, so the flash plays before anyone picks the next ability
+  let c=b.sdC==null?0:b.sdC;
+  if(isTurn&&b.sd) c++;
+  b.sdMul=b.sd&&c>0?1+Math.ceil(c/2):1; // first Sudden Death turn normal, then x2 x2 x3 x3 x4 ...
   const ko0=b.sides.reduce((t,sd)=>t+sd.mons.filter(m=>m.hp<=0).length,0);
   const r=prev(b,action); if(!r) return r;
-  if(trig){ b.sd=true; c=0; (b.ev=b.ev||[]).unshift({k:'sudden'}); }
   b.sdC=c;
   const ko1=b.sides.reduce((t,sd)=>t+sd.mons.filter(m=>m.hp<=0).length,0);
   if(ko1>ko0){ if(b.sd) (b.ev=b.ev||[]).push({k:'sdoff'}); b.sdN=0; b.sd=false; b.sdC=0; b.sdMul=1; return r; }
-  if(isTurn&&!b.sd) b.sdN=(b.sdN||0)+1;
+  if(isTurn&&!b.sd){ b.sdN=(b.sdN||0)+1; if(b.sdN>=30&&!b.over){ b.sd=true; b.sdC=-1; (b.ev=b.ev||[]).push({k:'sudden'}); } }
   return r; }; })(act);
 function sdSync(){ const bt=document.getElementById('battle'); if(!bt||!B) return; const on=!!(B&&B.b&&B.b.sd); if(on&&B._sdAt&&Date.now()<B._sdAt) return; if(!on&&B._sdOffAt&&Date.now()<B._sdOffAt) return; bt.classList.toggle('sdeath',on); }
 animateBattle=(function(prev){ return function(root,b,animating){ const r=prev(root,b,animating);
-  try{ const evs=b.ev||[]; if(animating&&evs.some(e=>e.k==='sudden')){ const tot=0; B._sdAt=0; setTimeout(()=>{ B._sdAt=0; sdSync(); const t=fxAt(0,0,'sdtext','Sudden Death!');
+  try{ const evs=b.ev||[]; if(animating&&evs.some(e=>e.k==='sudden')){ const tot=(b._animTotal||evSchedule(b)||0); B._sdAt=Date.now()+tot; B.animEnd=Math.max(B.animEnd||0,Date.now()+tot+2300); setTimeout(()=>{ B._sdAt=0; sdSync(); const t=fxAt(0,0,'sdtext','Sudden Death!');
       t.animate([{opacity:0,transform:'scale(.6)'},{opacity:1,transform:'scale(1.06)',offset:.15},{opacity:1,transform:'scale(1)',offset:.7},{opacity:0,transform:'scale(1)'}],{duration:2200,fill:'both'}).onfinish=()=>t.remove(); },tot);
     } else if(animating&&evs.some(e=>e.k==='sdoff')){ const tot=(b._animTotal||evSchedule(b)||0); B._sdOffAt=Date.now()+tot; setTimeout(()=>{ B._sdOffAt=0; sdSync(); },tot); } else sdSync(); }catch(_){} return r; }; })(animateBattle);
 renderBattle=(function(prev){ return function(){ prev(); sdSync(); }; })(renderBattle);
@@ -9521,6 +9521,8 @@ html.stage-art #battle .abil .ab em{width:${V(7.7)}!important;height:${V(7.7)}!i
 html.stage-art #battle .abil .ab b{font-size:${V(5)}!important;line-height:${V(5.4)}!important;margin-top:${V(-.6)}!important}
 html.stage-art #battle .tring{width:${V(18)}!important;height:${V(18)}!important;left:${V(4.5)}!important;bottom:${V(4.7)}!important;top:auto!important}
 html.stage-art #battle .tring b{font-size:${V(6.6)}!important}`; document.head.appendChild(c); })();
+/* results popup: monsters drawn in code (Hozi etc.) get a real size too — Safari collapses a bare SVG inside the flex row */
+(function(){ const c=document.createElement('style'); c.textContent=`.mksucc .rw-mon .runner>svg{display:block;flex:none;width:100%!important;height:calc(26*var(--vh))!important;max-height:none!important}`; document.head.appendChild(c); })();
 
 // ===== ART4: redraws modeled on the Monster Kingdom look (original drawings, same creatures/colors/features) =====
 const ART4={};
