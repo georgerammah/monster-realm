@@ -984,7 +984,7 @@ function openRestore(){
       if(!save||!save.name) return err('No game found for that code.');
       localStorage.setItem('mr-uid',code); if(ckey) localStorage.setItem('mr-key',ckey); localStorage.setItem(LS_KEY,JSON.stringify(save)); location.reload(); }catch(_){ err("Couldn't reach the server. Try again."); } }; }
 PANELS.menu=(function(prev){ return function(){ const c=myCode(); return prev()+`<div class="xfer"><b>Transfer code</b><span>Use it to move your game to another phone or to the home-screen app.</span><div class="xrow"><code id="xcode">${esc(c)}</code><button class="btn sm" id="xcopy">Copy</button></div><button class="btn ghost sm" id="xrest">Restore a game</button></div><div class="diag">${diagLine()}</div>`; }; })(PANELS.menu);
-function diagLine(){ const l=window.__lay||{}; return `v442 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
+function diagLine(){ const l=window.__lay||{}; return `v443 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
 bindView=(function(prev){ return function(v){ prev(v); v=v||document; const cp=v.querySelector('#xcopy'); if(cp) cp.onclick=()=>{ const c=myCode(); (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Copied'),()=>{ const r=document.createRange(); r.selectNodeContents(v.querySelector('#xcode')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Code selected'); }); };
   const rs=v.querySelector('#xrest'); if(rs) rs.onclick=openRestore; }; })(bindView);
 new MutationObserver(()=>{ const onb=[...document.querySelectorAll('.onb')].find(x=>!x.querySelector('#onbrst')); const go=onb&&onb.querySelector('#go'); if(!go) return; const b=document.createElement('button'); b.id='onbrst'; b.className='btn ghost sm'; b.textContent='Already playing? Restore your game'; b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); openRestore(); }; go.insertAdjacentElement('afterend',b); }).observe(document.documentElement,{childList:true,subtree:true});
@@ -3682,3 +3682,24 @@ render=(function(prev){ return function(){ const r=prev.apply(this,arguments); t
   document.addEventListener('artlist',()=>{ HZ=null; apply(); });
   const c=document.createElement('style'); c.textContent=`#view > .scene.zbg{background:#000 var(--hzbg) center 80%/cover no-repeat}
 #view > .scene.zbg>.sky,#view > .scene.zbg>.hills,#view > .scene.zbg>.grass,#view > .scene.zbg>.shroom{display:none}`; document.head.appendChild(c); })();
+/* battle layout measured against Monster Kingdom (Crustan vs Trisaurus): bigger HUD, menu, status icons, monsters, ability buttons and timer */
+(function(){ const V=n=>`calc(${n}*var(--vh))`; const c=document.createElement('style'); c.textContent=`
+html.stage-art #battle .bhp{height:${V(14.4)}!important;align-items:center!important;padding-top:${V(1.2)}!important;box-sizing:content-box}
+html.stage-art #battle .bhp .bpor,html.stage-art #battle #swapb{width:${V(14.4)}!important;height:${V(14.4)}!important;flex:none}
+html.stage-art #battle .bbars{height:${V(12.4)}!important;display:flex!important;flex-direction:column!important;justify-content:space-between!important;align-self:center!important}
+html.stage-art #battle .bbars .lb{height:${V(5.6)}!important;border-radius:${V(2.2)}!important}
+html.stage-art #battle .bbars .lb b{font-size:${V(4.1)}!important;line-height:${V(5.6)}!important;font-weight:700}
+html.stage-art #battle .bmid{padding-top:${V(1.3)}!important}
+html.stage-art #battle .menub{width:${V(33)}!important;height:${V(13.3)}!important}
+html.stage-art #battle .autob{width:${V(23)}!important;height:${V(8.8)}!important}
+html.stage-art #battle .hicons{top:${V(16)}!important;gap:${V(.4)}!important}
+html.stage-art #battle .hicons .hi,html.stage-art #battle .hicons .hi.ifx{width:${V(10)}!important;height:${V(10)}!important}html.stage-art #battle .hicons .hi.ifx>*{width:100%!important;height:100%!important}html.stage-art #battle .hicons .hi .ic{width:100%!important;height:100%!important}
+html.stage-art #battle .fighter.solo{width:calc(var(--stageW)*.234)!important;top:79%!important}
+html.stage-art #battle .fighter.solo.l{left:18.4%!important}html.stage-art #battle .fighter.solo.r{left:81.6%!important}
+html.stage-art #battle .abil{gap:${V(6.2)}!important;transform:none!important}
+html.stage-art #battle .abil .ab{width:${V(21.6)}!important;flex:none!important}
+html.stage-art #battle .abil .ab .ic{width:${V(18.7)}!important;height:${V(18.7)}!important}
+html.stage-art #battle .abil .ab em{width:${V(7.7)}!important;height:${V(7.7)}!important;font-size:${V(5)}!important;line-height:${V(7.7)}!important}
+html.stage-art #battle .abil .ab b{font-size:${V(5)}!important;margin-top:${V(1)}!important}
+html.stage-art #battle .tring{width:${V(18)}!important;height:${V(18)}!important;left:${V(4.5)}!important;bottom:${V(4.7)}!important;top:auto!important}
+html.stage-art #battle .tring b{font-size:${V(6.6)}!important}`; document.head.appendChild(c); })();
