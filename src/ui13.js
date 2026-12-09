@@ -984,7 +984,7 @@ function openRestore(){
       if(!save||!save.name) return err('No game found for that code.');
       localStorage.setItem('mr-uid',code); if(ckey) localStorage.setItem('mr-key',ckey); localStorage.setItem(LS_KEY,JSON.stringify(save)); location.reload(); }catch(_){ err("Couldn't reach the server. Try again."); } }; }
 PANELS.menu=(function(prev){ return function(){ const c=myCode(); return prev()+`<div class="xfer"><b>Transfer code</b><span>Use it to move your game to another phone or to the home-screen app.</span><div class="xrow"><code id="xcode">${esc(c)}</code><button class="btn sm" id="xcopy">Copy</button></div><button class="btn ghost sm" id="xrest">Restore a game</button></div><div class="diag">${diagLine()}</div>`; }; })(PANELS.menu);
-function diagLine(){ const l=window.__lay||{}; return `v453 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
+function diagLine(){ const l=window.__lay||{}; return `v454 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
 bindView=(function(prev){ return function(v){ prev(v); v=v||document; const cp=v.querySelector('#xcopy'); if(cp) cp.onclick=()=>{ const c=myCode(); (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Copied'),()=>{ const r=document.createRange(); r.selectNodeContents(v.querySelector('#xcode')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Code selected'); }); };
   const rs=v.querySelector('#xrest'); if(rs) rs.onclick=openRestore; }; })(bindView);
 new MutationObserver(()=>{ const onb=[...document.querySelectorAll('.onb')].find(x=>!x.querySelector('#onbrst')); const go=onb&&onb.querySelector('#go'); if(!go) return; const b=document.createElement('button'); b.id='onbrst'; b.className='btn ghost sm'; b.textContent='Already playing? Restore your game'; b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); openRestore(); }; go.insertAdjacentElement('afterend',b); }).observe(document.documentElement,{childList:true,subtree:true});
@@ -1608,7 +1608,7 @@ openSub=(function(prev){ return function(key,btn){ if(key==='shop'){ closeSub();
   Object.assign(SK.flame,{dmg:null, pctCur:P(.1,.31), noCrit:1, burnBonus:0, mp:P(15,82), desc:"Casts a deadly flame that deals {pct} of the target's current life in damage. Does not critical hit."});
   Object.assign(SK.thunder,{dmg:P(30,143), stun:P(.15,.4), mp:P(24,128), desc:'Powerful attack that deals {dmg} lightning damage and has a {stun} chance to stun the enemy for one turn.'});
   Object.assign(SK.flicker,{v:P(.15,.35), turns:4, mp:P(14,83), desc:'Gives you a chance to evade attacks by {v} for {turns} turns.'});
-  Object.assign(SK.firefocus,{v:P(.2,.9), turns:4, mp:P(12,80)});
+  Object.assign(SK.firefocus,{v:P(.2,.76), turns:4, mp:P(12,80)});
   Object.assign(SK.blast,{dmg:P(22,219), mp:P(16,129), pierce:0, desc:'Hurls a fiery blast, dealing {dmg} fire damage.'});
   SK.souldrain={n:'Soul Drain', el:'nature', t:'enemy', k:'dot', dot:'soul', tick:P(12,70), heal:P(11,68), turns:4, mp:P(14,83),
     desc:"Poison your enemy's soul for {turns} turns, dealing {tick} damage and healing yourself for {heal} each turn. Penetrates shields."};

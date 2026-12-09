@@ -2064,13 +2064,14 @@ function dealHit(b, as, ds, di, mult, el, dmgMods, pierce){
   if(d.st.evade>0 && rnd(b)<d.st.evadeV){ b.ev.push({k:'miss',s:ds,i:di}); log(b,`${a.n} missed!`); return missTake(b,ds,di); }
   if(b._blindMiss){ b.ev.push({k:'miss',s:ds,i:di}); log(b,`${a.n} is blinded and missed!`); return missTake(b,ds,di); }
   let dmg = mult*elemMult(el, d.el);
-  // physical defense first: Thick Skin, knocked down by each Crush Punch (below zero it adds damage); then boosts like Berserk
-  if(a.pas.fury && (!el||el==='neutral')) dmg+=a.pas.fury; // Fury Fist adds to every physical hit (Attack, Crush Punch, Soul Eater, Devour…), before defense
-  // item flats (Krill's Sword dealt/taken, elemental items) join the base hit too, so boosts like Berserk scale them (MK: Feed 141+165, ×1.22, −51 Hardened = 322)
+  // MK order: the attacker's % boosts (Fire Focus, Berserk…) on the ability's damage → + Fury Fist (physical) → physical defense
+  // (Thick Skin, knocked down by each Crush Punch; below zero it adds damage) → + item flats (Krill's Sword dealt/taken, elemental items)
+  // → what the target takes extra (Berserk's downside…) → Hardened's flat cut.   Checks: Elric 415, Soul Eater 252, Feed 322.
+  dmg = Math.floor(dmg*dmgMods+1e-9);
+  if(a.pas.fury && (!el||el==='neutral')) dmg+=a.pas.fury;
+  if(!el||el==='neutral'){ const R=(d.pas.thick||0)-(d.st.crush>0?(d.st.crushV||0):0); if(R) dmg=Math.floor(dmg*(1-R)+1e-9); }
   dmg += (a.fx&&a.fx.dflat||0) + (d.fx&&d.fx.tflat||0);
   if(a.fx){ if(el==='nature') dmg+=a.fx.dnat|0; else if(el==='water') dmg+=a.fx.dwat|0; else if(el==='fire') dmg+=a.fx.dfir|0; else if(el==='bolt') dmg+=a.fx.dblt|0; }
-  if(!el||el==='neutral'){ const R=(d.pas.thick||0)-(d.st.crush>0?(d.st.crushV||0):0); if(R) dmg=Math.floor(dmg*(1-R)+1e-9); }
-  dmg *= dmgMods;
   if(a.st.cripple>0) dmg*=1-a.st.crippleV;
   if(el==='water' && d.st.soak>0) dmg*=1+(d.st.soakV||0);
   if(el==='fire' && d.st.scorch>0) dmg*=1+(d.st.scorchV||0);
@@ -5128,7 +5129,7 @@ function splash(){
     const loading=()=>{
     const sparks=Array.from({length:26},()=>{ const s=(.5+Math.random()*1.3).toFixed(2); return `<i class="spark glow" style="left:${Math.random()*100}%;--dx:${(Math.random()*80-40).toFixed(0)}px;--s:${s};animation-duration:${(5+Math.random()*6).toFixed(1)}s;animation-delay:-${(Math.random()*10).toFixed(1)}s"></i>`; }).join('');
     el.innerHTML=`${sparks}<div class="sp-plate"><div class="sp-mon l">${monSVG('pyrodrake',22)}</div><div class="sp-mon r">${monSVG('thundra',22)}</div><div class="sp-title"><span>Monster</span><span>Realm</span></div></div><img class="sp-logo" src="art/mk_splash105.png" alt="" draggable="false" onload="this.parentNode.classList.add('has-logo')" onerror="if(!this.dataset.f){this.dataset.f=1;this.src='art/biglogo.png'}else this.remove()">
-      <div class="ld-box"><div class="ld-t" id="sptxt">Checking Content...</div><div class="ld-bar"><i></i></div></div><div class="ld-studio">Tiny Tusk Studios</div><div class="ld-ver">v1.0 (453).0</div>`;
+      <div class="ld-box"><div class="ld-t" id="sptxt">Checking Content...</div><div class="ld-bar"><i></i></div></div><div class="ld-studio">Tiny Tusk Studios</div><div class="ld-ver">v1.0 (454).0</div>`;
     const bar=el.querySelector('.ld-bar i'), txt=el.querySelector('#sptxt');
     let done=false; const finish=()=>{ if(done) return; done=true; el.classList.add('out'); setTimeout(()=>{ el.remove(); res(); },500); };
     setTimeout(()=>{
@@ -6798,7 +6799,7 @@ function openRestore(){
       if(!save||!save.name) return err('No game found for that code.');
       localStorage.setItem('mr-uid',code); if(ckey) localStorage.setItem('mr-key',ckey); localStorage.setItem(LS_KEY,JSON.stringify(save)); location.reload(); }catch(_){ err("Couldn't reach the server. Try again."); } }; }
 PANELS.menu=(function(prev){ return function(){ const c=myCode(); return prev()+`<div class="xfer"><b>Transfer code</b><span>Use it to move your game to another phone or to the home-screen app.</span><div class="xrow"><code id="xcode">${esc(c)}</code><button class="btn sm" id="xcopy">Copy</button></div><button class="btn ghost sm" id="xrest">Restore a game</button></div><div class="diag">${diagLine()}</div>`; }; })(PANELS.menu);
-function diagLine(){ const l=window.__lay||{}; return `v453 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
+function diagLine(){ const l=window.__lay||{}; return `v454 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
 bindView=(function(prev){ return function(v){ prev(v); v=v||document; const cp=v.querySelector('#xcopy'); if(cp) cp.onclick=()=>{ const c=myCode(); (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Copied'),()=>{ const r=document.createRange(); r.selectNodeContents(v.querySelector('#xcode')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Code selected'); }); };
   const rs=v.querySelector('#xrest'); if(rs) rs.onclick=openRestore; }; })(bindView);
 new MutationObserver(()=>{ const onb=[...document.querySelectorAll('.onb')].find(x=>!x.querySelector('#onbrst')); const go=onb&&onb.querySelector('#go'); if(!go) return; const b=document.createElement('button'); b.id='onbrst'; b.className='btn ghost sm'; b.textContent='Already playing? Restore your game'; b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); openRestore(); }; go.insertAdjacentElement('afterend',b); }).observe(document.documentElement,{childList:true,subtree:true});
@@ -7422,7 +7423,7 @@ openSub=(function(prev){ return function(key,btn){ if(key==='shop'){ closeSub();
   Object.assign(SK.flame,{dmg:null, pctCur:P(.1,.31), noCrit:1, burnBonus:0, mp:P(15,82), desc:"Casts a deadly flame that deals {pct} of the target's current life in damage. Does not critical hit."});
   Object.assign(SK.thunder,{dmg:P(30,143), stun:P(.15,.4), mp:P(24,128), desc:'Powerful attack that deals {dmg} lightning damage and has a {stun} chance to stun the enemy for one turn.'});
   Object.assign(SK.flicker,{v:P(.15,.35), turns:4, mp:P(14,83), desc:'Gives you a chance to evade attacks by {v} for {turns} turns.'});
-  Object.assign(SK.firefocus,{v:P(.2,.9), turns:4, mp:P(12,80)});
+  Object.assign(SK.firefocus,{v:P(.2,.76), turns:4, mp:P(12,80)});
   Object.assign(SK.blast,{dmg:P(22,219), mp:P(16,129), pierce:0, desc:'Hurls a fiery blast, dealing {dmg} fire damage.'});
   SK.souldrain={n:'Soul Drain', el:'nature', t:'enemy', k:'dot', dot:'soul', tick:P(12,70), heal:P(11,68), turns:4, mp:P(14,83),
     desc:"Poison your enemy's soul for {turns} turns, dealing {tick} damage and healing yourself for {heal} each turn. Penetrates shields."};

@@ -287,13 +287,14 @@ function dealHit(b, as, ds, di, mult, el, dmgMods, pierce){
   if(d.st.evade>0 && rnd(b)<d.st.evadeV){ b.ev.push({k:'miss',s:ds,i:di}); log(b,`${a.n} missed!`); return missTake(b,ds,di); }
   if(b._blindMiss){ b.ev.push({k:'miss',s:ds,i:di}); log(b,`${a.n} is blinded and missed!`); return missTake(b,ds,di); }
   let dmg = mult*elemMult(el, d.el);
-  // physical defense first: Thick Skin, knocked down by each Crush Punch (below zero it adds damage); then boosts like Berserk
-  if(a.pas.fury && (!el||el==='neutral')) dmg+=a.pas.fury; // Fury Fist adds to every physical hit (Attack, Crush Punch, Soul Eater, Devour…), before defense
-  // item flats (Krill's Sword dealt/taken, elemental items) join the base hit too, so boosts like Berserk scale them (MK: Feed 141+165, ×1.22, −51 Hardened = 322)
+  // MK order: the attacker's % boosts (Fire Focus, Berserk…) on the ability's damage → + Fury Fist (physical) → physical defense
+  // (Thick Skin, knocked down by each Crush Punch; below zero it adds damage) → + item flats (Krill's Sword dealt/taken, elemental items)
+  // → what the target takes extra (Berserk's downside…) → Hardened's flat cut.   Checks: Elric 415, Soul Eater 252, Feed 322.
+  dmg = Math.floor(dmg*dmgMods+1e-9);
+  if(a.pas.fury && (!el||el==='neutral')) dmg+=a.pas.fury;
+  if(!el||el==='neutral'){ const R=(d.pas.thick||0)-(d.st.crush>0?(d.st.crushV||0):0); if(R) dmg=Math.floor(dmg*(1-R)+1e-9); }
   dmg += (a.fx&&a.fx.dflat||0) + (d.fx&&d.fx.tflat||0);
   if(a.fx){ if(el==='nature') dmg+=a.fx.dnat|0; else if(el==='water') dmg+=a.fx.dwat|0; else if(el==='fire') dmg+=a.fx.dfir|0; else if(el==='bolt') dmg+=a.fx.dblt|0; }
-  if(!el||el==='neutral'){ const R=(d.pas.thick||0)-(d.st.crush>0?(d.st.crushV||0):0); if(R) dmg=Math.floor(dmg*(1-R)+1e-9); }
-  dmg *= dmgMods;
   if(a.st.cripple>0) dmg*=1-a.st.crippleV;
   if(el==='water' && d.st.soak>0) dmg*=1+(d.st.soakV||0);
   if(el==='fire' && d.st.scorch>0) dmg*=1+(d.st.scorchV||0);
