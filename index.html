@@ -1862,7 +1862,7 @@ const SK = {
 };
 const BUFF_N = {fwall:'Fire Wall', pers:'Perseverance', bubble:'Bubble', lsh:'Spark shield', fsh:'Fire shield', nsh:'Leaf shield', mshield:'Mana Shield', absorb:'Absorb', crit:'Spark', focus:'Focus', charge:'Charged', evade:'Evasive', cripple:'Crippled', roots:'Roots', heal:'Heal'};
 const lv = (arr,L)=> arr[0]+arr[1]*(L-1);
-function skDmg(id,L,m){ const s=SK[id]; return s.dmg? Math.round(lv(s.dmg,L)) : Math.round(m.atk*(s.m?lv(s.m,L):1)); }
+function skDmg(id,L,m){ const s=SK[id]; return s.dmg? Math.round(lv(s.dmg,L)) : Math.floor(m.atk*(s.m?lv(s.m,L):1)+1e-9); }
 function skCost(id,L){ const s=SK[id]; if(!s||!s.mp) return 0; return Math.round(lv(s.mp,L||1)); }
 const pct = x=>Math.round(x*100)+'%';
 function skillDesc(id, L){
@@ -2065,8 +2065,8 @@ function dealHit(b, as, ds, di, mult, el, dmgMods, pierce){
   if(b._blindMiss){ b.ev.push({k:'miss',s:ds,i:di}); log(b,`${a.n} is blinded and missed!`); return missTake(b,ds,di); }
   let dmg = mult*elemMult(el, d.el);
   // physical defense first: Thick Skin, knocked down by each Crush Punch (below zero it adds damage); then boosts like Berserk
-  const noDef=!!(SK[b._sk]&&SK[b._sk].noDef); // Soul Eater strikes the soul: physical defense doesn't apply
-  if((!el||el==='neutral')&&!noDef){ const R=(d.pas.thick||0)-(d.st.crush>0?(d.st.crushV||0):0); if(R) dmg=Math.floor(dmg*(1-R)+1e-9); }
+  if(a.pas.fury && (!el||el==='neutral')) dmg+=a.pas.fury; // Fury Fist adds to every physical hit (Attack, Crush Punch, Soul Eater, Devour…), before defense
+  if(!el||el==='neutral'){ const R=(d.pas.thick||0)-(d.st.crush>0?(d.st.crushV||0):0); if(R) dmg=Math.floor(dmg*(1-R)+1e-9); }
   dmg *= dmgMods;
   if(a.st.cripple>0) dmg*=1-a.st.crippleV;
   if(el==='water' && d.st.soak>0) dmg*=1+(d.st.soakV||0);
@@ -2086,11 +2086,10 @@ function dealHit(b, as, ds, di, mult, el, dmgMods, pierce){
   if(a.pas.pounce) dmg*=1+a.pas.pounce;
   if(el==='bolt' && d.pas.grounded) dmg*=1-d.pas.grounded;
   if((el==='fire'||el==='water') && d.pas.sweaty) dmg*=1-d.pas.sweaty;
-  if(a.pas.fury && b._sk==='basic') dmg+=a.pas.fury;
   if(d.st.pers>0) dmg*=1-d.st.persV;
   dmg += (a.fx&&a.fx.dflat||0) + (d.fx&&d.fx.tflat||0);
   if(a.fx){ if(el==='nature') dmg+=a.fx.dnat|0; else if(el==='water') dmg+=a.fx.dwat|0; else if(el==='fire') dmg+=a.fx.dfir|0; else if(el==='bolt') dmg+=a.fx.dblt|0; }
-  if(el==='neutral' && d.pas.hard && !noDef) dmg*=1-d.pas.hard;
+  if(el==='neutral' && d.pas.hard) dmg*=1-d.pas.hard;
   if(b.sdMul>1) dmg*=b.sdMul; // Sudden Death
   dmg = Math.max(1, Math.floor(dmg+1e-9));
   let blocked=0;
@@ -5129,7 +5128,7 @@ function splash(){
     const loading=()=>{
     const sparks=Array.from({length:26},()=>{ const s=(.5+Math.random()*1.3).toFixed(2); return `<i class="spark glow" style="left:${Math.random()*100}%;--dx:${(Math.random()*80-40).toFixed(0)}px;--s:${s};animation-duration:${(5+Math.random()*6).toFixed(1)}s;animation-delay:-${(Math.random()*10).toFixed(1)}s"></i>`; }).join('');
     el.innerHTML=`${sparks}<div class="sp-plate"><div class="sp-mon l">${monSVG('pyrodrake',22)}</div><div class="sp-mon r">${monSVG('thundra',22)}</div><div class="sp-title"><span>Monster</span><span>Realm</span></div></div><img class="sp-logo" src="art/mk_splash105.png" alt="" draggable="false" onload="this.parentNode.classList.add('has-logo')" onerror="if(!this.dataset.f){this.dataset.f=1;this.src='art/biglogo.png'}else this.remove()">
-      <div class="ld-box"><div class="ld-t" id="sptxt">Checking Content...</div><div class="ld-bar"><i></i></div></div><div class="ld-studio">Tiny Tusk Studios</div><div class="ld-ver">v1.0 (450).0</div>`;
+      <div class="ld-box"><div class="ld-t" id="sptxt">Checking Content...</div><div class="ld-bar"><i></i></div></div><div class="ld-studio">Tiny Tusk Studios</div><div class="ld-ver">v1.0 (451).0</div>`;
     const bar=el.querySelector('.ld-bar i'), txt=el.querySelector('#sptxt');
     let done=false; const finish=()=>{ if(done) return; done=true; el.classList.add('out'); setTimeout(()=>{ el.remove(); res(); },500); };
     setTimeout(()=>{
@@ -6263,7 +6262,7 @@ Object.assign(SK.devour,{el:'neutral',mp:[5,5],leechL:[.5,.05],desc:'Attack the 
 Object.assign(SK.souleater,{el:'neutral',mp:[8,4],m:[.8,.02],mpAtk:[.4,.01],desc:"Strike the enemy's soul, dealing {pct} of your attack damage and stealing {mana} of your attack in mana."});
 Object.assign(SK.absorb,{el:'water',mp:[11,4],v:[.26,.05556],turns:4,desc:'Your mana heals by {v} of any damage taken for the next {turns} turns.'});
 Object.assign(SK.splash,{el:'water',mp:[15,11],dmg:[25,13],desc:'Shoots a powerful bubble that deals {dmg} water damage.'});
-Object.assign(SK.furyfist,{el:'fire',p:'fury',v:[6,2],desc:'Passively adds {v} damage to your regular attack.'});
+Object.assign(SK.furyfist,{el:'fire',p:'fury',v:[6,2],desc:'Passively adds {v} damage to your physical attacks.'});
 Object.assign(SK.staticd,{el:'bolt',mp:[20,9],dmg:[20,12],stormTick:[14,12],stormTurns:2,desc:'Unleash an electrical discharge at your enemy to cause {dmg} direct damage and {tick} damage each turn for {turns} turns.'});
 Object.assign(SK.spark,{el:'bolt',mp:[10,6],v:[.40,.04],turns:4,desc:'Gives {v} chance to do a critical 2x damage on any attack for {turns} turns.'});
 Object.assign(SK.pounce,{el:'neutral',v:[.05,.01],desc:'Amplifies all damage by {v}.'});
@@ -6799,7 +6798,7 @@ function openRestore(){
       if(!save||!save.name) return err('No game found for that code.');
       localStorage.setItem('mr-uid',code); if(ckey) localStorage.setItem('mr-key',ckey); localStorage.setItem(LS_KEY,JSON.stringify(save)); location.reload(); }catch(_){ err("Couldn't reach the server. Try again."); } }; }
 PANELS.menu=(function(prev){ return function(){ const c=myCode(); return prev()+`<div class="xfer"><b>Transfer code</b><span>Use it to move your game to another phone or to the home-screen app.</span><div class="xrow"><code id="xcode">${esc(c)}</code><button class="btn sm" id="xcopy">Copy</button></div><button class="btn ghost sm" id="xrest">Restore a game</button></div><div class="diag">${diagLine()}</div>`; }; })(PANELS.menu);
-function diagLine(){ const l=window.__lay||{}; return `v450 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
+function diagLine(){ const l=window.__lay||{}; return `v451 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
 bindView=(function(prev){ return function(v){ prev(v); v=v||document; const cp=v.querySelector('#xcopy'); if(cp) cp.onclick=()=>{ const c=myCode(); (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Copied'),()=>{ const r=document.createRange(); r.selectNodeContents(v.querySelector('#xcode')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Code selected'); }); };
   const rs=v.querySelector('#xrest'); if(rs) rs.onclick=openRestore; }; })(bindView);
 new MutationObserver(()=>{ const onb=[...document.querySelectorAll('.onb')].find(x=>!x.querySelector('#onbrst')); const go=onb&&onb.querySelector('#go'); if(!go) return; const b=document.createElement('button'); b.id='onbrst'; b.className='btn ghost sm'; b.textContent='Already playing? Restore your game'; b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); openRestore(); }; go.insertAdjacentElement('afterend',b); }).observe(document.documentElement,{childList:true,subtree:true});
@@ -8461,7 +8460,7 @@ animateBattle=(function(prev){ return function(root,b,animating){ const r=prev(r
 // Regrowth effect text matches the ability: heals a flat amount each turn
 stDesc=(function(prev){ return function(m,k){ if(k==='roots'){ const v=Math.round((m.st.rootsV||0)*m.maxhp), t=m.st.roots|0; return `Heals ${v} life every turn (${t} turn${t>1?'s':''})`; } return prev(m,k); }; })(stDesc);
 // Soul Eater: level 3 = 84% damage, steals 42% of attack as mana, 16 mana (earlier I'd treated those as level-10 numbers)
-Object.assign(SK.souleater,{m:[.8,.2/9],mpAtk:[.4,.01],mp:[8,4],noDef:1}); DEFAULT_SK.souleater=JSON.parse(JSON.stringify(SK.souleater));
+Object.assign(SK.souleater,{m:[.8,.02],mpAtk:[.4,.01],mp:[8,4]}); DEFAULT_SK.souleater=JSON.parse(JSON.stringify(SK.souleater));
 // Death Roll (MK): physical bite that heals 104 for 2 turns, 92 mana at level 10 (same effect as Devour)
 (function(){ const P=(a,t)=>[a,+((t-a)/9).toFixed(4)];
   SK.deathroll={n:'Death Roll',el:'neutral',t:'enemy',k:'hit',m:[1,0],mp:P(10,92),hotFlat:P(14,104),turns:2,hotNow:1}; DEFAULT_SK.deathroll=JSON.parse(JSON.stringify(SK.deathroll));

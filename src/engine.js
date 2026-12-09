@@ -85,7 +85,7 @@ const SK = {
 };
 const BUFF_N = {fwall:'Fire Wall', pers:'Perseverance', bubble:'Bubble', lsh:'Spark shield', fsh:'Fire shield', nsh:'Leaf shield', mshield:'Mana Shield', absorb:'Absorb', crit:'Spark', focus:'Focus', charge:'Charged', evade:'Evasive', cripple:'Crippled', roots:'Roots', heal:'Heal'};
 const lv = (arr,L)=> arr[0]+arr[1]*(L-1);
-function skDmg(id,L,m){ const s=SK[id]; return s.dmg? Math.round(lv(s.dmg,L)) : Math.round(m.atk*(s.m?lv(s.m,L):1)); }
+function skDmg(id,L,m){ const s=SK[id]; return s.dmg? Math.round(lv(s.dmg,L)) : Math.floor(m.atk*(s.m?lv(s.m,L):1)+1e-9); }
 function skCost(id,L){ const s=SK[id]; if(!s||!s.mp) return 0; return Math.round(lv(s.mp,L||1)); }
 const pct = x=>Math.round(x*100)+'%';
 function skillDesc(id, L){
@@ -288,8 +288,8 @@ function dealHit(b, as, ds, di, mult, el, dmgMods, pierce){
   if(b._blindMiss){ b.ev.push({k:'miss',s:ds,i:di}); log(b,`${a.n} is blinded and missed!`); return missTake(b,ds,di); }
   let dmg = mult*elemMult(el, d.el);
   // physical defense first: Thick Skin, knocked down by each Crush Punch (below zero it adds damage); then boosts like Berserk
-  const noDef=!!(SK[b._sk]&&SK[b._sk].noDef); // Soul Eater strikes the soul: physical defense doesn't apply
-  if((!el||el==='neutral')&&!noDef){ const R=(d.pas.thick||0)-(d.st.crush>0?(d.st.crushV||0):0); if(R) dmg=Math.floor(dmg*(1-R)+1e-9); }
+  if(a.pas.fury && (!el||el==='neutral')) dmg+=a.pas.fury; // Fury Fist adds to every physical hit (Attack, Crush Punch, Soul Eater, Devour…), before defense
+  if(!el||el==='neutral'){ const R=(d.pas.thick||0)-(d.st.crush>0?(d.st.crushV||0):0); if(R) dmg=Math.floor(dmg*(1-R)+1e-9); }
   dmg *= dmgMods;
   if(a.st.cripple>0) dmg*=1-a.st.crippleV;
   if(el==='water' && d.st.soak>0) dmg*=1+(d.st.soakV||0);
@@ -309,11 +309,10 @@ function dealHit(b, as, ds, di, mult, el, dmgMods, pierce){
   if(a.pas.pounce) dmg*=1+a.pas.pounce;
   if(el==='bolt' && d.pas.grounded) dmg*=1-d.pas.grounded;
   if((el==='fire'||el==='water') && d.pas.sweaty) dmg*=1-d.pas.sweaty;
-  if(a.pas.fury && b._sk==='basic') dmg+=a.pas.fury;
   if(d.st.pers>0) dmg*=1-d.st.persV;
   dmg += (a.fx&&a.fx.dflat||0) + (d.fx&&d.fx.tflat||0);
   if(a.fx){ if(el==='nature') dmg+=a.fx.dnat|0; else if(el==='water') dmg+=a.fx.dwat|0; else if(el==='fire') dmg+=a.fx.dfir|0; else if(el==='bolt') dmg+=a.fx.dblt|0; }
-  if(el==='neutral' && d.pas.hard && !noDef) dmg*=1-d.pas.hard;
+  if(el==='neutral' && d.pas.hard) dmg*=1-d.pas.hard;
   if(b.sdMul>1) dmg*=b.sdMul; // Sudden Death
   dmg = Math.max(1, Math.floor(dmg+1e-9));
   let blocked=0;
