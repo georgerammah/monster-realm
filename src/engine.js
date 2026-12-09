@@ -288,7 +288,8 @@ function dealHit(b, as, ds, di, mult, el, dmgMods, pierce){
   if(b._blindMiss){ b.ev.push({k:'miss',s:ds,i:di}); log(b,`${a.n} is blinded and missed!`); return missTake(b,ds,di); }
   let dmg = mult*elemMult(el, d.el);
   // physical defense first: Thick Skin, knocked down by each Crush Punch (below zero it adds damage); then boosts like Berserk
-  if(!el||el==='neutral'){ const R=(d.pas.thick||0)-(d.st.crush>0?(d.st.crushV||0):0); if(R) dmg=Math.floor(dmg*(1-R)+1e-9); }
+  const noDef=!!(SK[b._sk]&&SK[b._sk].noDef); // Soul Eater strikes the soul: physical defense doesn't apply
+  if((!el||el==='neutral')&&!noDef){ const R=(d.pas.thick||0)-(d.st.crush>0?(d.st.crushV||0):0); if(R) dmg=Math.floor(dmg*(1-R)+1e-9); }
   dmg *= dmgMods;
   if(a.st.cripple>0) dmg*=1-a.st.crippleV;
   if(el==='water' && d.st.soak>0) dmg*=1+(d.st.soakV||0);
@@ -312,7 +313,7 @@ function dealHit(b, as, ds, di, mult, el, dmgMods, pierce){
   if(d.st.pers>0) dmg*=1-d.st.persV;
   dmg += (a.fx&&a.fx.dflat||0) + (d.fx&&d.fx.tflat||0);
   if(a.fx){ if(el==='nature') dmg+=a.fx.dnat|0; else if(el==='water') dmg+=a.fx.dwat|0; else if(el==='fire') dmg+=a.fx.dfir|0; else if(el==='bolt') dmg+=a.fx.dblt|0; }
-  if(el==='neutral' && d.pas.hard) dmg*=1-d.pas.hard;
+  if(el==='neutral' && d.pas.hard && !noDef) dmg*=1-d.pas.hard;
   if(b.sdMul>1) dmg*=b.sdMul; // Sudden Death
   dmg = Math.max(1, Math.floor(dmg+1e-9));
   let blocked=0;
@@ -354,6 +355,7 @@ function act(b, action){
   if(!skId || !SK[skId] || SK[skId].k==='passive' || !(skId==='basic'||a.m.sk.includes(skId))) skId='basic';
   let L=a.m.skl[skId]||1; let cost=skCost(skId,L);
   if(a.m.mp<cost){ skId='basic'; L=1; cost=0; }
+  a.m._room0=Math.max(0,a.m.maxmp-a.m.mp); // mana room before paying for this ability (Soul Eater can only steal into that)
   const sk = SK[skId];
   let tgt = action ? action.target : null;
   const vt = validTargets(b,a.s,skId);
@@ -402,7 +404,7 @@ function act(b, action){
     });
     b._blindMiss=false;
     const landed=!b.ev.slice(ev0).some(e=>e.k==='miss'&&e.s===foe); // a hit for 0 still lands; a dodge doesn't
-    if(sk.mpAtk && landed && me.hp>0){ const d1=b.sides[foe].mons[targets[0]]; const x=Math.min(d1?d1.mp:0, Math.round(me.atk*lv(sk.mpAtk,L))); if(x>0){ d1.mp-=x; const g=Math.min(me.maxmp-me.mp,x); me.mp+=g; if(x>0){ b.ev.push({k:'mana',s:foe,i:tgt,v:-x,rv:-x}); b.ev.push({k:'mana',s:a.s,i:a.i,v:x,rv:g,ph:2}); } } }
+    if(sk.mpAtk && landed && me.hp>0){ const d1=b.sides[foe].mons[targets[0]]; const x=Math.min(d1?d1.mp:0, Math.round(me.atk*lv(sk.mpAtk,L)), Math.max(0,me._room0!=null?me._room0:me.maxmp-me.mp)); /* only takes what it had room for when it cast */ if(x>0){ d1.mp-=x; const g=Math.min(me.maxmp-me.mp,x); me.mp+=g; if(x>0){ b.ev.push({k:'mana',s:foe,i:tgt,v:-x,rv:-x}); b.ev.push({k:'mana',s:a.s,i:a.i,v:x,rv:g,ph:2}); } } }
     if(sk.hotFlat && me.hp>0){ me.st.roots=sk.turns||2; me.st.rootsV=lv(sk.hotFlat,L)/me.maxhp; b.ev.push({k:'buff',s:a.s,i:a.i,b:'roots'}); if(sk.hotNow) hot0.r=99; }
     if(sk.leech && tot>0 && me.hp>0){ const hv=Math.min(me.maxhp-me.hp,Math.round(tot*(sk.leechL?lv(sk.leechL,L):sk.leech))); me.hp+=hv; b.ev.push({k:'heal',s:a.s,i:a.i,v:hv}); }
     if(sk.mpgain && tot>0){ me.mp=Math.min(me.maxmp, me.mp+Math.round(tot*sk.mpgain)); }

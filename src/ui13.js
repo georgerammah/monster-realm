@@ -984,7 +984,7 @@ function openRestore(){
       if(!save||!save.name) return err('No game found for that code.');
       localStorage.setItem('mr-uid',code); if(ckey) localStorage.setItem('mr-key',ckey); localStorage.setItem(LS_KEY,JSON.stringify(save)); location.reload(); }catch(_){ err("Couldn't reach the server. Try again."); } }; }
 PANELS.menu=(function(prev){ return function(){ const c=myCode(); return prev()+`<div class="xfer"><b>Transfer code</b><span>Use it to move your game to another phone or to the home-screen app.</span><div class="xrow"><code id="xcode">${esc(c)}</code><button class="btn sm" id="xcopy">Copy</button></div><button class="btn ghost sm" id="xrest">Restore a game</button></div><div class="diag">${diagLine()}</div>`; }; })(PANELS.menu);
-function diagLine(){ const l=window.__lay||{}; return `v449 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
+function diagLine(){ const l=window.__lay||{}; return `v450 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
 bindView=(function(prev){ return function(v){ prev(v); v=v||document; const cp=v.querySelector('#xcopy'); if(cp) cp.onclick=()=>{ const c=myCode(); (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Copied'),()=>{ const r=document.createRange(); r.selectNodeContents(v.querySelector('#xcode')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Code selected'); }); };
   const rs=v.querySelector('#xrest'); if(rs) rs.onclick=openRestore; }; })(bindView);
 new MutationObserver(()=>{ const onb=[...document.querySelectorAll('.onb')].find(x=>!x.querySelector('#onbrst')); const go=onb&&onb.querySelector('#go'); if(!go) return; const b=document.createElement('button'); b.id='onbrst'; b.className='btn ghost sm'; b.textContent='Already playing? Restore your game'; b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); openRestore(); }; go.insertAdjacentElement('afterend',b); }).observe(document.documentElement,{childList:true,subtree:true});
@@ -2646,7 +2646,7 @@ animateBattle=(function(prev){ return function(root,b,animating){ const r=prev(r
 // Regrowth effect text matches the ability: heals a flat amount each turn
 stDesc=(function(prev){ return function(m,k){ if(k==='roots'){ const v=Math.round((m.st.rootsV||0)*m.maxhp), t=m.st.roots|0; return `Heals ${v} life every turn (${t} turn${t>1?'s':''})`; } return prev(m,k); }; })(stDesc);
 // Soul Eater: level 3 = 84% damage, steals 42% of attack as mana, 16 mana (earlier I'd treated those as level-10 numbers)
-Object.assign(SK.souleater,{m:[.8,.02],mpAtk:[.4,.01],mp:[8,4]}); DEFAULT_SK.souleater=JSON.parse(JSON.stringify(SK.souleater));
+Object.assign(SK.souleater,{m:[.8,.2/9],mpAtk:[.4,.01],mp:[8,4],noDef:1}); DEFAULT_SK.souleater=JSON.parse(JSON.stringify(SK.souleater));
 // Death Roll (MK): physical bite that heals 104 for 2 turns, 92 mana at level 10 (same effect as Devour)
 (function(){ const P=(a,t)=>[a,+((t-a)/9).toFixed(4)];
   SK.deathroll={n:'Death Roll',el:'neutral',t:'enemy',k:'hit',m:[1,0],mp:P(10,92),hotFlat:P(14,104),turns:2,hotNow:1}; DEFAULT_SK.deathroll=JSON.parse(JSON.stringify(SK.deathroll));
