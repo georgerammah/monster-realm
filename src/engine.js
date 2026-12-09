@@ -354,7 +354,6 @@ function act(b, action){
   if(!skId || !SK[skId] || SK[skId].k==='passive' || !(skId==='basic'||a.m.sk.includes(skId))) skId='basic';
   let L=a.m.skl[skId]||1; let cost=skCost(skId,L);
   if(a.m.mp<cost){ skId='basic'; L=1; cost=0; }
-  a.m._room0=Math.max(0,a.m.maxmp-a.m.mp); // mana room before paying for this ability (Soul Eater can only steal into that)
   const sk = SK[skId];
   let tgt = action ? action.target : null;
   const vt = validTargets(b,a.s,skId);
@@ -403,11 +402,11 @@ function act(b, action){
     });
     b._blindMiss=false;
     const landed=!b.ev.slice(ev0).some(e=>e.k==='miss'&&e.s===foe); // a hit for 0 still lands; a dodge doesn't
-    if(sk.mpAtk && landed && me.hp>0){ const d1=b.sides[foe].mons[targets[0]]; const x=Math.min(d1?d1.mp:0, Math.round(me.atk*lv(sk.mpAtk,L)), Math.max(0,me._room0!=null?me._room0:me.maxmp-me.mp)); /* only takes what it had room for when it cast */ if(x>0){ d1.mp-=x; const g=Math.min(me.maxmp-me.mp,x); me.mp+=g; if(x>0){ b.ev.push({k:'mana',s:foe,i:tgt,v:-x,rv:-x}); b.ev.push({k:'mana',s:a.s,i:a.i,v:x,rv:g,ph:2}); } } }
+    if(sk.mpAtk && landed && me.hp>0){ const d1=b.sides[foe].mons[targets[0]]; const x=Math.min(d1?d1.mp:0, Math.round(me.atk*lv(sk.mpAtk,L))); if(x>0){ d1.mp-=x; const g=Math.min(me.maxmp-me.mp,x); me.mp+=g; if(x>0){ b.ev.push({k:'mana',s:foe,i:tgt,v:-x,rv:-x,ph:2,pre:500}); b.ev.push({k:'mana',s:a.s,i:a.i,v:x,rv:g,ph:2,pre:550}); /* drain shows after the damage fades, the gain after the drain fades */ } } }
     if(sk.hotFlat && me.hp>0){ me.st.roots=sk.turns||2; me.st.rootsV=lv(sk.hotFlat,L)/me.maxhp; b.ev.push({k:'buff',s:a.s,i:a.i,b:'roots'}); if(sk.hotNow) hot0.r=99; }
     if(sk.leech && tot>0 && me.hp>0){ const hv=Math.min(me.maxhp-me.hp,Math.round(tot*(sk.leechL?lv(sk.leechL,L):sk.leech))); me.hp+=hv; b.ev.push({k:'heal',s:a.s,i:a.i,v:hv}); }
     if(sk.mpgain && tot>0){ me.mp=Math.min(me.maxmp, me.mp+Math.round(tot*sk.mpgain)); }
-    if(sk.mpLeech && landed && me.hp>0){ /* siphons its listed amount whatever damage got through (a dodge still misses) */ const d1=b.sides[foe].mons[tgt]; const x=Math.min(d1.mp, Math.round(sk.mpSteal?lv(sk.mpSteal,L):lv(sk.dmg,L)*sk.mpLeech)); d1.mp-=x; const g=Math.min(me.maxmp-me.mp,x); me.mp+=g; if(x>0){ b.ev.push({k:'mana',s:foe,i:tgt,v:-x,rv:-x}); b.ev.push({k:'mana',s:a.s,i:a.i,v:x,rv:g,ph:2}); } }
+    if(sk.mpLeech && landed && me.hp>0){ /* siphons its listed amount whatever damage got through (a dodge still misses) */ const d1=b.sides[foe].mons[tgt]; const x=Math.min(d1.mp, Math.round(sk.mpSteal?lv(sk.mpSteal,L):lv(sk.dmg,L)*sk.mpLeech)); d1.mp-=x; const g=Math.min(me.maxmp-me.mp,x); me.mp+=g; if(x>0){ b.ev.push({k:'mana',s:foe,i:tgt,v:-x,rv:-x,ph:2,pre:500}); b.ev.push({k:'mana',s:a.s,i:a.i,v:x,rv:g,ph:2,pre:550}); /* drain shows after the damage fades, the gain after the drain fades */ } }
     if(sk.recoil && me.hp>0){ /* fixed self-damage: listed damage x recoil, whatever boosts, items or debuffs did to the hit */ const r=Math.min(me.hp,Math.max(1,Math.round(lv(sk.dmg,L)*sk.recoil))); me.hp=Math.max(0,me.hp-r); b.ev.push({k:'hit',s:a.s,i:a.i,v:r,el:'fire',recoil:1}); log(b,`${me.n} is hurt by the recoil!`); if(me.hp<=0) log(b,`${me.n} fainted.`); }
     if(sk.hitHeal && me.hp>0){ const hv=Math.min(me.maxhp-me.hp,Math.round(lv(sk.hitHeal,L))); me.hp+=hv; b.ev.push({k:'heal',s:a.s,i:a.i,v:Math.round(lv(sk.hitHeal,L)),rv:hv}); }
     if(sk.selfCleanse){ me.st.burn=0; me.st.poison=0; }
