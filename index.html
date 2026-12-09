@@ -2068,7 +2068,6 @@ function dealHit(b, as, ds, di, mult, el, dmgMods, pierce){
   if(a.st.cripple>0) dmg*=1-a.st.crippleV;
   if(el==='water' && d.st.soak>0) dmg*=1+(d.st.soakV||0);
   if(el==='fire' && d.st.scorch>0) dmg*=1+(d.st.scorchV||0);
-  if((!el||el==='neutral') && d.st.crush>0) dmg*=1+(d.st.crushV||0);
   if((!el||el==='neutral') && d.st.taunt>0) dmg*=1+(d.st.tauntV||0);
   if((!el||el==='neutral') && a.st && a.st.taunt>0) dmg*=1+(a.st.tauntV||0);
   if((!el||el==='neutral') && a.st && a.st.wcry>0) dmg*=1-(a.st.wcryV||0);
@@ -2082,7 +2081,7 @@ function dealHit(b, as, ds, di, mult, el, dmgMods, pierce){
   if(d.st.wrathf>0){ if(el==='fire'||el==='bolt') dmg*=1-(d.st.wrathfV||0); else if(el==='water'||el==='nature') dmg*=1+(d.st.wrathfrV||0); }
   const crit = !b._noCrit && a.st.crit>0 && rnd(b)<a.st.critV; if(crit) dmg*=2;
   if(a.pas.pounce) dmg*=1+a.pas.pounce;
-  if(d.pas.thick && (!el||el==='neutral')) dmg*=1-d.pas.thick; // Thick Skin: physical only
+  if(!el||el==='neutral'){ const R=(d.pas.thick||0)-(d.st.crush>0?(d.st.crushV||0):0); if(R) dmg*=1-R; } // Thick Skin (physical only); Crush Punch knocks that defense down (past zero it adds damage)
   if(el==='bolt' && d.pas.grounded) dmg*=1-d.pas.grounded;
   if((el==='fire'||el==='water') && d.pas.sweaty) dmg*=1-d.pas.sweaty;
   if(a.pas.fury && b._sk==='basic') dmg+=a.pas.fury;
@@ -2091,7 +2090,7 @@ function dealHit(b, as, ds, di, mult, el, dmgMods, pierce){
   if(a.fx){ if(el==='nature') dmg+=a.fx.dnat|0; else if(el==='water') dmg+=a.fx.dwat|0; else if(el==='fire') dmg+=a.fx.dfir|0; else if(el==='bolt') dmg+=a.fx.dblt|0; }
   if(el==='neutral' && d.pas.hard) dmg*=1-d.pas.hard;
   if(b.sdMul>1) dmg*=b.sdMul; // Sudden Death
-  dmg = Math.max(1, Math.round(dmg));
+  dmg = Math.max(1, Math.floor(dmg+1e-9));
   let blocked=0;
   if(d.pas.hardF>0){ const x=Math.min(dmg,Math.round(d.pas.hardF)); dmg-=x; blocked+=x; } // Hardened: flat cut to every incoming hit
   { const f=d.fx||{}; const bl=(!el||el==='neutral')?(f.bphys|0):(f.belem|0); if(bl>0){ const x=Math.min(dmg,bl); dmg-=x; blocked+=x; } }
@@ -2157,7 +2156,10 @@ function act(b, action){
         if((d0.st.evade>0 && rnd(b)<d0.st.evadeV)||b._blindMiss){ b.ev.push({k:'miss',s:foe,i:ti}); tot+=missTake(b,foe,ti); }
         else { const v=Math.min(d0.hp,Math.round(skDmg(skId,L,me)*(b.sdMul||1))); d0.hp-=v; tot+=v; b.ev.push({k:'hit',s:foe,i:ti,v,el:sk.el,crit:false,eff:'',blocked:0}); }
       } else
-      for(let h=0;h<(sk.hits||1);h++) tot+=dealHit(b,a,foe,ti,sk.pctCur?Math.max(1,Math.round(d0.hp*lv(sk.pctCur,L))):skDmg(skId,L,me),sk.dmgEl||sk.el,tm,sk.pierce);
+      { // attack-based abilities: damage boosts (Berserk, Focus, Charge…) add to the ability's own multiplier, as in Monster Kingdom
+        let base=sk.pctCur?Math.max(1,Math.round(d0.hp*lv(sk.pctCur,L))):skDmg(skId,L,me), tmE=tm;
+        if(!sk.dmg&&!sk.pctCur&&mod!==1){ base=Math.floor(me.atk*((sk.m?lv(sk.m,L):1)+(mod-1))); tmE=tm/mod; }
+        for(let h=0;h<(sk.hits||1);h++) tot+=dealHit(b,a,foe,ti,base,sk.dmgEl||sk.el,tmE,sk.pierce); }
       b._noCrit=false;
       if(sk.stormTick && d0.hp>0){ d0.st.storm=sk.stormTurns; d0.st.stormD=lv(sk.stormTick,L); b.ev.push({k:'buff',s:foe,i:ti,b:'storm'}); }
       if(d0.hp>0 && sk.drainFrac){ const x=Math.min(d0.mp, Math.round(tot*sk.drainFrac)); d0.mp-=x; }
@@ -5127,7 +5129,7 @@ function splash(){
     const loading=()=>{
     const sparks=Array.from({length:26},()=>{ const s=(.5+Math.random()*1.3).toFixed(2); return `<i class="spark glow" style="left:${Math.random()*100}%;--dx:${(Math.random()*80-40).toFixed(0)}px;--s:${s};animation-duration:${(5+Math.random()*6).toFixed(1)}s;animation-delay:-${(Math.random()*10).toFixed(1)}s"></i>`; }).join('');
     el.innerHTML=`${sparks}<div class="sp-plate"><div class="sp-mon l">${monSVG('pyrodrake',22)}</div><div class="sp-mon r">${monSVG('thundra',22)}</div><div class="sp-title"><span>Monster</span><span>Realm</span></div></div><img class="sp-logo" src="art/mk_splash105.png" alt="" draggable="false" onload="this.parentNode.classList.add('has-logo')" onerror="if(!this.dataset.f){this.dataset.f=1;this.src='art/biglogo.png'}else this.remove()">
-      <div class="ld-box"><div class="ld-t" id="sptxt">Checking Content...</div><div class="ld-bar"><i></i></div></div><div class="ld-studio">Tiny Tusk Studios</div><div class="ld-ver">v1.0 (447).0</div>`;
+      <div class="ld-box"><div class="ld-t" id="sptxt">Checking Content...</div><div class="ld-bar"><i></i></div></div><div class="ld-studio">Tiny Tusk Studios</div><div class="ld-ver">v1.0 (448).0</div>`;
     const bar=el.querySelector('.ld-bar i'), txt=el.querySelector('#sptxt');
     let done=false; const finish=()=>{ if(done) return; done=true; el.classList.add('out'); setTimeout(()=>{ el.remove(); res(); },500); };
     setTimeout(()=>{
@@ -6797,7 +6799,7 @@ function openRestore(){
       if(!save||!save.name) return err('No game found for that code.');
       localStorage.setItem('mr-uid',code); if(ckey) localStorage.setItem('mr-key',ckey); localStorage.setItem(LS_KEY,JSON.stringify(save)); location.reload(); }catch(_){ err("Couldn't reach the server. Try again."); } }; }
 PANELS.menu=(function(prev){ return function(){ const c=myCode(); return prev()+`<div class="xfer"><b>Transfer code</b><span>Use it to move your game to another phone or to the home-screen app.</span><div class="xrow"><code id="xcode">${esc(c)}</code><button class="btn sm" id="xcopy">Copy</button></div><button class="btn ghost sm" id="xrest">Restore a game</button></div><div class="diag">${diagLine()}</div>`; }; })(PANELS.menu);
-function diagLine(){ const l=window.__lay||{}; return `v447 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
+function diagLine(){ const l=window.__lay||{}; return `v448 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
 bindView=(function(prev){ return function(v){ prev(v); v=v||document; const cp=v.querySelector('#xcopy'); if(cp) cp.onclick=()=>{ const c=myCode(); (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Copied'),()=>{ const r=document.createRange(); r.selectNodeContents(v.querySelector('#xcode')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Code selected'); }); };
   const rs=v.querySelector('#xrest'); if(rs) rs.onclick=openRestore; }; })(bindView);
 new MutationObserver(()=>{ const onb=[...document.querySelectorAll('.onb')].find(x=>!x.querySelector('#onbrst')); const go=onb&&onb.querySelector('#go'); if(!go) return; const b=document.createElement('button'); b.id='onbrst'; b.className='btn ghost sm'; b.textContent='Already playing? Restore your game'; b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); openRestore(); }; go.insertAdjacentElement('afterend',b); }).observe(document.documentElement,{childList:true,subtree:true});

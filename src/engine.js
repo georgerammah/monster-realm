@@ -291,7 +291,6 @@ function dealHit(b, as, ds, di, mult, el, dmgMods, pierce){
   if(a.st.cripple>0) dmg*=1-a.st.crippleV;
   if(el==='water' && d.st.soak>0) dmg*=1+(d.st.soakV||0);
   if(el==='fire' && d.st.scorch>0) dmg*=1+(d.st.scorchV||0);
-  if((!el||el==='neutral') && d.st.crush>0) dmg*=1+(d.st.crushV||0);
   if((!el||el==='neutral') && d.st.taunt>0) dmg*=1+(d.st.tauntV||0);
   if((!el||el==='neutral') && a.st && a.st.taunt>0) dmg*=1+(a.st.tauntV||0);
   if((!el||el==='neutral') && a.st && a.st.wcry>0) dmg*=1-(a.st.wcryV||0);
@@ -305,7 +304,7 @@ function dealHit(b, as, ds, di, mult, el, dmgMods, pierce){
   if(d.st.wrathf>0){ if(el==='fire'||el==='bolt') dmg*=1-(d.st.wrathfV||0); else if(el==='water'||el==='nature') dmg*=1+(d.st.wrathfrV||0); }
   const crit = !b._noCrit && a.st.crit>0 && rnd(b)<a.st.critV; if(crit) dmg*=2;
   if(a.pas.pounce) dmg*=1+a.pas.pounce;
-  if(d.pas.thick && (!el||el==='neutral')) dmg*=1-d.pas.thick; // Thick Skin: physical only
+  if(!el||el==='neutral'){ const R=(d.pas.thick||0)-(d.st.crush>0?(d.st.crushV||0):0); if(R) dmg*=1-R; } // Thick Skin (physical only); Crush Punch knocks that defense down (past zero it adds damage)
   if(el==='bolt' && d.pas.grounded) dmg*=1-d.pas.grounded;
   if((el==='fire'||el==='water') && d.pas.sweaty) dmg*=1-d.pas.sweaty;
   if(a.pas.fury && b._sk==='basic') dmg+=a.pas.fury;
@@ -314,7 +313,7 @@ function dealHit(b, as, ds, di, mult, el, dmgMods, pierce){
   if(a.fx){ if(el==='nature') dmg+=a.fx.dnat|0; else if(el==='water') dmg+=a.fx.dwat|0; else if(el==='fire') dmg+=a.fx.dfir|0; else if(el==='bolt') dmg+=a.fx.dblt|0; }
   if(el==='neutral' && d.pas.hard) dmg*=1-d.pas.hard;
   if(b.sdMul>1) dmg*=b.sdMul; // Sudden Death
-  dmg = Math.max(1, Math.round(dmg));
+  dmg = Math.max(1, Math.floor(dmg+1e-9));
   let blocked=0;
   if(d.pas.hardF>0){ const x=Math.min(dmg,Math.round(d.pas.hardF)); dmg-=x; blocked+=x; } // Hardened: flat cut to every incoming hit
   { const f=d.fx||{}; const bl=(!el||el==='neutral')?(f.bphys|0):(f.belem|0); if(bl>0){ const x=Math.min(dmg,bl); dmg-=x; blocked+=x; } }
@@ -380,7 +379,10 @@ function act(b, action){
         if((d0.st.evade>0 && rnd(b)<d0.st.evadeV)||b._blindMiss){ b.ev.push({k:'miss',s:foe,i:ti}); tot+=missTake(b,foe,ti); }
         else { const v=Math.min(d0.hp,Math.round(skDmg(skId,L,me)*(b.sdMul||1))); d0.hp-=v; tot+=v; b.ev.push({k:'hit',s:foe,i:ti,v,el:sk.el,crit:false,eff:'',blocked:0}); }
       } else
-      for(let h=0;h<(sk.hits||1);h++) tot+=dealHit(b,a,foe,ti,sk.pctCur?Math.max(1,Math.round(d0.hp*lv(sk.pctCur,L))):skDmg(skId,L,me),sk.dmgEl||sk.el,tm,sk.pierce);
+      { // attack-based abilities: damage boosts (Berserk, Focus, Charge…) add to the ability's own multiplier, as in Monster Kingdom
+        let base=sk.pctCur?Math.max(1,Math.round(d0.hp*lv(sk.pctCur,L))):skDmg(skId,L,me), tmE=tm;
+        if(!sk.dmg&&!sk.pctCur&&mod!==1){ base=Math.floor(me.atk*((sk.m?lv(sk.m,L):1)+(mod-1))); tmE=tm/mod; }
+        for(let h=0;h<(sk.hits||1);h++) tot+=dealHit(b,a,foe,ti,base,sk.dmgEl||sk.el,tmE,sk.pierce); }
       b._noCrit=false;
       if(sk.stormTick && d0.hp>0){ d0.st.storm=sk.stormTurns; d0.st.stormD=lv(sk.stormTick,L); b.ev.push({k:'buff',s:foe,i:ti,b:'storm'}); }
       if(d0.hp>0 && sk.drainFrac){ const x=Math.min(d0.mp, Math.round(tot*sk.drainFrac)); d0.mp-=x; }
