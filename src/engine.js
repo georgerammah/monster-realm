@@ -287,6 +287,8 @@ function dealHit(b, as, ds, di, mult, el, dmgMods, pierce){
   if(d.st.evade>0 && rnd(b)<d.st.evadeV){ b.ev.push({k:'miss',s:ds,i:di}); log(b,`${a.n} missed!`); return missTake(b,ds,di); }
   if(b._blindMiss){ b.ev.push({k:'miss',s:ds,i:di}); log(b,`${a.n} is blinded and missed!`); return missTake(b,ds,di); }
   let dmg = mult*elemMult(el, d.el);
+  // physical defense first: Thick Skin, knocked down by each Crush Punch (below zero it adds damage); then boosts like Berserk
+  if(!el||el==='neutral'){ const R=(d.pas.thick||0)-(d.st.crush>0?(d.st.crushV||0):0); if(R) dmg=Math.floor(dmg*(1-R)+1e-9); }
   dmg *= dmgMods;
   if(a.st.cripple>0) dmg*=1-a.st.crippleV;
   if(el==='water' && d.st.soak>0) dmg*=1+(d.st.soakV||0);
@@ -304,7 +306,6 @@ function dealHit(b, as, ds, di, mult, el, dmgMods, pierce){
   if(d.st.wrathf>0){ if(el==='fire'||el==='bolt') dmg*=1-(d.st.wrathfV||0); else if(el==='water'||el==='nature') dmg*=1+(d.st.wrathfrV||0); }
   const crit = !b._noCrit && a.st.crit>0 && rnd(b)<a.st.critV; if(crit) dmg*=2;
   if(a.pas.pounce) dmg*=1+a.pas.pounce;
-  if(!el||el==='neutral'){ const R=(d.pas.thick||0)-(d.st.crush>0?(d.st.crushV||0):0); if(R) dmg*=1-R; } // Thick Skin (physical only); Crush Punch knocks that defense down (past zero it adds damage)
   if(el==='bolt' && d.pas.grounded) dmg*=1-d.pas.grounded;
   if((el==='fire'||el==='water') && d.pas.sweaty) dmg*=1-d.pas.sweaty;
   if(a.pas.fury && b._sk==='basic') dmg+=a.pas.fury;
@@ -379,10 +380,7 @@ function act(b, action){
         if((d0.st.evade>0 && rnd(b)<d0.st.evadeV)||b._blindMiss){ b.ev.push({k:'miss',s:foe,i:ti}); tot+=missTake(b,foe,ti); }
         else { const v=Math.min(d0.hp,Math.round(skDmg(skId,L,me)*(b.sdMul||1))); d0.hp-=v; tot+=v; b.ev.push({k:'hit',s:foe,i:ti,v,el:sk.el,crit:false,eff:'',blocked:0}); }
       } else
-      { // attack-based abilities: damage boosts (Berserk, Focus, Charge…) add to the ability's own multiplier, as in Monster Kingdom
-        let base=sk.pctCur?Math.max(1,Math.round(d0.hp*lv(sk.pctCur,L))):skDmg(skId,L,me), tmE=tm;
-        if(!sk.dmg&&!sk.pctCur&&mod!==1){ base=Math.floor(me.atk*((sk.m?lv(sk.m,L):1)+(mod-1))); tmE=tm/mod; }
-        for(let h=0;h<(sk.hits||1);h++) tot+=dealHit(b,a,foe,ti,base,sk.dmgEl||sk.el,tmE,sk.pierce); }
+      for(let h=0;h<(sk.hits||1);h++) tot+=dealHit(b,a,foe,ti,sk.pctCur?Math.max(1,Math.round(d0.hp*lv(sk.pctCur,L))):skDmg(skId,L,me),sk.dmgEl||sk.el,tm,sk.pierce);
       b._noCrit=false;
       if(sk.stormTick && d0.hp>0){ d0.st.storm=sk.stormTurns; d0.st.stormD=lv(sk.stormTick,L); b.ev.push({k:'buff',s:foe,i:ti,b:'storm'}); }
       if(d0.hp>0 && sk.drainFrac){ const x=Math.min(d0.mp, Math.round(tot*sk.drainFrac)); d0.mp-=x; }
@@ -391,7 +389,7 @@ function act(b, action){
       if(d0.hp>0 && sk.soak){ addStack(d0.st,'soak',Array.isArray(sk.soak)?lv(sk.soak,L):sk.soak,sk.soakTurns||6,skId); b.ev.push({k:'buff',s:foe,i:ti,b:'soak'}); }
       if(sk.rstack&&ti===targets[0]){ const k=sk.rstack, S=me.st[k+'S']=(me.st[k+'S']||[]); S.push({v:lv(sk.v,L),r:lv(sk.v2,L),t:999,at:stSeq()}); me.st[k]=1; me.st[k+'V']=S.reduce((x,y)=>x+y.v,0); me.st[k+'rV']=S.reduce((x,y)=>x+y.r,0); b.ev.push({k:'buff',s:a.s,i:a.i,b:k}); }
       if(d0.hp>0 && sk.taunt){ addStack(d0.st,'taunt',Array.isArray(sk.taunt)?lv(sk.taunt,L):sk.taunt,sk.tauntTurns||4,'taunt'); b.ev.push({k:'buff',s:foe,i:ti,b:'taunt'}); }
-      if(d0.hp>0 && sk.crush){ d0.st.crush=sk.crushTurns||4; d0.st.crushF=1; d0.st.crushV=Array.isArray(sk.crush)?lv(sk.crush,L):sk.crush; b.ev.push({k:'buff',s:foe,i:ti,b:'crush'}); }
+      if(d0.hp>0 && sk.crush){ const was=d0.st.crush>0?(d0.st.crushV||0):0; d0.st.crush=sk.crushTurns||4; d0.st.crushF=1; d0.st.crushV=was+(Array.isArray(sk.crush)?lv(sk.crush,L):sk.crush); /* Crush Punches stack */ b.ev.push({k:'buff',s:foe,i:ti,b:'crush'}); }
       if(d0.hp>0 && sk.scorch){ addStack(d0.st,'scorch',Array.isArray(sk.scorch)?lv(sk.scorch,L):sk.scorch,sk.scorchTurns||6,skId); b.ev.push({k:'buff',s:foe,i:ti,b:'scorch'}); }
       if(d0.hp>0 && sk.blind){ d0.st.blind=1; d0.st.blindF=1; d0.st.blindV=lv(sk.blind,L); b.ev.push({k:'buff',s:foe,i:ti,b:'blind'}); log(b,`${d0.n} is blinded!`); }
       if(d0.hp>0 && sk.weaken){ d0.st.cripple=sk.weakenTurns||2; d0.st.crippleF=1; d0.st.crippleV=Math.max(d0.st.crippleV||0, lv(sk.weaken,L)); b.ev.push({k:'buff',s:foe,i:ti,b:'cripple'}); }
