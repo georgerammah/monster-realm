@@ -984,7 +984,7 @@ function openRestore(){
       if(!save||!save.name) return err('No game found for that code.');
       localStorage.setItem('mr-uid',code); if(ckey) localStorage.setItem('mr-key',ckey); localStorage.setItem(LS_KEY,JSON.stringify(save)); location.reload(); }catch(_){ err("Couldn't reach the server. Try again."); } }; }
 PANELS.menu=(function(prev){ return function(){ const c=myCode(); return prev()+`<div class="xfer"><b>Transfer code</b><span>Use it to move your game to another phone or to the home-screen app.</span><div class="xrow"><code id="xcode">${esc(c)}</code><button class="btn sm" id="xcopy">Copy</button></div><button class="btn ghost sm" id="xrest">Restore a game</button></div><div class="diag">${diagLine()}</div>`; }; })(PANELS.menu);
-function diagLine(){ const l=window.__lay||{}; return `v463 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
+function diagLine(){ const l=window.__lay||{}; return `v464 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
 bindView=(function(prev){ return function(v){ prev(v); v=v||document; const cp=v.querySelector('#xcopy'); if(cp) cp.onclick=()=>{ const c=myCode(); (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Copied'),()=>{ const r=document.createRange(); r.selectNodeContents(v.querySelector('#xcode')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Code selected'); }); };
   const rs=v.querySelector('#xrest'); if(rs) rs.onclick=openRestore; }; })(bindView);
 new MutationObserver(()=>{ const onb=[...document.querySelectorAll('.onb')].find(x=>!x.querySelector('#onbrst')); const go=onb&&onb.querySelector('#go'); if(!go) return; const b=document.createElement('button'); b.id='onbrst'; b.className='btn ghost sm'; b.textContent='Already playing? Restore your game'; b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); openRestore(); }; go.insertAdjacentElement('afterend',b); }).observe(document.documentElement,{childList:true,subtree:true});
@@ -3746,3 +3746,14 @@ html.stage-art #battle .tring b{font-size:${V(6.6)}!important}`; document.head.a
     if((S.maxEnergy|0)<cap){ const add=cap-(S.maxEnergy|0); S.maxEnergy=cap; S.energy=Math.min(cap,(S.energy|0)+add); if(!quiet) setTimeout(()=>toast(`Max energy +${add}!`),900); return true; } }catch(_){} return false; };
   persist=(function(prev){ return function(){ sync(false); return prev.apply(this,arguments); }; })(persist);
   setTimeout(()=>{ if(sync(true)){ try{ persist(); renderHUD(); }catch(_){} } },1500); })();
+/* one-time gift for Exile (12/13): every egg monster + every rare at level 30, stat points unspent, all 5 item slots open, abilities at level 1 */
+(function(){ let tries=0; const t=setInterval(()=>{ if(++tries>120){ clearInterval(t); return; } try{
+    if(!S||!S.name||document.querySelector('#splash')) return; clearInterval(t);
+    if(String(S.name).trim().toLowerCase()!=='exile'||S.gift_allmons30) return;
+    // as if he'd hatched one of every egg monster from the shop, then bought every rare
+    const eggs=EGGSP(), rares=SP.filter(x=>x.rare&&!x.legacy);
+    eggs.concat(rares).forEach(sp=>{ const m=addMon(sp.id,30); m.pts={atk:0,hp:0,mp:0}; m.free=145; m.skl={}; m.slotU=2; m.eq=[null,null,null,null,null]; if(S.team.length<3) S.team.push(m.uid); });
+    S.stats=S.stats||{}; S.stats.hatches=(S.stats.hatches|0)+eggs.length;
+    S.gift_allmons30=1; persist(); try{ renderHUD(); render(); }catch(_){}
+    alertBox(`A gift for you: one of every monster (${eggs.length+rares.length}) at level 30! Their level-up points are waiting to be spent.`);
+  }catch(_){} },1000); })();
