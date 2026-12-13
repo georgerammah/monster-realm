@@ -177,6 +177,9 @@ function adm(p){
     rawSet('ban/'+t, p.op === 'ban' ? '1' : ''); CACHE.put('ban:'+t, p.op === 'ban' ? '1' : '0', 120);
     logAdmin(p.uid, p.op, t); return {ok:1};
   }
+  if (p.op === 'unlock') { // lost phone: forget this account's device key; the next device that restores with the code claims it
+    rawSet('key/'+t, ''); CACHE.remove('key:'+t); logAdmin(p.uid, 'unlock', t); return {ok:1};
+  }
   if (p.op === 'rename') {
     const n = rawGet('uname/'+t); if (n) rawSet('name/'+n, ''); rawSet('uname/'+t, ''); rawSet('flag/'+t, 'rename');
     logAdmin(p.uid, 'rename', t, n||''); return {ok:1};
