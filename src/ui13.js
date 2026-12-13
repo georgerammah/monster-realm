@@ -984,7 +984,7 @@ function openRestore(){
       if(!save||!save.name) return err('No game found for that code.');
       localStorage.setItem('mr-uid',code); if(ckey) localStorage.setItem('mr-key',ckey); localStorage.setItem(LS_KEY,JSON.stringify(save)); location.reload(); }catch(_){ err("Couldn't reach the server. Try again."); } }; }
 PANELS.menu=(function(prev){ return function(){ const c=myCode(); return prev()+`<div class="xfer"><b>Transfer code</b><span>Use it to move your game to another phone or to the home-screen app.</span><div class="xrow"><code id="xcode">${esc(c)}</code><button class="btn sm" id="xcopy">Copy</button></div><button class="btn ghost sm" id="xrest">Restore a game</button></div><div class="diag">${diagLine()}</div>`; }; })(PANELS.menu);
-function diagLine(){ const l=window.__lay||{}; return `v459 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
+function diagLine(){ const l=window.__lay||{}; return `v460 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
 bindView=(function(prev){ return function(v){ prev(v); v=v||document; const cp=v.querySelector('#xcopy'); if(cp) cp.onclick=()=>{ const c=myCode(); (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Copied'),()=>{ const r=document.createRange(); r.selectNodeContents(v.querySelector('#xcode')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Code selected'); }); };
   const rs=v.querySelector('#xrest'); if(rs) rs.onclick=openRestore; }; })(bindView);
 new MutationObserver(()=>{ const onb=[...document.querySelectorAll('.onb')].find(x=>!x.querySelector('#onbrst')); const go=onb&&onb.querySelector('#go'); if(!go) return; const b=document.createElement('button'); b.id='onbrst'; b.className='btn ghost sm'; b.textContent='Already playing? Restore your game'; b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); openRestore(); }; go.insertAdjacentElement('afterend',b); }).observe(document.documentElement,{childList:true,subtree:true});
@@ -1025,7 +1025,7 @@ function openPlayers(){
     const rows=all.slice(pg*PER,pg*PER+PER);
     $a('#al').innerHTML=rows.length?rows.map(p=>`<div class="adm-row${p.banned?' ban':''}" data-u="${esc(p.uid)}">
       <div class="adm-who"><b>${esc(p.name||'(no name)')}${p.uid===me?' · you':''}${p.banned?' <i>Banned</i>':''}</b><span>Lv ${p.lv} · ${p.mons} monster${p.mons===1?'':'s'} · ${agoTxt(p.seen)}</span><code data-copy="${esc(p.uid)}">${esc(p.uid)}</code></div>
-      ${p.uid===me?`<div class="adm-act"><button class="btn sm ghost" data-gift>Gift 🍄</button></div>`:`<div class="adm-act"><button class="btn sm ghost" data-gift>Gift 🍄</button><button class="btn sm ghost" data-op="${p.banned?'unban':'ban'}">${p.banned?'Unban':'Ban'}</button><button class="btn sm ghost" data-op="rename">Rename</button><button class="btn sm ghost" data-op="unlock">Unlock</button><button class="btn sm red" data-op="delete">Delete</button></div>`}</div>`).join(''):'<p class="adm-msg">No players found.</p>';
+      ${p.uid===me?`<div class="adm-act"><button class="btn sm ghost" data-gift>Gift 🍄</button></div>`:`<div class="adm-act"><button class="btn sm ghost" data-gift>Gift 🍄</button><button class="btn sm ghost" data-op="${p.banned?'unban':'ban'}">${p.banned?'Unban':'Ban'}</button><button class="btn sm ghost" data-op="rename">Rename</button><button class="btn sm ghost" data-op="unlock">Recovery link</button><button class="btn sm red" data-op="delete">Delete</button></div>`}</div>`).join(''):'<p class="adm-msg">No players found.</p>';
     sh.body.querySelectorAll('[data-copy]').forEach(c=>c.onclick=()=>{ (navigator.clipboard?navigator.clipboard.writeText(c.dataset.copy):Promise.reject()).then(()=>toast('Code copied'),()=>{}); });
     sh.body.querySelectorAll('[data-gift]').forEach(b=>b.onclick=()=>{ const t=b.closest('.adm-row').dataset.u, p=all.find(x=>x.uid===t);
       const g=sheet(`<div class="gift"><h2>Gift mushrooms</h2><p>To <b>${esc(p.name||t)}</b>. They get them the next time their game saves.</p><div class="gift-row">${[50,100,500,1000,5000].map(n=>`<button class="btn sm" data-n="${n}">${n} 🍄</button>`).join('')}</div><h2 style="margin-top:10px">Gift cash</h2><div class="gift-row">${[10000,100000,1000000].map(n=>`<button class="btn sm" data-n="${n}" data-k="cash">$${n.toLocaleString()}</button>`).join('')}</div></div>`);
@@ -1035,16 +1035,17 @@ function openPlayers(){
     sh.body.querySelectorAll('[data-op]').forEach(b=>b.onclick=()=>{ const row=b.closest('.adm-row'), t=row.dataset.u, p=all.find(x=>x.uid===t), nm=esc(p.name||t), op=b.dataset.op;
       const go=async()=>{ b.disabled=true; let r; try{ r=await withTimeout(MR_ACCT.adm(op,{t}),15000); }catch(_){ r=null; }
         if(!r||!r.ok){ b.disabled=false; return toast(r&&r.err==='self'?"You can't do that to yourself":r&&r.err==='unknown op'?'Update the server first':"Couldn't reach the server"); }
-        if(op==='unlock'){ b.disabled=false; toast('Unlocked. They can restore with the code now'); }
+        if(op==='unlock'){ b.disabled=false; const link=location.origin+location.pathname+'#restore='+t;
+          (navigator.clipboard?navigator.clipboard.writeText(link):Promise.reject()).then(()=>toast('Recovery link copied. DM it to them'),()=>alertBox('Recovery link:<br><code style="user-select:all;word-break:break-all">'+esc(link)+'</code>')); }
         else if(op==='delete'){ all=all.filter(x=>x.uid!==t); toast('Deleted '+(p.name||'account')); }
         else if(op==='ban'||op==='unban'){ p.banned=op==='ban'; toast((op==='ban'?'Banned ':'Unbanned ')+(p.name||'account')); }
         else if(op==='rename'){ toast((p.name||'Player')+' will pick a new name'); p.name=null; }
         draw(); };
       const msg={ban:`Ban <b>${nm}</b>? They won't be able to save, battle or chat. You can unban later.`,
         unban:`Unban <b>${nm}</b>?`, rename:`Clear the name <b>${nm}</b>? They'll be asked to pick a new one.`,
-        unlock:`Unlock <b>${nm}</b>? The next phone that restores with this account's code (<b>${esc(t)}</b>) takes it over. Use this when someone lost their old phone or browser.`,
+        unlock:`Make a recovery link for <b>${nm}</b>? The first phone that opens it takes over this account. Only send it to them.`,
         delete:`Delete <b>${nm}</b> forever? Their monsters and progress are erased and the name is freed. This can't be undone.`}[op];
-      confirmBox(msg, {ban:'Ban',unban:'Unban',rename:'Clear name',unlock:'Unlock',delete:'Delete'}[op], go); }); };
+      confirmBox(msg, {ban:'Ban',unban:'Unban',rename:'Clear name',unlock:'Copy link',delete:'Delete'}[op], go); }); };
   $a('#ap').onclick=()=>{ pg--; draw(); }; $a('#anx').onclick=()=>{ pg++; draw(); };
   let tq; $a('#aq').addEventListener('input',()=>{ clearTimeout(tq); tq=setTimeout(()=>{ q=$a('#aq').value.trim(); load(); },500); });
   load(); }
@@ -3722,3 +3723,12 @@ html.stage-art #battle .tring b{font-size:${V(6.6)}!important}`; document.head.a
     return h; }; })(hudIcons);
   itemAbilIcon=(function(prev){ return function(id){ const f=(ITEMS[id]&&ITEMS[id].fx)||{}; if(f.rhp&&has('rhp')) return img('rhp',34); if(f.rmp&&has('rmp')) return img('rmp',34); return prev(id); }; })(itemAbilIcon);
   const c=document.createElement('style'); c.textContent=`img.bowlic{display:block;width:100%;height:100%;object-fit:contain}`; document.head.appendChild(c); })();
+
+/* recovery link (#restore=<code>, made from the admin Players list): opening it restores that game on this phone */
+(function(){ const m=(location.hash||'').match(/^#restore=(u[a-z0-9]{8,})$/i); if(!m) return; const code=m[1];
+  const clear=()=>{ try{ history.replaceState(null,'',location.pathname+location.search); }catch(_){ location.hash=''; } };
+  const go=async()=>{ let save=null; try{ const db=window.claude&&await window.claude.use('db'); const v=db&&await withTimeout(db.collection('data/users/'+code).doc('save').get(),10000); save=parseDoc(v); }catch(_){}
+    if(!save||!save.name){ clear(); return alertBox("That recovery link didn't work. Ask for a new one."); }
+    if((window.MR_UID||localStorage.getItem('mr-uid'))===code){ clear(); return toast('This is already your game'); }
+    confirmBox(`Restore <b>${esc(save.name)}</b>'s game on this phone?`,'Restore',()=>{ localStorage.setItem('mr-uid',code); localStorage.setItem(LS_KEY,JSON.stringify(save)); clear(); location.reload(); }); };
+  let tries=0; const wait=setInterval(()=>{ if(++tries>60){ clearInterval(wait); return; } if(!document.querySelector('#splash')&&typeof confirmBox==='function'){ clearInterval(wait); go(); } },500); })();
