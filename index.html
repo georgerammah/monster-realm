@@ -6799,7 +6799,7 @@ function openRestore(){
       if(!save||!save.name) return err('No game found for that code.');
       localStorage.setItem('mr-uid',code); if(ckey) localStorage.setItem('mr-key',ckey); localStorage.setItem(LS_KEY,JSON.stringify(save)); location.reload(); }catch(_){ err("Couldn't reach the server. Try again."); } }; }
 PANELS.menu=(function(prev){ return function(){ const c=myCode(); return prev()+`<div class="xfer"><b>Transfer code</b><span>Use it to move your game to another phone or to the home-screen app.</span><div class="xrow"><code id="xcode">${esc(c)}</code><button class="btn sm" id="xcopy">Copy</button></div><button class="btn ghost sm" id="xrest">Restore a game</button></div><div class="diag">${diagLine()}</div>`; }; })(PANELS.menu);
-function diagLine(){ const l=window.__lay||{}; return `v465 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
+function diagLine(){ const l=window.__lay||{}; return `v466 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
 bindView=(function(prev){ return function(v){ prev(v); v=v||document; const cp=v.querySelector('#xcopy'); if(cp) cp.onclick=()=>{ const c=myCode(); (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Copied'),()=>{ const r=document.createRange(); r.selectNodeContents(v.querySelector('#xcode')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Code selected'); }); };
   const rs=v.querySelector('#xrest'); if(rs) rs.onclick=openRestore; }; })(bindView);
 new MutationObserver(()=>{ const onb=[...document.querySelectorAll('.onb')].find(x=>!x.querySelector('#onbrst')); const go=onb&&onb.querySelector('#go'); if(!go) return; const b=document.createElement('button'); b.id='onbrst'; b.className='btn ghost sm'; b.textContent='Already playing? Restore your game'; b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); openRestore(); }; go.insertAdjacentElement('afterend',b); }).observe(document.documentElement,{childList:true,subtree:true});
@@ -8686,7 +8686,7 @@ stList0=(function(prev){ return function(m){ const out=[]; prev(m).forEach(x=>{ 
   const atkEls=sp=>{ const o={}; (SPI[sp].sk||[]).forEach(id=>{ const k=SK[id]; if(k&&k.t==='enemy'&&k.k!=='passive'){ o[k.el]=(o[k.el]||0)+1; } }); return o; };
   const power=sp=>{ const st=statsOf(sp,MAXLVL); return (st.hp/10+st.atk*3+st.mp/8)/100; };
   function score(team,myEls){ let s=0; const els=team.map(sp=>FAM[SPI[sp].fam].el);
-    team.forEach(sp=>{ s+=power(sp); if(SPI[sp].rare) s+=0.8;
+    team.forEach(sp=>{ s+=power(sp); if(SPI[sp].rare) s+=0.35; if(window.aiSpBias) s+=aiSpBias(sp);
       const ae=atkEls(sp); myEls.forEach(me=>Object.entries(ae).forEach(([el,n])=>{ s+=0.25*n*(elemMult(el,me)-1); }));
       myEls.forEach(me=>{ s-=0.35*(elemMult(me,FAM[SPI[sp].fam].el)-1); }); });
     // resistance cuts: a cutter is worth more when teammates hit with that element
@@ -8702,7 +8702,9 @@ stList0=(function(prev){ return function(m){ const out=[]; prev(m).forEach(x=>{ 
   window.aiComposeTeam=function(myEls){ const pool=SP.filter(s=>FAM[s.fam]&&s.fam!=='dummy'&&!s.boss&&!s.legacy&&(s.sk||[]).length).map(s=>s.id);
     const seen=new Map(); for(let i=0;i<1500;i++){ const t=[]; while(t.length<3){ const c=pool[Math.floor(Math.random()*pool.length)]; if(!t.includes(c)&&!t.some(x=>SPI[x].fam===SPI[c].fam)) t.push(c); }
       const key=t.slice().sort().join(); if(!seen.has(key)) seen.set(key,{t,v:score(t,myEls)}); }
-    const top=[...seen.values()].sort((a,b)=>b.v-a.v).slice(0,15); const best=top[Math.floor(Math.random()*top.length)].t;
+    const top=[...seen.values()].sort((a,b)=>b.v-a.v).slice(0,40); const hi=top[0].v; const wt=top.map(x=>Math.exp((x.v-hi)/0.7)); let r=Math.random()*wt.reduce((a,b)=>a+b,0), best=top[0].t;
+    for(let i=0;i<top.length;i++){ r-=wt[i]; if(r<=0){ best=top[i].t; break; } } // strong teams are likelier, but it isn't always the same one
+    if(window.aiNoteTeam) aiNoteTeam(best);
     // lead with the monster that best fits the opening, keep the rest in order of power
     return best; };
   const compose=t=>{ try{ const myEls=mySnap().map(m=>FAM[SPI[m.sp].fam].el); const ids=aiComposeTeam(myEls); if(ids) t.mons.forEach((fm,k)=>{ fm.sp=ids[k]; }); }catch(e){ console.warn('compose',e); } return t; };
@@ -9581,6 +9583,90 @@ html.stage-art #battle .tring b{font-size:${V(6.6)}!important}`; document.head.a
     S.gift_allmons30_fix=1; persist(); try{ renderHUD(); render(); }catch(_){}
     if(n) alertBox(`Your gift is fixed: ${n} monsters are now level 30. Their level-up points are waiting to be spent.`);
   }catch(_){} },1000); })();
+
+// ---------- Smarter computer builds: mana sized to what the monster actually spends, varied builds,
+// and careful learning from builds that win (blended in, never copied unless a build is both common and clearly strong) ----------
+(function(){
+  const LS='mr-aimem'; let MEM={}; try{ MEM=JSON.parse(localStorage.getItem(LS)||'{}')||{}; }catch(_){ MEM={}; }
+  MEM.sp=MEM.sp||{}; MEM.recent=MEM.recent||[];
+  const save=()=>{ try{ localStorage.setItem(LS,JSON.stringify(MEM)); }catch(_){} };
+  // lower bound of the win rate: a few lucky wins don't count for much
+  const wilson=(w,g)=>{ if(!g) return 0; const z=1.64, p=w/g; return (p+z*z/(2*g)-z*Math.sqrt(p*(1-p)/g+z*z/(4*g*g)))/(1+z*z/g); };
+  const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+
+  // species the computer picks: a little less of what it just used, a little more of what keeps beating it
+  window.aiSpBias=function(sp){ let v=0; MEM.recent.forEach((t,i)=>{ if(t.includes(sp)) v-=0.5*(1-i*0.15); });
+    const r=MEM.sp[sp]; if(r&&r.g>=5) v+=clamp(1.4*(wilson(r.w,r.g)-0.45),-0.3,0.5); return v; };
+  window.aiNoteTeam=function(t){ MEM.recent.unshift(t.slice()); MEM.recent=MEM.recent.slice(0,4); save(); };
+
+  // mana a monster needs: casters cast an ability every turn for ~4 turns, minus what Camel Back / Mana Bowls refill
+  function manaPlan(sp,lvl,skl,items,R){
+    const sks=(SPI[sp].sk||[]).slice(0,slotsOf(lvl)).filter(id=>SK[id]); const cost=id=>skCost(id,skl[id]||1);
+    let regen=sks.includes('camelback')?Math.round(lv(SK.camelback.v,skl.camelback||1)):0, itemMp=0;
+    items.forEach(id=>{ const it=ITEMS[id]||{}; regen+=((it.fx||{}).rmp|0); itemMp+=((it.b||{}).mp|0); });
+    const base=statsOf(sp,lvl).mp+itemMp; let pool;
+    if(R.role==='mana'){ const act=sks.filter(id=>SK[id].k!=='passive'&&cost(id)>0);
+      const off=act.filter(id=>SK[id].t!=='self'&&SK[id].k!=='buff'), util=act.filter(id=>!off.includes(id));
+      const main=off.length?off.reduce((t,id)=>t+cost(id),0)/off.length:0, u=util.length?Math.max(...util.map(cost)):0;
+      pool=Math.max(main+u, Math.max(0,main-regen)*4+u); }
+    else { const self=sks.filter(id=>SK[id].t==='self'&&['shield','heal','buff'].includes(SK[id].k)).map(cost); // a hitter still keeps enough for its shield or heal
+      pool=Math.max(R.physMana*(lvl>=MAXLVL?1:Math.min(1,lvl/MAXLVL+.2)), self.length?Math.max(...self)+10:0); }
+    return Math.max(0,pool-base); }
+  // how much its damage grows with attack (flat-damage abilities don't)
+  function atkScale(sp,lvl){ const sks=(SPI[sp].sk||[]).slice(0,slotsOf(lvl)).filter(id=>SK[id]&&SK[id].t!=='self'&&SK[id].k!=='passive');
+    if(!sks.length) return 1; return (1+sks.filter(id=>!SK[id].dmg).length)/(1+sks.length); }
+
+  // a player build is only learnable if it's sane for that monster: enough mana to use its abilities, a hitter that actually has attack
+  function sane(sp,lvl,f,R,needFrac){ if(f.m<needFrac*0.5-0.02) return false; if(f.m>needFrac*2+0.15) return false;
+    if(R.role==='phys'&&f.a<0.15) return false; if(f.h<0.12) return false; return true; }
+  function learned(sp,lvl,R,needFrac){ const r=MEM.sp[sp]; if(!r||!r.b) return null; let best=null;
+    Object.values(r.b).forEach(x=>{ if(x.g<4) return; const lb=wilson(x.w,x.g); if(lb<0.5) return;
+      const f={a:x.a/x.g,h:x.h/x.g,m:x.m/x.g}; const common=x.g>=12&&x.g>=r.g*0.35&&lb>=0.6;
+      if(!common&&!sane(sp,lvl,f,R,needFrac)) return;
+      const t=common?1:clamp((lb-0.5)*3,0.2,0.6); // blend weight
+      if(!best||lb>best.lb) best={f,t,lb,items:x.it?x.it.split(','):null}; }); return best; }
+
+  const prevBuild=aiBuild;
+  aiBuild=function(fm,lvl,itemCount,vsEls){ prevBuild(fm,lvl,itemCount,vsEls); // abilities + items as before
+    try{ const R=aiRole(fm.sp), pts=(lvl-1)*5; if(pts<=0) return fm;
+      let items=(fm.items||[]).slice(); const skl=fm.skl||{};
+      const needFrac=clamp(Math.ceil(manaPlan(fm.sp,lvl,skl,items,R)/PT.mp)/pts,0,0.4);
+      let m=needFrac*(0.9+Math.random()*0.25); // a little spare, never a mana tank
+      const rest=1-m; const sc=atkScale(fm.sp,lvl);
+      let aShare=R.role==='phys'?0.4+Math.random()*0.16:0.06+0.42*sc+(Math.random()-.5)*0.1; aShare=clamp(aShare,0,0.7);
+      let f={a:rest*aShare,h:rest*(1-aShare),m};
+      const L=learned(fm.sp,lvl,R,needFrac);
+      if(L&&Math.random()<0.75){ f={a:f.a*(1-L.t)+L.f.a*L.t,h:f.h*(1-L.t)+L.f.h*L.t,m:f.m*(1-L.t)+L.f.m*L.t};
+        if(L.items&&Math.random()<L.t){ const ok=L.items.filter(id=>ITEMS[id]&&(ITEMS[id].lv|0)<=lvl); if(items.length&&ok.length>=items.length) items=ok.slice(0,items.length); } }
+      const s=f.a+f.h+f.m; f.a/=s; f.h/=s; f.m/=s;
+      const pa=Math.round(pts*f.a), pm=Math.round(pts*f.m), ph=Math.max(0,pts-pa-pm);
+      const b={atk:pa*PT.atk,hp:ph*PT.hp,mp:pm*PT.mp,spd:0};
+      items.forEach(id=>{ const it=ITEMS[id]; Object.entries(it.b||{}).forEach(([q,v])=>b[q]=(b[q]||0)+v); Object.entries(it.fx||{}).forEach(([q,v])=>b[q]=(b[q]||0)+v); });
+      fm.bonus=b; fm.items=items; fm._f=f;
+    }catch(e){ console.warn('aiBuild2',e); } return fm; };
+  window.aiBuildX=aiBuild;
+
+  // after each fight, remember how each build did. Only real players' monsters are learned from (yours, and live arena opponents), never the computer's own.
+  function fracOf(m){ const pts=((m.lvl|0)-1)*5; if(pts<=0||!m.bonus) return null; const b=Object.assign({},m.bonus);
+    (m.items||[]).forEach(id=>{ const it=ITEMS[id]; if(it) Object.entries(it.b||{}).forEach(([q,v])=>b[q]=(b[q]||0)-v); });
+    const a=Math.max(0,(b.atk|0)/PT.atk), h=Math.max(0,(b.hp|0)/PT.hp), mm=Math.max(0,(b.mp|0)/PT.mp), t=a+h+mm; if(t<pts*0.5) return null; return {a:a/t,h:h/t,m:mm/t}; }
+  function note(m,won){ if(!m||!SPI[m.sp]||(m.lvl|0)<10) return; const f=fracOf(m); if(!f) return;
+    const r=MEM.sp[m.sp]=MEM.sp[m.sp]||{g:0,w:0,b:{}}; r.g++; if(won) r.w++;
+    const it=(m.items||[]).slice().sort().join(','); const key=[f.a,f.h,f.m].map(x=>Math.round(x*10)).join('/')+'|'+it;
+    const x=r.b[key]=r.b[key]||{g:0,w:0,a:0,h:0,m:0,it}; x.g++; if(won) x.w++; x.a+=f.a; x.h+=f.h; x.m+=f.m;
+    const ks=Object.keys(r.b); if(ks.length>8){ ks.sort((p,q)=>r.b[q].g-r.b[p].g); ks.slice(8).forEach(k=>delete r.b[k]); } }
+  finishBattle=(function(prev){ return function(){ try{ if(B&&B.b&&B.b.over&&!B._aiLearned&&['practice','rival','challenge','pvp'].includes(B.mode)&&!B.spar){ B._aiLearned=1;
+        const me=B.mySide|0; (B.b.sides[me].mons||[]).forEach(m=>note(m,B.b.winner===me));
+        if(B.mode==='pvp') (B.b.sides[1-me].mons||[]).forEach(m=>note(m,B.b.winner===1-me)); save(); } }catch(e){ console.warn('ailearn',e); }
+    return prev.apply(this,arguments); }; })(finishBattle);
+
+  // Challenges: a random lineup from that family each time, built properly instead of one fixed default build
+  startBattle=(function(prev){ return function(o){ try{ if(o&&o.mode==='challenge'&&o.foe&&o.foe.mons&&!o.foe._built){ const c=(typeof CHALLENGES!=='undefined')&&CHALLENGES[(o.meta||{}).ci];
+        if(c){ const fam=SP.filter(s=>s.fam===c.fam&&!s.legacy), pick=fam.slice().sort(()=>Math.random()-.5).slice(0,3), mine=mySnap(), vs=[];
+          mine.forEach(m=>(SPI[m.sp].sk||[]).forEach(id=>{ const k=SK[id]; if(k&&k.t==='enemy') vs.push(k.el); }));
+          o.foe.mons.forEach((fm,k)=>{ if(pick[k]) fm.sp=pick[k].id; aiBuild(fm,fm.lvl,((mine[k]||{}).items||[]).length,vs); }); o.foe._built=1; } } }catch(e){ console.warn('chal',e); }
+    return prev.apply(this,arguments); }; })(startBattle);
+})();
 
 // ===== ART4: redraws modeled on the Monster Kingdom look (original drawings, same creatures/colors/features) =====
 const ART4={};
