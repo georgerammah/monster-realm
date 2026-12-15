@@ -6799,7 +6799,7 @@ function openRestore(){
       if(!save||!save.name) return err('No game found for that code.');
       localStorage.setItem('mr-uid',code); if(ckey) localStorage.setItem('mr-key',ckey); localStorage.setItem(LS_KEY,JSON.stringify(save)); location.reload(); }catch(_){ err("Couldn't reach the server. Try again."); } }; }
 PANELS.menu=(function(prev){ return function(){ const c=myCode(); return prev()+`<div class="xfer"><b>Transfer code</b><span>Use it to move your game to another phone or to the home-screen app.</span><div class="xrow"><code id="xcode">${esc(c)}</code><button class="btn sm" id="xcopy">Copy</button></div><button class="btn ghost sm" id="xrest">Restore a game</button></div><div class="diag">${diagLine()}</div>`; }; })(PANELS.menu);
-function diagLine(){ const l=window.__lay||{}; return `v466 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
+function diagLine(){ const l=window.__lay||{}; return `v467 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
 bindView=(function(prev){ return function(v){ prev(v); v=v||document; const cp=v.querySelector('#xcopy'); if(cp) cp.onclick=()=>{ const c=myCode(); (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Copied'),()=>{ const r=document.createRange(); r.selectNodeContents(v.querySelector('#xcode')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Code selected'); }); };
   const rs=v.querySelector('#xrest'); if(rs) rs.onclick=openRestore; }; })(bindView);
 new MutationObserver(()=>{ const onb=[...document.querySelectorAll('.onb')].find(x=>!x.querySelector('#onbrst')); const go=onb&&onb.querySelector('#go'); if(!go) return; const b=document.createElement('button'); b.id='onbrst'; b.className='btn ghost sm'; b.textContent='Already playing? Restore your game'; b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); openRestore(); }; go.insertAdjacentElement('afterend',b); }).observe(document.documentElement,{childList:true,subtree:true});
@@ -9599,7 +9599,7 @@ html.stage-art #battle .tring b{font-size:${V(6.6)}!important}`; document.head.a
     const r=MEM.sp[sp]; if(r&&r.g>=5) v+=clamp(1.4*(wilson(r.w,r.g)-0.45),-0.3,0.5); return v; };
   window.aiNoteTeam=function(t){ MEM.recent.unshift(t.slice()); MEM.recent=MEM.recent.slice(0,4); save(); };
 
-  // mana a monster needs: casters cast an ability every turn for ~4 turns, minus what Camel Back / Mana Bowls refill
+  // mana a monster needs: casters cast their biggest ability every turn for ~5 turns, minus what Camel Back / Mana Bowls refill
   function manaPlan(sp,lvl,skl,items,R){
     const sks=(SPI[sp].sk||[]).slice(0,slotsOf(lvl)).filter(id=>SK[id]); const cost=id=>skCost(id,skl[id]||1);
     let regen=sks.includes('camelback')?Math.round(lv(SK.camelback.v,skl.camelback||1)):0, itemMp=0;
@@ -9607,14 +9607,15 @@ html.stage-art #battle .tring b{font-size:${V(6.6)}!important}`; document.head.a
     const base=statsOf(sp,lvl).mp+itemMp; let pool;
     if(R.role==='mana'){ const act=sks.filter(id=>SK[id].k!=='passive'&&cost(id)>0);
       const off=act.filter(id=>SK[id].t!=='self'&&SK[id].k!=='buff'), util=act.filter(id=>!off.includes(id));
-      const main=off.length?off.reduce((t,id)=>t+cost(id),0)/off.length:0, u=util.length?Math.max(...util.map(cost)):0;
-      pool=Math.max(main+u, Math.max(0,main-regen)*4+u); }
+      const main=off.length?Math.max(...off.map(cost)):0, u=util.length?Math.max(...util.map(cost)):0;
+      pool=Math.max(main+u, Math.max(0,main-regen)*5+u); }
     else { const self=sks.filter(id=>SK[id].t==='self'&&['shield','heal','buff'].includes(SK[id].k)).map(cost); // a hitter still keeps enough for its shield or heal
       pool=Math.max(R.physMana*(lvl>=MAXLVL?1:Math.min(1,lvl/MAXLVL+.2)), self.length?Math.max(...self)+10:0); }
     return Math.max(0,pool-base); }
   // how much its damage grows with attack (flat-damage abilities don't)
+  // share of a caster's attacks that hit off its attack stat (flat-damage hits, drains, DoTs and debuffs don't): 0 means no attack points at all
   function atkScale(sp,lvl){ const sks=(SPI[sp].sk||[]).slice(0,slotsOf(lvl)).filter(id=>SK[id]&&SK[id].t!=='self'&&SK[id].k!=='passive');
-    if(!sks.length) return 1; return (1+sks.filter(id=>!SK[id].dmg).length)/(1+sks.length); }
+    if(!sks.length) return 0; return sks.filter(id=>SK[id].k==='hit'&&!SK[id].dmg).length/sks.length; }
 
   // a player build is only learnable if it's sane for that monster: enough mana to use its abilities, a hitter that actually has attack
   function sane(sp,lvl,f,R,needFrac){ if(f.m<needFrac*0.5-0.02) return false; if(f.m>needFrac*2+0.15) return false;
@@ -9630,10 +9631,10 @@ html.stage-art #battle .tring b{font-size:${V(6.6)}!important}`; document.head.a
   aiBuild=function(fm,lvl,itemCount,vsEls){ prevBuild(fm,lvl,itemCount,vsEls); // abilities + items as before
     try{ const R=aiRole(fm.sp), pts=(lvl-1)*5; if(pts<=0) return fm;
       let items=(fm.items||[]).slice(); const skl=fm.skl||{};
-      const needFrac=clamp(Math.ceil(manaPlan(fm.sp,lvl,skl,items,R)/PT.mp)/pts,0,0.4);
+      const needFrac=clamp(Math.max(Math.ceil(manaPlan(fm.sp,lvl,skl,items,R)/PT.mp)/pts,R.role==='mana'?0.25:0),0,0.4); // a caster always keeps a real mana pool
       let m=needFrac*(0.9+Math.random()*0.25); // a little spare, never a mana tank
       const rest=1-m; const sc=atkScale(fm.sp,lvl);
-      let aShare=R.role==='phys'?0.4+Math.random()*0.16:0.06+0.42*sc+(Math.random()-.5)*0.1; aShare=clamp(aShare,0,0.7);
+      let aShare=R.role==='phys'?0.4+Math.random()*0.16:(sc>0?0.45*sc:0); aShare=clamp(aShare,0,0.7); // casters stay casters: no hybrids
       let f={a:rest*aShare,h:rest*(1-aShare),m};
       const L=learned(fm.sp,lvl,R,needFrac);
       if(L&&Math.random()<0.75){ f={a:f.a*(1-L.t)+L.f.a*L.t,h:f.h*(1-L.t)+L.f.h*L.t,m:f.m*(1-L.t)+L.f.m*L.t};
