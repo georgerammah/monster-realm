@@ -984,7 +984,7 @@ function openRestore(){
       if(!save||!save.name) return err('No game found for that code.');
       localStorage.setItem('mr-uid',code); if(ckey) localStorage.setItem('mr-key',ckey); localStorage.setItem(LS_KEY,JSON.stringify(save)); location.reload(); }catch(_){ err("Couldn't reach the server. Try again."); } }; }
 PANELS.menu=(function(prev){ return function(){ const c=myCode(); return prev()+`<div class="xfer"><b>Transfer code</b><span>Use it to move your game to another phone or to the home-screen app.</span><div class="xrow"><code id="xcode">${esc(c)}</code><button class="btn sm" id="xcopy">Copy</button></div><button class="btn ghost sm" id="xrest">Restore a game</button></div><div class="diag">${diagLine()}</div>`; }; })(PANELS.menu);
-function diagLine(){ const l=window.__lay||{}; return `v473 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
+function diagLine(){ const l=window.__lay||{}; return `v474 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
 bindView=(function(prev){ return function(v){ prev(v); v=v||document; const cp=v.querySelector('#xcopy'); if(cp) cp.onclick=()=>{ const c=myCode(); (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Copied'),()=>{ const r=document.createRange(); r.selectNodeContents(v.querySelector('#xcode')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Code selected'); }); };
   const rs=v.querySelector('#xrest'); if(rs) rs.onclick=openRestore; }; })(bindView);
 new MutationObserver(()=>{ const onb=[...document.querySelectorAll('.onb')].find(x=>!x.querySelector('#onbrst')); const go=onb&&onb.querySelector('#go'); if(!go) return; const b=document.createElement('button'); b.id='onbrst'; b.className='btn ghost sm'; b.textContent='Already playing? Restore your game'; b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); openRestore(); }; go.insertAdjacentElement('afterend',b); }).observe(document.documentElement,{childList:true,subtree:true});
@@ -3911,13 +3911,20 @@ function onlinePeers(){ const live=NET.peers.filter(p=>!p.me), have=new Set(live
   new MutationObserver(m=>{ if(m.some(x=>x.target.closest&&x.target.closest('.champs'))||document.querySelector('.champs .cc-h b:not([data-f])')) soon(); }).observe(document.body,{childList:true,subtree:true});
   addEventListener('resize',soon); document.fonts&&document.fonts.ready.then(soon); })();
 // status / item tips: shown only while your finger is on the icon. Slide onto another icon to see that one; let go and it's gone.
-(function(){ const at=(x,y)=>{ const el=document.elementFromPoint(x,y); return el&&el.closest&&el.closest('.hi[data-tip]'); };
-  let holding=false; const end=()=>{ if(!holding) return; holding=false; TIPDRAG=false; TIPH=null; hideTips(); };
-  addEventListener('pointerdown',e=>{ if(e.target.closest&&e.target.closest('.hi[data-tip]')){ holding=true; const h=e.target.closest('.hi[data-tip]'); if(!document.querySelector('.tipb')||TIPH!==h){ TIPH=null; placeTip(h); } } },true);
-  const move=(x,y)=>{ if(!holding) return; const h=at(x,y); if(!h){ TIPH=null; hideTips(); return; } if(h!==TIPH||!document.querySelector('.tipb')){ TIPH=null; placeTip(h); } };
-  addEventListener('touchmove',e=>{ if(!holding||!e.touches[0]) return; e.preventDefault(); move(e.touches[0].clientX,e.touches[0].clientY); },{capture:true,passive:false});
-  addEventListener('pointermove',e=>{ if(holding&&e.pointerType!=='touch') move(e.clientX,e.clientY); },true);
-  ['pointerup','pointercancel','touchend','touchcancel'].forEach(ev=>addEventListener(ev,end,true)); addEventListener('blur',end); })();
+// Steady: small finger wobble, gaps between icons and the HUD redrawing never make it flicker.
+(function(){ const key=h=>{ const hp=h.closest('.bhp'); const sib=[...(h.parentNode?h.parentNode.querySelectorAll('.hi[data-tip]'):[])]; return (hp?hp.dataset.hs:'')+'|'+sib.indexOf(h)+'|'+h.dataset.tip; };
+  const at=(x,y)=>{ const el=document.elementFromPoint(x,y); return el&&el.closest&&el.closest('.hi[data-tip]'); };
+  let holding=false, cur=null, x0=0, y0=0;
+  const show=h=>{ cur=key(h); TIPH=null; placeTip(h); };
+  const end=()=>{ if(!holding) return; holding=false; cur=null; TIPDRAG=false; TIPH=null; hideTips(); };
+  addEventListener('pointerdown',e=>{ const h=e.target.closest&&e.target.closest('.hi[data-tip]'); if(!h) return; holding=true; x0=e.clientX; y0=e.clientY; TIPDRAG=false; if(key(h)!==cur||!document.querySelector('.tipb')) show(h); },true);
+  const move=(x,y)=>{ if(!holding) return; if(Math.hypot(x-x0,y-y0)<10) return; const h=at(x,y); if(!h) return; // between icons: keep showing the last one
+    if(key(h)!==cur) show(h); };
+  addEventListener('touchmove',e=>{ if(!holding||!e.touches[0]) return; e.preventDefault(); e.stopImmediatePropagation(); move(e.touches[0].clientX,e.touches[0].clientY); },{capture:true,passive:false});
+  addEventListener('pointermove',e=>{ if(!holding) return; e.stopImmediatePropagation(); if(e.pointerType!=='touch') move(e.clientX,e.clientY); },true);
+  ['pointerup','pointercancel','touchend','touchcancel'].forEach(ev=>addEventListener(ev,end,true)); addEventListener('blur',end);
+  // the battle HUD redraws while you hold: put the same tip back on the new icon instead of dropping it
+  renderBattle=(function(prev){ return function(){ const r=prev.apply(this,arguments); if(holding&&cur){ const h=[...document.querySelectorAll('#battle .hi[data-tip]')].find(x=>key(x)===cur); if(h&&!document.querySelector('.tipb')){ TIPH=null; placeTip(h); } } return r; }; })(renderBattle); })();
 // battle: the foe's portrait and status icons don't open their monster (tap the monster itself, or Menu → Enemy); no dots telling you their team's status
 renderBattle=(function(prev){ return function(){ const r=prev.apply(this,arguments); try{ if(B&&B.b) document.querySelectorAll('#battle .bhp').forEach(hp=>{ if(+hp.dataset.hs===B.mySide) return; hp.querySelectorAll('.bpor').forEach(p=>{ p.onclick=null; p.style.cursor='default'; }); }); }catch(_){} return r; }; })(renderBattle);
 addEventListener('click',e=>{ const hp=e.target.closest&&e.target.closest('#battle .bhp'); if(!hp||!B||+hp.dataset.hs===B.mySide) return; if(e.target.closest('.bpor,.hicons')){ e.stopPropagation(); e.preventDefault(); } },true);
