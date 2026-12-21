@@ -256,13 +256,13 @@ function checkSave(uid, v){
 // ---- rankings: every player, not just the ones online ----
 function top(){
   const c = CACHE.get('top'); if (c) return JSON.parse(c);
-  const rows = sheet().getDataRange().getValues(), names = {}, banned = {}, list = [];
+  const rows = sheet().getDataRange().getValues(), names = {}, joined = {}, banned = {}, list = [];
   rows.forEach(r => { const k = String(r[0]);
-    if (k.indexOf('uname/') === 0 && r[2]) names[k.slice(6)] = String(r[2]);
+    if (k.indexOf('uname/') === 0 && r[2]) { names[k.slice(6)] = String(r[2]); joined[k.slice(6)] = r[1] ? new Date(r[1]).getTime() : 0; }
     else if (k.indexOf('ban/') === 0 && (r[2] === '1' || r[2] === 1)) banned[k.slice(4)] = 1; });
   rows.forEach(r => { const m = /^data\/users\/([A-Za-z0-9_-]+)\/save$/.exec(String(r[0])); if (!m || banned[m[1]]) return;
     try { const s = JSON.parse(JSON.parse(joinRow(r)).save); const un = names[m[1]], name = (un && s.name && normName(s.name) === un) ? String(s.name).trim() : (un || s.name); if (!name) return; // the name as the player typed it (capitals kept)
-      list.push({id: m[1].slice(-6), uid: m[1], name: String(name).slice(0, 16), rank: Math.max(0, Math.round(+(s.rank == null ? 200 : s.rank) || 0)), avatar: s.avatar || null}); } catch (_) {} });
+      list.push({id: m[1].slice(-6), uid: m[1], name: String(name).slice(0, 16), rank: Math.max(0, Math.round(+(s.rank == null ? 200 : s.rank) || 0)), avatar: s.avatar || null, joined: s.joined || joined[m[1]] || 0, seen: r[1] ? new Date(r[1]).getTime() : 0}); } catch (_) {} });
   list.sort((a, b) => b.rank - a.rank);
   const res = {ok:1, players: list.slice(0, 100)}; CACHE.put('top', JSON.stringify(res), 60); return res;
 }

@@ -4922,7 +4922,7 @@ function cleanProfile(p){
   p=p||{}; const st=p.stats||{}; const n=v=>Math.max(0,Math.min(99999,v|0));
   return {name:String(p.name||'Trainer').slice(0,16), avatar:sanitizeAv(p.avatar)||{t:'trainer',i:0}, rank:Math.max(0,Math.min(9999,p.rank|0))||1000,
     motto:String(p.motto||'').slice(0,MOTTO_MAX), team:sanitizeTeam(p.team), cid:p.cid?String(p.cid).slice(0,40):null,
-    stats:{wins:n(st.wins),arenaWins:n(st.arenaWins),pvpWins:n(st.pvpWins),mons:n(st.mons),kinds:n(st.kinds),quests:n(st.quests)}};
+    stats:{wins:n(st.wins),arenaWins:n(st.arenaWins),pvpWins:n(st.pvpWins),mons:n(st.mons),kinds:n(st.kinds),quests:n(st.quests),mastered:n(st.mastered),first:(st.first&&SPI[st.first])?st.first:null,joined:Math.max(0,+st.joined||0),last:Math.max(0,+st.last||0)}};
 }
 // share profile info in presence + challenge/accept
 const _pres9=NET.updatePresence;
@@ -4993,7 +4993,11 @@ function openProfile(p){
       if(k==='stats') sheet(`<h2 class="game-h">${esc(P.name)}'s Stats</h2><div class="list">
         <div class="row"><div><b>Battles won</b></div><b>${st.wins|0}</b></div><div class="row"><div><b>Arena wins</b></div><b>${st.arenaWins|0}</b></div>
         <div class="row"><div><b>Live wins</b></div><b>${st.pvpWins|0}</b></div><div class="row"><div><b>Monsters owned</b></div><b>${st.mons|0}</b></div>
-        <div class="row"><div><b>Monsters discovered</b></div><b>${st.kinds|0} / ${SP.filter(s=>!s.legacy&&!s.boss&&s.fam!=='dummy'&&!s.npc).length}</b></div><div class="row"><div><b>Rank</b></div><b>${P.rank} · ${rankOf(P.rank)[1]}</b></div></div>`);
+        <div class="row"><div><b>Monsters discovered</b></div><b>${st.kinds|0} / ${SP.filter(s=>!s.legacy&&!s.boss&&s.fam!=='dummy'&&!s.npc).length}</b></div><div class="row"><div><b>Monsters mastered</b></div><b>${st.mastered|0}</b></div>
+        <div class="row"><div><b>First monster</b></div><b>${st.first?esc(SPI[st.first].n):'—'}</b></div>
+        <div class="row"><div><b>Joined</b></div><b>${st.joined?new Date(st.joined).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}):'—'}</b></div>
+        <div class="row"><div><b>Rank</b></div><b>${P.rank} · ${rankOf(P.rank)[1]}</b></div></div>
+        <p class="muted" style="text-align:center;margin-top:10px">Last active ${me?'less than a minute ago':st.last?lastAgo(st.last):'over 30 days ago'}</p>`);
       else if(k==='awards'){ const done=me?QUESTS.filter(q=>S.quests[q.id]):null; const n=me?done.length:(st.quests|0);
         sheet(`<h2 class="game-h">Awards</h2><p class="muted">${n} of ${QUESTS.length} earned</p>${me?`<div class="list">${QUESTS.map(q=>`<div class="row ${S.quests[q.id]?'':'done'}"><div><b>${q.n}</b></div>${S.quests[q.id]?'<span class="ok">🏆</span>':'<span class="muted small">Locked</span>'}</div>`).join('')}</div>`:''}`); }
       else if(k==='spar'){ sh.close(); NET.challenge(P.cid, true); }
@@ -6799,7 +6803,7 @@ function openRestore(){
       if(!save||!save.name) return err('No game found for that code.');
       localStorage.setItem('mr-uid',code); if(ckey) localStorage.setItem('mr-key',ckey); localStorage.setItem(LS_KEY,JSON.stringify(save)); location.reload(); }catch(_){ err("Couldn't reach the server. Try again."); } }; }
 PANELS.menu=(function(prev){ return function(){ const c=myCode(); return prev()+`<div class="xfer"><b>Transfer code</b><span>Use it to move your game to another phone or to the home-screen app.</span><div class="xrow"><code id="xcode">${esc(c)}</code><button class="btn sm" id="xcopy">Copy</button></div><button class="btn ghost sm" id="xrest">Restore a game</button></div><div class="diag">${diagLine()}</div>`; }; })(PANELS.menu);
-function diagLine(){ const l=window.__lay||{}; return `v472 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
+function diagLine(){ const l=window.__lay||{}; return `v473 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
 bindView=(function(prev){ return function(v){ prev(v); v=v||document; const cp=v.querySelector('#xcopy'); if(cp) cp.onclick=()=>{ const c=myCode(); (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Copied'),()=>{ const r=document.createRange(); r.selectNodeContents(v.querySelector('#xcode')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Code selected'); }); };
   const rs=v.querySelector('#xrest'); if(rs) rs.onclick=openRestore; }; })(bindView);
 new MutationObserver(()=>{ const onb=[...document.querySelectorAll('.onb')].find(x=>!x.querySelector('#onbrst')); const go=onb&&onb.querySelector('#go'); if(!go) return; const b=document.createElement('button'); b.id='onbrst'; b.className='btn ghost sm'; b.textContent='Already playing? Restore your game'; b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); openRestore(); }; go.insertAdjacentElement('afterend',b); }).observe(document.documentElement,{childList:true,subtree:true});
@@ -8010,7 +8014,7 @@ openMonRO=(function(prev){ return function(t,owner){ return prev(t); }; })(openM
 async function openTrainer(t){ const peer=NET.peers.find(p=>!p.me&&(p.name||'').trim().toLowerCase()===(t.name||'').toLowerCase());
   if(peer) return openProfile(cleanProfile(peer)); if(!t.uid) return toast('Profile not available yet');
   try{ const db=window.claude&&await window.claude.use('db'); const v=db&&await withTimeout(db.collection('data/users/'+t.uid).doc('save').get(),10000); const save=parseDoc(v);
-    if(!save) return toast("Couldn't load that profile"); openProfile(profileFromSave(save,t.rank)); }catch(_){ toast("Couldn't load that profile"); } }
+    if(!save) return toast("Couldn't load that profile"); openProfile(profileFromSave(save,t.rank,t)); }catch(_){ toast("Couldn't load that profile"); } }
 function openFind(){ let all=null; const myId=String(window.MR_UID||'');
   const sh=sheet(`<div class="fnd"><h2>Find a trainer</h2><input id="fq" placeholder="Search by username" autocomplete="off" autocapitalize="off" spellcheck="false"><div class="fnd-list" id="fl"><p class="fnd-msg">Loading trainers…</p></div></div>`);
   const $f=x=>sh.body.querySelector(x);
@@ -8030,7 +8034,7 @@ openFriends=(function(prev){ return function(tab){ prev(tab); const sh=PANEL_LAS
   openTrainer=async function(t){ const peer=NET.peers.find(p=>!p.me&&(p.name||'').trim().toLowerCase()===(t.name||'').toLowerCase());
     if(peer) return openProfile(cleanProfile(peer)); if(!t.uid) return toast('Profile not available yet');
     const done=cache[t.uid]?()=>{}:loader(t.name);
-    try{ const save=await fetchSave(t.uid); done(); if(!save) return toast("Couldn't load that profile"); openProfile(profileFromSave(save,t.rank)); }catch(_){ done(); toast("Couldn't load that profile"); } };
+    try{ const save=await fetchSave(t.uid); done(); if(!save) return toast("Couldn't load that profile"); openProfile(profileFromSave(save,t.rank,t)); }catch(_){ done(); toast("Couldn't load that profile"); } };
 })();
 // Rankings/Online rows: route through openTrainer (loader + cache), and warm up the top few profiles
 openFriends=(function(prev){ return function(tab){ prev(tab); const sh=PANEL_LAST_FULL(); if(!sh||!window.MR_ACCT||!MR_ACCT.top) return;
@@ -9741,6 +9745,24 @@ addEventListener('click',e=>{ const hp=e.target.closest&&e.target.closest('#batt
 battleMenu=(function(prev){ return function(){ const r=prev.apply(this,arguments); try{ const mb=document.querySelector('#bmenu'), col=document.querySelector('.bm-wrap .bm-col'); if(mb&&col){ const R=localRect(mb);
     col.style.width=R.width+'px'; col.style.left=(R.left+R.width/2)+'px'; col.style.gap=Math.round(R.height*0.18)+'px';
     col.querySelectorAll('.bm-b').forEach(b=>{ b.style.setProperty('width',R.width+'px','important'); b.style.setProperty('height',R.height+'px','important'); b.style.setProperty('aspect-ratio','auto','important'); }); } }catch(_){} return r; }; })(battleMenu);
+// ---------- profile stats: first monster, monsters mastered, join date, last active ----------
+function lastAgo(t){ const s=Math.max(0,(Date.now()-t)/1000), m=Math.floor(s/60), h=Math.floor(s/3600), d=Math.floor(s/86400);
+  if(s<60) return 'less than a minute ago'; if(m<60) return m+(m===1?' minute':' minutes')+' ago'; if(h<24) return h+(h===1?' hour':' hours')+' ago';
+  if(d<=30) return d+(d===1?' day':' days')+' ago'; return 'over 30 days ago'; }
+(function(){ const extra=(S0,last)=>{ const ms=(S0&&S0.mons)||[]; const first=S0&&S0.firstMon||(ms[0]&&ms[0].sp)||null;
+    return {mastered:ms.filter(m=>(m.lvl|0)>=MAXLVL).length, first, joined:S0&&S0.joined||0, last:last||0}; };
+  // remember the first monster and when you joined
+  const stamp=()=>{ try{ if(!S||!S.name) return; let ch=false; if(!S.firstMon&&S.mons&&S.mons[0]){ S.firstMon=S.mons[0].sp; ch=true; }
+    if(!S.joined){ const fresh=(S.mons||[]).length<=1&&!((S.stats||{}).wins); if(fresh){ S.joined=Date.now(); ch=true; }
+      else if(window.MR_ACCT&&MR_ACCT.top&&window.MR_UID){ MR_ACCT.top().then(r=>{ const me=r&&r.ok&&(r.players||[]).find(p=>p.uid===MR_UID); if(me&&me.joined&&!S.joined){ S.joined=me.joined; persist(); } }).catch(()=>{}); } }
+    if(ch) persist(); }catch(_){} };
+  setTimeout(stamp,6000); setInterval(stamp,60000);
+  myProfile=(function(prev){ return function(){ const p=prev.apply(this,arguments); p.stats=Object.assign({},p.stats,extra(S,Date.now())); return p; }; })(myProfile);
+  profileFromSave=(function(prev){ return function(save,rank,t){ const p=prev(save,rank); const last=Math.max(+(save&&save.savedAt)||0,+(t&&t.seen)||0,(()=>{ const r=save&&save.name&&RECENT[String(save.name).toLowerCase()]; return r?r.at:0; })());
+    const x=extra(save,last); if(!x.joined&&t&&t.joined) x.joined=t.joined; p.stats=Object.assign({},p.stats,x); return cleanProfile(p); }; })(profileFromSave);
+  // someone connected right now was active just now
+  cleanProfile=(function(prev){ return function(p){ const c=prev(p); if(p&&p.cid&&NET.peers.some(x=>x.cid===p.cid&&!x.me)) c.stats.last=Date.now(); return c; }; })(cleanProfile);
+})();
 
 // ===== ART4: redraws modeled on the Monster Kingdom look (original drawings, same creatures/colors/features) =====
 const ART4={};

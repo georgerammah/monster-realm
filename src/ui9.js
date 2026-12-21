@@ -6,7 +6,7 @@ function cleanProfile(p){
   p=p||{}; const st=p.stats||{}; const n=v=>Math.max(0,Math.min(99999,v|0));
   return {name:String(p.name||'Trainer').slice(0,16), avatar:sanitizeAv(p.avatar)||{t:'trainer',i:0}, rank:Math.max(0,Math.min(9999,p.rank|0))||1000,
     motto:String(p.motto||'').slice(0,MOTTO_MAX), team:sanitizeTeam(p.team), cid:p.cid?String(p.cid).slice(0,40):null,
-    stats:{wins:n(st.wins),arenaWins:n(st.arenaWins),pvpWins:n(st.pvpWins),mons:n(st.mons),kinds:n(st.kinds),quests:n(st.quests)}};
+    stats:{wins:n(st.wins),arenaWins:n(st.arenaWins),pvpWins:n(st.pvpWins),mons:n(st.mons),kinds:n(st.kinds),quests:n(st.quests),mastered:n(st.mastered),first:(st.first&&SPI[st.first])?st.first:null,joined:Math.max(0,+st.joined||0),last:Math.max(0,+st.last||0)}};
 }
 // share profile info in presence + challenge/accept
 const _pres9=NET.updatePresence;
@@ -77,7 +77,11 @@ function openProfile(p){
       if(k==='stats') sheet(`<h2 class="game-h">${esc(P.name)}'s Stats</h2><div class="list">
         <div class="row"><div><b>Battles won</b></div><b>${st.wins|0}</b></div><div class="row"><div><b>Arena wins</b></div><b>${st.arenaWins|0}</b></div>
         <div class="row"><div><b>Live wins</b></div><b>${st.pvpWins|0}</b></div><div class="row"><div><b>Monsters owned</b></div><b>${st.mons|0}</b></div>
-        <div class="row"><div><b>Monsters discovered</b></div><b>${st.kinds|0} / ${SP.filter(s=>!s.legacy&&!s.boss&&s.fam!=='dummy'&&!s.npc).length}</b></div><div class="row"><div><b>Rank</b></div><b>${P.rank} · ${rankOf(P.rank)[1]}</b></div></div>`);
+        <div class="row"><div><b>Monsters discovered</b></div><b>${st.kinds|0} / ${SP.filter(s=>!s.legacy&&!s.boss&&s.fam!=='dummy'&&!s.npc).length}</b></div><div class="row"><div><b>Monsters mastered</b></div><b>${st.mastered|0}</b></div>
+        <div class="row"><div><b>First monster</b></div><b>${st.first?esc(SPI[st.first].n):'—'}</b></div>
+        <div class="row"><div><b>Joined</b></div><b>${st.joined?new Date(st.joined).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}):'—'}</b></div>
+        <div class="row"><div><b>Rank</b></div><b>${P.rank} · ${rankOf(P.rank)[1]}</b></div></div>
+        <p class="muted" style="text-align:center;margin-top:10px">Last active ${me?'less than a minute ago':st.last?lastAgo(st.last):'over 30 days ago'}</p>`);
       else if(k==='awards'){ const done=me?QUESTS.filter(q=>S.quests[q.id]):null; const n=me?done.length:(st.quests|0);
         sheet(`<h2 class="game-h">Awards</h2><p class="muted">${n} of ${QUESTS.length} earned</p>${me?`<div class="list">${QUESTS.map(q=>`<div class="row ${S.quests[q.id]?'':'done'}"><div><b>${q.n}</b></div>${S.quests[q.id]?'<span class="ok">🏆</span>':'<span class="muted small">Locked</span>'}</div>`).join('')}</div>`:''}`); }
       else if(k==='spar'){ sh.close(); NET.challenge(P.cid, true); }
