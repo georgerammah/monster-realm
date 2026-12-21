@@ -984,7 +984,7 @@ function openRestore(){
       if(!save||!save.name) return err('No game found for that code.');
       localStorage.setItem('mr-uid',code); if(ckey) localStorage.setItem('mr-key',ckey); localStorage.setItem(LS_KEY,JSON.stringify(save)); location.reload(); }catch(_){ err("Couldn't reach the server. Try again."); } }; }
 PANELS.menu=(function(prev){ return function(){ const c=myCode(); return prev()+`<div class="xfer"><b>Transfer code</b><span>Use it to move your game to another phone or to the home-screen app.</span><div class="xrow"><code id="xcode">${esc(c)}</code><button class="btn sm" id="xcopy">Copy</button></div><button class="btn ghost sm" id="xrest">Restore a game</button></div><div class="diag">${diagLine()}</div>`; }; })(PANELS.menu);
-function diagLine(){ const l=window.__lay||{}; return `v471 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
+function diagLine(){ const l=window.__lay||{}; return `v472 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
 bindView=(function(prev){ return function(v){ prev(v); v=v||document; const cp=v.querySelector('#xcopy'); if(cp) cp.onclick=()=>{ const c=myCode(); (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Copied'),()=>{ const r=document.createRange(); r.selectNodeContents(v.querySelector('#xcode')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Code selected'); }); };
   const rs=v.querySelector('#xrest'); if(rs) rs.onclick=openRestore; }; })(bindView);
 new MutationObserver(()=>{ const onb=[...document.querySelectorAll('.onb')].find(x=>!x.querySelector('#onbrst')); const go=onb&&onb.querySelector('#go'); if(!go) return; const b=document.createElement('button'); b.id='onbrst'; b.className='btn ghost sm'; b.textContent='Already playing? Restore your game'; b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); openRestore(); }; go.insertAdjacentElement('afterend',b); }).observe(document.documentElement,{childList:true,subtree:true});
@@ -3910,3 +3910,19 @@ function onlinePeers(){ const live=NET.peers.filter(p=>!p.me), have=new Set(live
   let t=null; const soon=()=>{ clearTimeout(t); t=setTimeout(fit,60); };
   new MutationObserver(m=>{ if(m.some(x=>x.target.closest&&x.target.closest('.champs'))||document.querySelector('.champs .cc-h b:not([data-f])')) soon(); }).observe(document.body,{childList:true,subtree:true});
   addEventListener('resize',soon); document.fonts&&document.fonts.ready.then(soon); })();
+// status / item tips: shown only while your finger is on the icon. Slide onto another icon to see that one; let go and it's gone.
+(function(){ const at=(x,y)=>{ const el=document.elementFromPoint(x,y); return el&&el.closest&&el.closest('.hi[data-tip]'); };
+  let holding=false; const end=()=>{ if(!holding) return; holding=false; TIPDRAG=false; TIPH=null; hideTips(); };
+  addEventListener('pointerdown',e=>{ if(e.target.closest&&e.target.closest('.hi[data-tip]')){ holding=true; const h=e.target.closest('.hi[data-tip]'); if(!document.querySelector('.tipb')||TIPH!==h){ TIPH=null; placeTip(h); } } },true);
+  const move=(x,y)=>{ if(!holding) return; const h=at(x,y); if(!h){ TIPH=null; hideTips(); return; } if(h!==TIPH||!document.querySelector('.tipb')){ TIPH=null; placeTip(h); } };
+  addEventListener('touchmove',e=>{ if(!holding||!e.touches[0]) return; e.preventDefault(); move(e.touches[0].clientX,e.touches[0].clientY); },{capture:true,passive:false});
+  addEventListener('pointermove',e=>{ if(holding&&e.pointerType!=='touch') move(e.clientX,e.clientY); },true);
+  ['pointerup','pointercancel','touchend','touchcancel'].forEach(ev=>addEventListener(ev,end,true)); addEventListener('blur',end); })();
+// battle: the foe's portrait and status icons don't open their monster (tap the monster itself, or Menu → Enemy); no dots telling you their team's status
+renderBattle=(function(prev){ return function(){ const r=prev.apply(this,arguments); try{ if(B&&B.b) document.querySelectorAll('#battle .bhp').forEach(hp=>{ if(+hp.dataset.hs===B.mySide) return; hp.querySelectorAll('.bpor').forEach(p=>{ p.onclick=null; p.style.cursor='default'; }); }); }catch(_){} return r; }; })(renderBattle);
+addEventListener('click',e=>{ const hp=e.target.closest&&e.target.closest('#battle .bhp'); if(!hp||!B||+hp.dataset.hs===B.mySide) return; if(e.target.closest('.bpor,.hicons')){ e.stopPropagation(); e.preventDefault(); } },true);
+(function(){ const c=document.createElement('style'); c.textContent=`#battle .bhp.r .bdots{display:none!important}`; document.head.appendChild(c); })();
+// Flee / Self / Enemy: exactly the MENU button's size
+battleMenu=(function(prev){ return function(){ const r=prev.apply(this,arguments); try{ const mb=document.querySelector('#bmenu'), col=document.querySelector('.bm-wrap .bm-col'); if(mb&&col){ const R=localRect(mb);
+    col.style.width=R.width+'px'; col.style.left=(R.left+R.width/2)+'px'; col.style.gap=Math.round(R.height*0.18)+'px';
+    col.querySelectorAll('.bm-b').forEach(b=>{ b.style.setProperty('width',R.width+'px','important'); b.style.setProperty('height',R.height+'px','important'); b.style.setProperty('aspect-ratio','auto','important'); }); } }catch(_){} return r; }; })(battleMenu);
