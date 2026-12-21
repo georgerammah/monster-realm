@@ -536,7 +536,7 @@ function openFriends(tab){
   closeSub(); if(PANEL) PANEL.sh.close(); tab=tab||'online';
   const sh=sheet(`<div class="tscreen friends"></div>`,{cls:'full'});
   const draw=()=>{
-    const peers=NET.peers.filter(p=>!p.me).map(p=>({name:p.name||'Trainer',rank:p.rank||1000,cid:p.cid,busy:p.busy,avatar:sanitizeAv(p.avatar)}));
+    const peers=(typeof onlinePeers==='function'?onlinePeers():NET.peers.filter(p=>!p.me)).map(p=>({name:p.name||'Trainer',rank:p.rank||1000,cid:p.cid,busy:p.busy,avatar:sanitizeAv(p.avatar)}));
     let list=tab==='online'?peers:peers.concat([{name:S.name||'You',rank:myRank(),me:true}]);
     list=list.sort((a,b)=>b.rank-a.rank);
     sh.body.querySelector('.friends').innerHTML=`<div class="plankbar"><button class="backb" id="frb">Back</button><div class="plank">My Friends</div><button class="findb" id="frf">FIND 🔍</button></div>
@@ -563,10 +563,10 @@ ST_ICON.crit=['star','#f7b500'];
 PAS_IC.pounce='claw';
 
 // ===== Arena: Choose Your Champions -> READY -> Live Arena matchmaking =====
-function openChampions(){
+function openChampions(){ const arena=!!window.CC_ARENA; const T=()=>arena?arenaTeamIds():S.team, setT=a=>{ if(arena) S.arenaTeam=a; else S.team=a; };
   closeSub(); if(PANEL) PANEL.sh.close();
   const sh=sheet(`<div class="tscreen champs"></div>`,{cls:'full', onClose:()=>{ if(window.CHAMPS_REDRAW===draw) window.CHAMPS_REDRAW=null; }});
-  const draw=()=>{ const tm=teamMons();
+  const draw=()=>{ const tm=T().map(monBy).filter(Boolean);
     sh.body.querySelector('.champs').innerHTML=`${hubHud()}<h2 class="cc-title">Choose Your Champions</h2>
       <div class="cc-row">${[0,1,2].map(i=>{ const m=tm[i]; if(!m) return `<button class="cc-card empty" data-add="1"><span>+</span><b>Add a monster</b></button>`;
         const st=monStats(m), sp=SPI[m.sp];
@@ -575,12 +575,12 @@ function openChampions(){
       <div class="cc-bot"><div class="cc-av">${avatarSVG(myAvatar())}</div><div class="cc-rank">Rank: ${rankBadge(myRank(),34)} <b>${myRank()}</b></div><button class="cc-ready" id="ccr"><i></i>READY!</button></div>`;
     const q=s=>sh.body.querySelector(s);
     q('#bhb').onclick=()=>{ sh.close(); openBattleHub(); };
-    sh.body.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{ if(S.team.length<=1) return alertBox('You need at least one champion!'); S.team=S.team.filter(u=>u!==b.dataset.rm); persist(); draw(); });
-    sh.body.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{ const bench=S.mons.filter(m=>!S.team.includes(m.uid)).sort((a,b)=>b.lvl-a.lvl);
+    sh.body.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{ if(T().length<=1) return alertBox('You need at least one champion!'); setT(T().filter(u=>u!==b.dataset.rm)); persist(); draw(); });
+    sh.body.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{ const bench=S.mons.filter(m=>!T().includes(m.uid)).sort((a,b)=>b.lvl-a.lvl);
       if(!bench.length) return alertBox("You don't have any other monsters yet!");
       const p=sheet(`<h2>Add a Champion</h2><div class="cc-pick">${bench.map(m=>`<button class="cc-pk" data-pk="${m.uid}">${monSVG(m.sp,m.lvl)}<b>${esc(SPI[m.sp].n)}</b><span class="lvb">${m.lvl}</span></button>`).join('')}</div>`);
-      p.body.querySelectorAll('[data-pk]').forEach(x=>x.onclick=()=>{ if(S.team.length<3) S.team.push(x.dataset.pk); persist(); p.close(); draw(); }); });
-    q('#ccr').onclick=()=>{ if(!S.team.length) return alertBox('Add a champion first!'); startSearch(sh); };
+      p.body.querySelectorAll('[data-pk]').forEach(x=>x.onclick=()=>{ if(T().length<3) setT(T().concat([x.dataset.pk])); persist(); p.close(); draw(); }); });
+    q('#ccr').onclick=()=>{ if(!T().length) return alertBox('Add a champion first!'); startSearch(sh); };
     sh.body.querySelectorAll('.cc-card:not(.empty)').forEach((c,i)=>{ const m=tm[i]; if(!m) return; c.style.cursor='pointer';
       c.onclick=e=>{ if(e.target.closest('.cc-x')) return; openMon(m.uid); }; });
     setTimeout(()=>sh.body.querySelectorAll('.cc-h b').forEach(b=>{ if(b.clientWidth<20) return; let f=parseFloat(getComputedStyle(b).fontSize); while(b.scrollWidth>b.clientWidth+1&&f>11){ f-=1; b.style.fontSize=f+'px'; } }),80);

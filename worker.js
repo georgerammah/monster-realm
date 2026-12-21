@@ -5,6 +5,20 @@ export class Room {
     // a player's mailbox (feeding notices etc.): POST adds a message, GET lists them
     if (req.headers.get('Upgrade') !== 'websocket') {
       const H = {'content-type':'application/json','cache-control':'no-store'};
+      // recently online trainers: each open game checks in every couple of minutes; anyone seen in the last 10 minutes counts as online
+      if (new URL(req.url).pathname === '/seen') {
+        const now = Date.now(); let seen = (await this.state.storage.get('s')) || {};
+        for (const k in seen) if (now - seen[k].t > 15 * 60 * 1000) delete seen[k];
+        if (req.method === 'POST') {
+          let m = null; try { m = await req.json(); } catch (_) {}
+          const n = m && String(m.n || '').trim().slice(0, 16);
+          if (!n) return new Response('{"ok":0}', {status:400, headers:H});
+          let a = null; try { a = m.a && JSON.stringify(m.a).length < 200 ? m.a : null; } catch (_) {}
+          seen[n.toLowerCase()] = {n, r: Math.max(0, Math.min(99999, m.r | 0)), a, t: now};
+          await this.state.storage.put('s', seen); return new Response('{"ok":1}', {headers:H});
+        }
+        return new Response(JSON.stringify({ok:1, now, p: Object.values(seen).filter(x => now - x.t <= 10 * 60 * 1000)}), {headers:H});
+      }
       let list = (await this.state.storage.get('m')) || [];
       if (req.method === 'POST') {
         let m = null; try { m = await req.json(); } catch (_) {}
@@ -36,6 +50,7 @@ export default {
       if (req.headers.get('Upgrade') !== 'websocket') return new Response('websocket only', {status: 426});
       return env.ROOMS.get(env.ROOMS.idFromName(m[1])).fetch(req);
     }
+    if (u.pathname === '/seen' && (req.method === 'GET' || req.method === 'POST')) return env.ROOMS.get(env.ROOMS.idFromName('seen')).fetch(req);
     const mb = u.pathname.match(/^\/mail\/([A-Za-z0-9_-]{6,64})$/);
     if (mb && (req.method === 'GET' || req.method === 'POST')) return env.ROOMS.get(env.ROOMS.idFromName('mail-' + mb[1])).fetch(req);
     return env.ASSETS.fetch(req);

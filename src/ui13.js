@@ -984,7 +984,7 @@ function openRestore(){
       if(!save||!save.name) return err('No game found for that code.');
       localStorage.setItem('mr-uid',code); if(ckey) localStorage.setItem('mr-key',ckey); localStorage.setItem(LS_KEY,JSON.stringify(save)); location.reload(); }catch(_){ err("Couldn't reach the server. Try again."); } }; }
 PANELS.menu=(function(prev){ return function(){ const c=myCode(); return prev()+`<div class="xfer"><b>Transfer code</b><span>Use it to move your game to another phone or to the home-screen app.</span><div class="xrow"><code id="xcode">${esc(c)}</code><button class="btn sm" id="xcopy">Copy</button></div><button class="btn ghost sm" id="xrest">Restore a game</button></div><div class="diag">${diagLine()}</div>`; }; })(PANELS.menu);
-function diagLine(){ const l=window.__lay||{}; return `v468 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
+function diagLine(){ const l=window.__lay||{}; return `v469 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
 bindView=(function(prev){ return function(v){ prev(v); v=v||document; const cp=v.querySelector('#xcopy'); if(cp) cp.onclick=()=>{ const c=myCode(); (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Copied'),()=>{ const r=document.createRange(); r.selectNodeContents(v.querySelector('#xcode')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Code selected'); }); };
   const rs=v.querySelector('#xrest'); if(rs) rs.onclick=openRestore; }; })(bindView);
 new MutationObserver(()=>{ const onb=[...document.querySelectorAll('.onb')].find(x=>!x.querySelector('#onbrst')); const go=onb&&onb.querySelector('#go'); if(!go) return; const b=document.createElement('button'); b.id='onbrst'; b.className='btn ghost sm'; b.textContent='Already playing? Restore your game'; b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); openRestore(); }; go.insertAdjacentElement('afterend',b); }).observe(document.documentElement,{childList:true,subtree:true});
@@ -1253,7 +1253,7 @@ async function customMusic(name){
 })();
 
 // ---------- Practice: same "Choose Your Champions" screen as Live Arena ----------
-openChampions=(function(prev){ return function(opts){ const practice=!!(opts&&opts.practice); prev();
+openChampions=(function(prev){ return function(opts){ const practice=!!(opts&&opts.practice); window.CC_ARENA=!practice; prev(); window.CC_ARENA=false;
   const sh=PANEL_LAST_FULL(); if(!sh||!practice) return;
   const fix=()=>{ const t=sh.body.querySelector('.cc-title'); if(t&&t.textContent!=='Practice Match') t.textContent='Practice Match';
     const r=sh.body.querySelector('#ccr'); if(r&&!r._prac){ r._prac=1; r.onclick=e=>{ e.stopPropagation(); if(!S.team.length) return alertBox('Add a champion first!'); if(!spend(1)) return; persist(); sh.close(); startBattle({mode:'practice', foe:practiceTeam()}); }; } };
@@ -2092,7 +2092,7 @@ addEventListener('mr-forbidden',()=>{ if(window.__forbidShown) return; window.__
 openFriends=(function(prev){ return function(tab){ prev(tab); const sh=PANEL_LAST_FULL(); if(!sh||!window.MR_ACCT||!MR_ACCT.top) return;
   let all=null; const myId=String(window.MR_UID||'').slice(-6);
   const paint=()=>{ const on=sh.body.querySelector('.fr-t.blue.on'); const box=sh.body.querySelector('.fr-list'); if(!on||!box||!all||box._top) return; box._top=1;
-    const online=new Set(NET.peers.filter(p=>!p.me).map(p=>(p.name||'').toLowerCase()));
+    const online=new Set(onlinePeers().map(p=>(p.name||'').toLowerCase()));
     const list=all.map(p=>p.id===myId?Object.assign({},p,{me:true,rank:myRank(),name:S.name||p.name}):p).sort((a,b)=>b.rank-a.rank);
     box.innerHTML=list.map((p,i)=>`<div class="fr-row ${p.me?'me':''}"><div class="fr-dot ${online.has(p.name.toLowerCase())||p.me?'':'off'}"><i></i></div><div class="fr-rk"><b class="fr-pos">${i+1}</b>${rankBadge(p.rank,26)}<span>${p.rank}</span></div><div class="fr-n">${esc(p.name)}${p.me?' <small>you</small>':''}</div></div>`).join(''); };
   MR_ACCT.top().then(r=>{ if(r&&r.ok&&Array.isArray(r.players)){ all=r.players; if(!all.some(p=>p.id===myId)) all.push({id:myId,name:S.name||'You',rank:myRank()}); paint(); } }).catch(()=>{});
@@ -3853,3 +3853,44 @@ html.stage-art #battle .tring b{font-size:${V(6.6)}!important}`; document.head.a
           o.foe.mons.forEach((fm,k)=>{ if(pick[k]) fm.sp=pick[k].id; aiBuild(fm,fm.lvl,((mine[k]||{}).items||[]).length,vs); }); o.foe._built=1; } } }catch(e){ console.warn('chal',e); }
     return prev.apply(this,arguments); }; })(startBattle);
 })();
+
+
+// ---------- Arena team: picked on the Arena's Choose Your Champions screen, separate from the zone team.
+// Your profile shows the zone team; live matches (arena and spars) use the arena team, and a live request never shows the team coming. ----------
+function arenaTeamIds(){ if(!S) return []; if(!Array.isArray(S.arenaTeam)) S.arenaTeam=(S.team||[]).slice(0,3);
+  const seen=new Set(); S.arenaTeam=S.arenaTeam.filter(u=>u&&!seen.has(u)&&seen.add(u)&&monBy(u)).slice(0,3);
+  if(!S.arenaTeam.length) S.arenaTeam=(S.team||[]).filter(u=>monBy(u)).slice(0,3); return S.arenaTeam; }
+(function(){ let at=0; const on=()=>{ window.MR_ARENA_CTX=true; at=Date.now(); }, off=()=>{ window.MR_ARENA_CTX=false; };
+  teamMons=(function(prev){ return function(){ if(window.MR_ARENA_CTX) return arenaTeamIds().map(monBy).filter(Boolean); return prev.apply(this,arguments); }; })(teamMons);
+  // the profile everyone else sees is always the zone team
+  if(typeof myProfile==='function') myProfile=(function(prev){ return function(){ const c=window.MR_ARENA_CTX; window.MR_ARENA_CTX=false; try{ return prev.apply(this,arguments); } finally{ window.MR_ARENA_CTX=c; } }; })(myProfile);
+  // what a live request/accept carries: the arena team (needed to build the battle, never shown before it starts)
+  const arenaMsg=keys=>{ const c=window.MR_ARENA_CTX; window.MR_ARENA_CTX=true; try{ return mySnap().map(m=>{ const o={}; keys.forEach(k=>{ if(m[k]!==undefined) o[k]=m[k]; }); return o; }); } finally{ window.MR_ARENA_CTX=c; } };
+  setInterval(()=>{ const r=NET&&NET.room; if(!r||r._arenaT) return; r._arenaT=1; const em=r.emit.bind(r);
+    r.emit=function(ev,d){ if((ev==='challenge'||ev==='accept')&&d&&Array.isArray(d.team)){ const keys=Object.keys(d.team[0]||{sp:1,lvl:1,bonus:1,skl:1}); d=Object.assign({},d,{team:arenaMsg(keys)}); } return em(ev,d); }; },500);
+  // rank only moves in Live Arena: anything not found by the arena search is a spar
+  NET.challenge=(function(prev){ return function(cid,spar){ return prev.call(this,cid,spar||!SEARCH); }; })(NET.challenge);
+  const start=prev=>function(d){ const ranked=!!SEARCH&&!(d&&d.spar); on(); const r=prev.apply(this,arguments);
+    const mark=()=>{ if(B&&B.mode==='pvp'&&!ranked) B.spar=true; }; mark(); Promise.resolve(r).then(mark,()=>{}); return r; };
+  NET.startHost=start(NET.startHost); NET.startGuest=start(NET.startGuest);
+  startBattle=(function(prev){ return function(o){ if(o&&o.mode==='rival') on(); return prev.apply(this,arguments); }; })(startBattle);
+  closeBattle=(function(prev){ return function(){ const r=prev.apply(this,arguments); off(); return r; }; })(closeBattle);
+  setInterval(()=>{ if(window.MR_ARENA_CTX&&!B&&Date.now()-at>30000) off(); },5000);
+  // incoming live request: who and their rank, not their monsters
+  NET.showIncoming=(function(prev){ return function(d){ const r=prev.apply(this,arguments); try{ const w=[...document.querySelectorAll('.sheet-wrap')].pop(); w&&w.querySelectorAll('.stage-mons').forEach(x=>x.remove()); }catch(_){} return r; }; })(NET.showIncoming);
+})();
+// a game isn't uploaded until it has a name, so people who open the link and leave at the name screen don't become "(no name)" accounts
+dbWrite=(function(prev){ return function(){ if(!S||!S.name) return; return prev.apply(this,arguments); }; })(dbWrite);
+// ---------- Online = connected now, or checked in within the last 10 minutes (a phone that's been put down for a few minutes still counts) ----------
+let RECENT={};
+function recentOnline(name){ const r=name&&RECENT[String(name).trim().toLowerCase()]; return !!(r&&Date.now()-r.at<=10*60*1000); }
+function onlinePeers(){ const live=NET.peers.filter(p=>!p.me), have=new Set(live.map(p=>(p.name||'').trim().toLowerCase())), me=String(S&&S.name||'').trim().toLowerCase();
+  const rest=Object.values(RECENT).filter(r=>Date.now()-r.at<=10*60*1000&&!have.has(r.n.toLowerCase())&&r.n.toLowerCase()!==me).map(r=>({name:r.n,rank:r.r,avatar:r.a,away:true}));
+  return live.concat(rest); }
+(function(){ const checkIn=()=>{ if(document.hidden||!S||!S.name) return; fetch('/seen',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({n:S.name,r:myRank(),a:myAvatar()})}).catch(()=>{}); };
+  const pull=()=>{ if(document.hidden) return; fetch('/seen',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.ok||!Array.isArray(j.p)) return; const off=Date.now()-(j.now||Date.now()), R={};
+      j.p.forEach(x=>{ if(x&&x.n) R[String(x.n).toLowerCase()]={n:String(x.n),r:x.r|0,a:x.a||null,at:x.t+off}; }); RECENT=R; }).catch(()=>{}); };
+  setTimeout(()=>{ checkIn(); pull(); },4000); setInterval(checkIn,2*60*1000); setInterval(pull,60*1000);
+  document.addEventListener('visibilitychange',()=>{ if(!document.hidden){ checkIn(); pull(); } });
+  // looking at who's online: refresh right away
+  openFriends=(function(prev){ return function(){ pull(); return prev.apply(this,arguments); }; })(openFriends); })();

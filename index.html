@@ -4972,7 +4972,7 @@ function openProfile(p){
   const sh=sheet(`<div class="tprof"></div>`,{cls:'full'});
   const draw=()=>{
     if(me) P=myProfile();
-    const online = me || (P.cid && NET.peers.some(x=>x.cid===P.cid && !x.me));
+    const live = !me && P.cid && NET.peers.some(x=>x.cid===P.cid && !x.me); const online = me || live || (typeof recentOnline==='function'&&recentOnline(P.name));
     const busy = !me && NET.peers.some(x=>x.cid===P.cid && x.busy);
     const team=P.team.length?P.team:[];
     sh.body.querySelector('.tprof').innerHTML=`
@@ -4981,7 +4981,7 @@ function openProfile(p){
       <div class="tp-motto">${me?`<button id="tpedit">${P.motto?esc(P.motto):'Tap to write your motto'} ✎</button>`:(P.motto?esc(P.motto):'<span class="muted">No motto yet</span>')}</div>
       <div class="tp-field">${sceneBG()}<div class="tp-team">${team.map((m,k)=>`<div class="tp-m" data-tpm="${k}" style="animation-delay:${k*.1}s;cursor:pointer">${monSVG(m.sp,m.lvl)}<span class="lvb">${m.lvl}</span></div>`).join('')||'<p class="muted">No team</p>'}</div></div>
       <div class="tp-bar"><button class="nb2 blue" data-tp="stats">STATS</button><button class="nb2 blue" data-tp="awards">AWARDS</button>
-        ${me?'':`<button class="nb2 red" data-tp="spar" ${online&&!busy&&P.cid?'':'disabled'}>${busy?'IN BATTLE':online?'SPAR ⚡':'OFFLINE'}</button>`}</div>`;
+        ${me?'':`<button class="nb2 red" data-tp="spar" ${live&&!busy?'':'disabled'}>${busy?'IN BATTLE':live?'SPAR ⚡':online?'AWAY':'OFFLINE'}</button>`}</div>`;
     sh.body.querySelector('#tpb').onclick=sh.close;
     sh.body.querySelectorAll('[data-tpm]').forEach(el=>el.onclick=()=>{ const k=+el.dataset.tpm; if(me){ const mm=teamMons()[k]; if(mm) openMon(mm.uid); } else if(team[k]) openMonRO(team[k], P.name); });
     const ed=sh.body.querySelector('#tpedit'); if(ed) ed.onclick=()=>{
@@ -5646,7 +5646,7 @@ function openFriends(tab){
   closeSub(); if(PANEL) PANEL.sh.close(); tab=tab||'online';
   const sh=sheet(`<div class="tscreen friends"></div>`,{cls:'full'});
   const draw=()=>{
-    const peers=NET.peers.filter(p=>!p.me).map(p=>({name:p.name||'Trainer',rank:p.rank||1000,cid:p.cid,busy:p.busy,avatar:sanitizeAv(p.avatar)}));
+    const peers=(typeof onlinePeers==='function'?onlinePeers():NET.peers.filter(p=>!p.me)).map(p=>({name:p.name||'Trainer',rank:p.rank||1000,cid:p.cid,busy:p.busy,avatar:sanitizeAv(p.avatar)}));
     let list=tab==='online'?peers:peers.concat([{name:S.name||'You',rank:myRank(),me:true}]);
     list=list.sort((a,b)=>b.rank-a.rank);
     sh.body.querySelector('.friends').innerHTML=`<div class="plankbar"><button class="backb" id="frb">Back</button><div class="plank">My Friends</div><button class="findb" id="frf">FIND 🔍</button></div>
@@ -5673,10 +5673,10 @@ ST_ICON.crit=['star','#f7b500'];
 PAS_IC.pounce='claw';
 
 // ===== Arena: Choose Your Champions -> READY -> Live Arena matchmaking =====
-function openChampions(){
+function openChampions(){ const arena=!!window.CC_ARENA; const T=()=>arena?arenaTeamIds():S.team, setT=a=>{ if(arena) S.arenaTeam=a; else S.team=a; };
   closeSub(); if(PANEL) PANEL.sh.close();
   const sh=sheet(`<div class="tscreen champs"></div>`,{cls:'full', onClose:()=>{ if(window.CHAMPS_REDRAW===draw) window.CHAMPS_REDRAW=null; }});
-  const draw=()=>{ const tm=teamMons();
+  const draw=()=>{ const tm=T().map(monBy).filter(Boolean);
     sh.body.querySelector('.champs').innerHTML=`${hubHud()}<h2 class="cc-title">Choose Your Champions</h2>
       <div class="cc-row">${[0,1,2].map(i=>{ const m=tm[i]; if(!m) return `<button class="cc-card empty" data-add="1"><span>+</span><b>Add a monster</b></button>`;
         const st=monStats(m), sp=SPI[m.sp];
@@ -5685,12 +5685,12 @@ function openChampions(){
       <div class="cc-bot"><div class="cc-av">${avatarSVG(myAvatar())}</div><div class="cc-rank">Rank: ${rankBadge(myRank(),34)} <b>${myRank()}</b></div><button class="cc-ready" id="ccr"><i></i>READY!</button></div>`;
     const q=s=>sh.body.querySelector(s);
     q('#bhb').onclick=()=>{ sh.close(); openBattleHub(); };
-    sh.body.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{ if(S.team.length<=1) return alertBox('You need at least one champion!'); S.team=S.team.filter(u=>u!==b.dataset.rm); persist(); draw(); });
-    sh.body.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{ const bench=S.mons.filter(m=>!S.team.includes(m.uid)).sort((a,b)=>b.lvl-a.lvl);
+    sh.body.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{ if(T().length<=1) return alertBox('You need at least one champion!'); setT(T().filter(u=>u!==b.dataset.rm)); persist(); draw(); });
+    sh.body.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{ const bench=S.mons.filter(m=>!T().includes(m.uid)).sort((a,b)=>b.lvl-a.lvl);
       if(!bench.length) return alertBox("You don't have any other monsters yet!");
       const p=sheet(`<h2>Add a Champion</h2><div class="cc-pick">${bench.map(m=>`<button class="cc-pk" data-pk="${m.uid}">${monSVG(m.sp,m.lvl)}<b>${esc(SPI[m.sp].n)}</b><span class="lvb">${m.lvl}</span></button>`).join('')}</div>`);
-      p.body.querySelectorAll('[data-pk]').forEach(x=>x.onclick=()=>{ if(S.team.length<3) S.team.push(x.dataset.pk); persist(); p.close(); draw(); }); });
-    q('#ccr').onclick=()=>{ if(!S.team.length) return alertBox('Add a champion first!'); startSearch(sh); };
+      p.body.querySelectorAll('[data-pk]').forEach(x=>x.onclick=()=>{ if(T().length<3) setT(T().concat([x.dataset.pk])); persist(); p.close(); draw(); }); });
+    q('#ccr').onclick=()=>{ if(!T().length) return alertBox('Add a champion first!'); startSearch(sh); };
     sh.body.querySelectorAll('.cc-card:not(.empty)').forEach((c,i)=>{ const m=tm[i]; if(!m) return; c.style.cursor='pointer';
       c.onclick=e=>{ if(e.target.closest('.cc-x')) return; openMon(m.uid); }; });
     setTimeout(()=>sh.body.querySelectorAll('.cc-h b').forEach(b=>{ if(b.clientWidth<20) return; let f=parseFloat(getComputedStyle(b).fontSize); while(b.scrollWidth>b.clientWidth+1&&f>11){ f-=1; b.style.fontSize=f+'px'; } }),80);
@@ -6799,7 +6799,7 @@ function openRestore(){
       if(!save||!save.name) return err('No game found for that code.');
       localStorage.setItem('mr-uid',code); if(ckey) localStorage.setItem('mr-key',ckey); localStorage.setItem(LS_KEY,JSON.stringify(save)); location.reload(); }catch(_){ err("Couldn't reach the server. Try again."); } }; }
 PANELS.menu=(function(prev){ return function(){ const c=myCode(); return prev()+`<div class="xfer"><b>Transfer code</b><span>Use it to move your game to another phone or to the home-screen app.</span><div class="xrow"><code id="xcode">${esc(c)}</code><button class="btn sm" id="xcopy">Copy</button></div><button class="btn ghost sm" id="xrest">Restore a game</button></div><div class="diag">${diagLine()}</div>`; }; })(PANELS.menu);
-function diagLine(){ const l=window.__lay||{}; return `v468 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
+function diagLine(){ const l=window.__lay||{}; return `v469 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
 bindView=(function(prev){ return function(v){ prev(v); v=v||document; const cp=v.querySelector('#xcopy'); if(cp) cp.onclick=()=>{ const c=myCode(); (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Copied'),()=>{ const r=document.createRange(); r.selectNodeContents(v.querySelector('#xcode')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Code selected'); }); };
   const rs=v.querySelector('#xrest'); if(rs) rs.onclick=openRestore; }; })(bindView);
 new MutationObserver(()=>{ const onb=[...document.querySelectorAll('.onb')].find(x=>!x.querySelector('#onbrst')); const go=onb&&onb.querySelector('#go'); if(!go) return; const b=document.createElement('button'); b.id='onbrst'; b.className='btn ghost sm'; b.textContent='Already playing? Restore your game'; b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); openRestore(); }; go.insertAdjacentElement('afterend',b); }).observe(document.documentElement,{childList:true,subtree:true});
@@ -7068,7 +7068,7 @@ async function customMusic(name){
 })();
 
 // ---------- Practice: same "Choose Your Champions" screen as Live Arena ----------
-openChampions=(function(prev){ return function(opts){ const practice=!!(opts&&opts.practice); prev();
+openChampions=(function(prev){ return function(opts){ const practice=!!(opts&&opts.practice); window.CC_ARENA=!practice; prev(); window.CC_ARENA=false;
   const sh=PANEL_LAST_FULL(); if(!sh||!practice) return;
   const fix=()=>{ const t=sh.body.querySelector('.cc-title'); if(t&&t.textContent!=='Practice Match') t.textContent='Practice Match';
     const r=sh.body.querySelector('#ccr'); if(r&&!r._prac){ r._prac=1; r.onclick=e=>{ e.stopPropagation(); if(!S.team.length) return alertBox('Add a champion first!'); if(!spend(1)) return; persist(); sh.close(); startBattle({mode:'practice', foe:practiceTeam()}); }; } };
@@ -7907,7 +7907,7 @@ addEventListener('mr-forbidden',()=>{ if(window.__forbidShown) return; window.__
 openFriends=(function(prev){ return function(tab){ prev(tab); const sh=PANEL_LAST_FULL(); if(!sh||!window.MR_ACCT||!MR_ACCT.top) return;
   let all=null; const myId=String(window.MR_UID||'').slice(-6);
   const paint=()=>{ const on=sh.body.querySelector('.fr-t.blue.on'); const box=sh.body.querySelector('.fr-list'); if(!on||!box||!all||box._top) return; box._top=1;
-    const online=new Set(NET.peers.filter(p=>!p.me).map(p=>(p.name||'').toLowerCase()));
+    const online=new Set(onlinePeers().map(p=>(p.name||'').toLowerCase()));
     const list=all.map(p=>p.id===myId?Object.assign({},p,{me:true,rank:myRank(),name:S.name||p.name}):p).sort((a,b)=>b.rank-a.rank);
     box.innerHTML=list.map((p,i)=>`<div class="fr-row ${p.me?'me':''}"><div class="fr-dot ${online.has(p.name.toLowerCase())||p.me?'':'off'}"><i></i></div><div class="fr-rk"><b class="fr-pos">${i+1}</b>${rankBadge(p.rank,26)}<span>${p.rank}</span></div><div class="fr-n">${esc(p.name)}${p.me?' <small>you</small>':''}</div></div>`).join(''); };
   MR_ACCT.top().then(r=>{ if(r&&r.ok&&Array.isArray(r.players)){ all=r.players; if(!all.some(p=>p.id===myId)) all.push({id:myId,name:S.name||'You',rank:myRank()}); paint(); } }).catch(()=>{});
@@ -9668,6 +9668,47 @@ html.stage-art #battle .tring b{font-size:${V(6.6)}!important}`; document.head.a
           o.foe.mons.forEach((fm,k)=>{ if(pick[k]) fm.sp=pick[k].id; aiBuild(fm,fm.lvl,((mine[k]||{}).items||[]).length,vs); }); o.foe._built=1; } } }catch(e){ console.warn('chal',e); }
     return prev.apply(this,arguments); }; })(startBattle);
 })();
+
+
+// ---------- Arena team: picked on the Arena's Choose Your Champions screen, separate from the zone team.
+// Your profile shows the zone team; live matches (arena and spars) use the arena team, and a live request never shows the team coming. ----------
+function arenaTeamIds(){ if(!S) return []; if(!Array.isArray(S.arenaTeam)) S.arenaTeam=(S.team||[]).slice(0,3);
+  const seen=new Set(); S.arenaTeam=S.arenaTeam.filter(u=>u&&!seen.has(u)&&seen.add(u)&&monBy(u)).slice(0,3);
+  if(!S.arenaTeam.length) S.arenaTeam=(S.team||[]).filter(u=>monBy(u)).slice(0,3); return S.arenaTeam; }
+(function(){ let at=0; const on=()=>{ window.MR_ARENA_CTX=true; at=Date.now(); }, off=()=>{ window.MR_ARENA_CTX=false; };
+  teamMons=(function(prev){ return function(){ if(window.MR_ARENA_CTX) return arenaTeamIds().map(monBy).filter(Boolean); return prev.apply(this,arguments); }; })(teamMons);
+  // the profile everyone else sees is always the zone team
+  if(typeof myProfile==='function') myProfile=(function(prev){ return function(){ const c=window.MR_ARENA_CTX; window.MR_ARENA_CTX=false; try{ return prev.apply(this,arguments); } finally{ window.MR_ARENA_CTX=c; } }; })(myProfile);
+  // what a live request/accept carries: the arena team (needed to build the battle, never shown before it starts)
+  const arenaMsg=keys=>{ const c=window.MR_ARENA_CTX; window.MR_ARENA_CTX=true; try{ return mySnap().map(m=>{ const o={}; keys.forEach(k=>{ if(m[k]!==undefined) o[k]=m[k]; }); return o; }); } finally{ window.MR_ARENA_CTX=c; } };
+  setInterval(()=>{ const r=NET&&NET.room; if(!r||r._arenaT) return; r._arenaT=1; const em=r.emit.bind(r);
+    r.emit=function(ev,d){ if((ev==='challenge'||ev==='accept')&&d&&Array.isArray(d.team)){ const keys=Object.keys(d.team[0]||{sp:1,lvl:1,bonus:1,skl:1}); d=Object.assign({},d,{team:arenaMsg(keys)}); } return em(ev,d); }; },500);
+  // rank only moves in Live Arena: anything not found by the arena search is a spar
+  NET.challenge=(function(prev){ return function(cid,spar){ return prev.call(this,cid,spar||!SEARCH); }; })(NET.challenge);
+  const start=prev=>function(d){ const ranked=!!SEARCH&&!(d&&d.spar); on(); const r=prev.apply(this,arguments);
+    const mark=()=>{ if(B&&B.mode==='pvp'&&!ranked) B.spar=true; }; mark(); Promise.resolve(r).then(mark,()=>{}); return r; };
+  NET.startHost=start(NET.startHost); NET.startGuest=start(NET.startGuest);
+  startBattle=(function(prev){ return function(o){ if(o&&o.mode==='rival') on(); return prev.apply(this,arguments); }; })(startBattle);
+  closeBattle=(function(prev){ return function(){ const r=prev.apply(this,arguments); off(); return r; }; })(closeBattle);
+  setInterval(()=>{ if(window.MR_ARENA_CTX&&!B&&Date.now()-at>30000) off(); },5000);
+  // incoming live request: who and their rank, not their monsters
+  NET.showIncoming=(function(prev){ return function(d){ const r=prev.apply(this,arguments); try{ const w=[...document.querySelectorAll('.sheet-wrap')].pop(); w&&w.querySelectorAll('.stage-mons').forEach(x=>x.remove()); }catch(_){} return r; }; })(NET.showIncoming);
+})();
+// a game isn't uploaded until it has a name, so people who open the link and leave at the name screen don't become "(no name)" accounts
+dbWrite=(function(prev){ return function(){ if(!S||!S.name) return; return prev.apply(this,arguments); }; })(dbWrite);
+// ---------- Online = connected now, or checked in within the last 10 minutes (a phone that's been put down for a few minutes still counts) ----------
+let RECENT={};
+function recentOnline(name){ const r=name&&RECENT[String(name).trim().toLowerCase()]; return !!(r&&Date.now()-r.at<=10*60*1000); }
+function onlinePeers(){ const live=NET.peers.filter(p=>!p.me), have=new Set(live.map(p=>(p.name||'').trim().toLowerCase())), me=String(S&&S.name||'').trim().toLowerCase();
+  const rest=Object.values(RECENT).filter(r=>Date.now()-r.at<=10*60*1000&&!have.has(r.n.toLowerCase())&&r.n.toLowerCase()!==me).map(r=>({name:r.n,rank:r.r,avatar:r.a,away:true}));
+  return live.concat(rest); }
+(function(){ const checkIn=()=>{ if(document.hidden||!S||!S.name) return; fetch('/seen',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({n:S.name,r:myRank(),a:myAvatar()})}).catch(()=>{}); };
+  const pull=()=>{ if(document.hidden) return; fetch('/seen',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.ok||!Array.isArray(j.p)) return; const off=Date.now()-(j.now||Date.now()), R={};
+      j.p.forEach(x=>{ if(x&&x.n) R[String(x.n).toLowerCase()]={n:String(x.n),r:x.r|0,a:x.a||null,at:x.t+off}; }); RECENT=R; }).catch(()=>{}); };
+  setTimeout(()=>{ checkIn(); pull(); },4000); setInterval(checkIn,2*60*1000); setInterval(pull,60*1000);
+  document.addEventListener('visibilitychange',()=>{ if(!document.hidden){ checkIn(); pull(); } });
+  // looking at who's online: refresh right away
+  openFriends=(function(prev){ return function(){ pull(); return prev.apply(this,arguments); }; })(openFriends); })();
 
 // ===== ART4: redraws modeled on the Monster Kingdom look (original drawings, same creatures/colors/features) =====
 const ART4={};

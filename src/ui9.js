@@ -56,7 +56,7 @@ function openProfile(p){
   const sh=sheet(`<div class="tprof"></div>`,{cls:'full'});
   const draw=()=>{
     if(me) P=myProfile();
-    const online = me || (P.cid && NET.peers.some(x=>x.cid===P.cid && !x.me));
+    const live = !me && P.cid && NET.peers.some(x=>x.cid===P.cid && !x.me); const online = me || live || (typeof recentOnline==='function'&&recentOnline(P.name));
     const busy = !me && NET.peers.some(x=>x.cid===P.cid && x.busy);
     const team=P.team.length?P.team:[];
     sh.body.querySelector('.tprof').innerHTML=`
@@ -65,7 +65,7 @@ function openProfile(p){
       <div class="tp-motto">${me?`<button id="tpedit">${P.motto?esc(P.motto):'Tap to write your motto'} ✎</button>`:(P.motto?esc(P.motto):'<span class="muted">No motto yet</span>')}</div>
       <div class="tp-field">${sceneBG()}<div class="tp-team">${team.map((m,k)=>`<div class="tp-m" data-tpm="${k}" style="animation-delay:${k*.1}s;cursor:pointer">${monSVG(m.sp,m.lvl)}<span class="lvb">${m.lvl}</span></div>`).join('')||'<p class="muted">No team</p>'}</div></div>
       <div class="tp-bar"><button class="nb2 blue" data-tp="stats">STATS</button><button class="nb2 blue" data-tp="awards">AWARDS</button>
-        ${me?'':`<button class="nb2 red" data-tp="spar" ${online&&!busy&&P.cid?'':'disabled'}>${busy?'IN BATTLE':online?'SPAR ⚡':'OFFLINE'}</button>`}</div>`;
+        ${me?'':`<button class="nb2 red" data-tp="spar" ${live&&!busy?'':'disabled'}>${busy?'IN BATTLE':live?'SPAR ⚡':online?'AWAY':'OFFLINE'}</button>`}</div>`;
     sh.body.querySelector('#tpb').onclick=sh.close;
     sh.body.querySelectorAll('[data-tpm]').forEach(el=>el.onclick=()=>{ const k=+el.dataset.tpm; if(me){ const mm=teamMons()[k]; if(mm) openMon(mm.uid); } else if(team[k]) openMonRO(team[k], P.name); });
     const ed=sh.body.querySelector('#tpedit'); if(ed) ed.onclick=()=>{
