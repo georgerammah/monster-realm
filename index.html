@@ -6799,7 +6799,7 @@ function openRestore(){
       if(!save||!save.name) return err('No game found for that code.');
       localStorage.setItem('mr-uid',code); if(ckey) localStorage.setItem('mr-key',ckey); localStorage.setItem(LS_KEY,JSON.stringify(save)); location.reload(); }catch(_){ err("Couldn't reach the server. Try again."); } }; }
 PANELS.menu=(function(prev){ return function(){ const c=myCode(); return prev()+`<div class="xfer"><b>Transfer code</b><span>Use it to move your game to another phone or to the home-screen app.</span><div class="xrow"><code id="xcode">${esc(c)}</code><button class="btn sm" id="xcopy">Copy</button></div><button class="btn ghost sm" id="xrest">Restore a game</button></div><div class="diag">${diagLine()}</div>`; }; })(PANELS.menu);
-function diagLine(){ const l=window.__lay||{}; return `v469 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
+function diagLine(){ const l=window.__lay||{}; return `v470 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
 bindView=(function(prev){ return function(v){ prev(v); v=v||document; const cp=v.querySelector('#xcopy'); if(cp) cp.onclick=()=>{ const c=myCode(); (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Copied'),()=>{ const r=document.createRange(); r.selectNodeContents(v.querySelector('#xcode')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Code selected'); }); };
   const rs=v.querySelector('#xrest'); if(rs) rs.onclick=openRestore; }; })(bindView);
 new MutationObserver(()=>{ const onb=[...document.querySelectorAll('.onb')].find(x=>!x.querySelector('#onbrst')); const go=onb&&onb.querySelector('#go'); if(!go) return; const b=document.createElement('button'); b.id='onbrst'; b.className='btn ghost sm'; b.textContent='Already playing? Restore your game'; b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); openRestore(); }; go.insertAdjacentElement('afterend',b); }).observe(document.documentElement,{childList:true,subtree:true});
@@ -6836,6 +6836,13 @@ function openPlayers(){
     all=r.players; me=r.me; pg=0; draw(); };
   const draw=()=>{ const n=Math.max(1,Math.ceil(all.length/PER)); pg=Math.min(pg,n-1);
     $a('#an').textContent=all.length+(all.length===1?' player':' players'); $a('#api').textContent=(pg+1)+' / '+n;
+    // one tap clears every account that never picked a name
+    const nn=all.filter(x=>!x.name&&x.uid!==me); let nb=$a('#anon'); if(!nb){ nb=document.createElement('button'); nb.id='anon'; nb.className='btn sm ghost'; nb.style.cssText='margin:6px 0 0;width:100%'; $a('.adm-top').after(nb);
+      nb.onclick=()=>{ const list=all.filter(x=>!x.name&&x.uid!==me); if(!list.length) return; confirmBox(`Delete all <b>${list.length}</b> accounts with no name? This can't be undone.`,'Delete',async()=>{ nb.disabled=true; let ok=0;
+        for(let i=0;i<list.length;i++){ nb.textContent=`Deleting ${i+1} of ${list.length}…`; let r=null; try{ r=await withTimeout(MR_ACCT.adm('delete',{t:list[i].uid}),20000); }catch(_){ }
+          if(r&&r.ok){ ok++; all=all.filter(x=>x.uid!==list[i].uid); } }
+        nb.disabled=false; toast(`Deleted ${ok} account${ok===1?'':'s'} with no name`); load(); }); }; }
+    nb.hidden=!nn.length; nb.textContent=`Delete ${nn.length} with no name`;
     $a('#ap').disabled=pg===0; $a('#anx').disabled=pg>=n-1;
     const rows=all.slice(pg*PER,pg*PER+PER);
     $a('#al').innerHTML=rows.length?rows.map(p=>`<div class="adm-row${p.banned?' ban':''}" data-u="${esc(p.uid)}">
@@ -9709,6 +9716,12 @@ function onlinePeers(){ const live=NET.peers.filter(p=>!p.me), have=new Set(live
   document.addEventListener('visibilitychange',()=>{ if(!document.hidden){ checkIn(); pull(); } });
   // looking at who's online: refresh right away
   openFriends=(function(prev){ return function(){ pull(); return prev.apply(this,arguments); }; })(openFriends); })();
+// Choose Your Champions: a long name shrinks to fit beside the badge and clear of the ✕, never cut off
+(function(){ const c=document.createElement('style'); c.textContent=`.cc-h{padding-right:calc(6.8*var(--vh))!important}.cc-h b{flex:1 1 auto;min-width:0;text-overflow:clip!important;overflow:hidden;white-space:nowrap}`; document.head.appendChild(c);
+  const fit=()=>document.querySelectorAll('.cc-h b').forEach(b=>{ if(!b.clientWidth) return; b.style.fontSize=''; let f=parseFloat(getComputedStyle(b).fontSize), g=0; while(b.scrollWidth>b.clientWidth+1&&f>8&&g++<40){ f-=0.5; b.style.fontSize=f+'px'; } });
+  let t=null; const soon=()=>{ clearTimeout(t); t=setTimeout(fit,60); };
+  new MutationObserver(m=>{ if(m.some(x=>x.target.closest&&x.target.closest('.champs'))||document.querySelector('.champs .cc-h b:not([data-f])')) soon(); }).observe(document.body,{childList:true,subtree:true});
+  addEventListener('resize',soon); document.fonts&&document.fonts.ready.then(soon); })();
 
 // ===== ART4: redraws modeled on the Monster Kingdom look (original drawings, same creatures/colors/features) =====
 const ART4={};
