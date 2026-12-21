@@ -984,7 +984,7 @@ function openRestore(){
       if(!save||!save.name) return err('No game found for that code.');
       localStorage.setItem('mr-uid',code); if(ckey) localStorage.setItem('mr-key',ckey); localStorage.setItem(LS_KEY,JSON.stringify(save)); location.reload(); }catch(_){ err("Couldn't reach the server. Try again."); } }; }
 PANELS.menu=(function(prev){ return function(){ const c=myCode(); return prev()+`<div class="xfer"><b>Transfer code</b><span>Use it to move your game to another phone or to the home-screen app.</span><div class="xrow"><code id="xcode">${esc(c)}</code><button class="btn sm" id="xcopy">Copy</button></div><button class="btn ghost sm" id="xrest">Restore a game</button></div><div class="diag">${diagLine()}</div>`; }; })(PANELS.menu);
-function diagLine(){ const l=window.__lay||{}; return `v470 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
+function diagLine(){ const l=window.__lay||{}; return `v471 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
 bindView=(function(prev){ return function(v){ prev(v); v=v||document; const cp=v.querySelector('#xcopy'); if(cp) cp.onclick=()=>{ const c=myCode(); (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Copied'),()=>{ const r=document.createRange(); r.selectNodeContents(v.querySelector('#xcode')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Code selected'); }); };
   const rs=v.querySelector('#xrest'); if(rs) rs.onclick=openRestore; }; })(bindView);
 new MutationObserver(()=>{ const onb=[...document.querySelectorAll('.onb')].find(x=>!x.querySelector('#onbrst')); const go=onb&&onb.querySelector('#go'); if(!go) return; const b=document.createElement('button'); b.id='onbrst'; b.className='btn ghost sm'; b.textContent='Already playing? Restore your game'; b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); openRestore(); }; go.insertAdjacentElement('afterend',b); }).observe(document.documentElement,{childList:true,subtree:true});
@@ -1260,7 +1260,7 @@ async function customMusic(name){
 })();
 
 // ---------- Practice: same "Choose Your Champions" screen as Live Arena ----------
-openChampions=(function(prev){ return function(opts){ const practice=!!(opts&&opts.practice); window.CC_ARENA=!practice; prev(); window.CC_ARENA=false;
+openChampions=(function(prev){ return function(opts){ const practice=!!(opts&&opts.practice); window.CC_ARENA=true; prev(); window.CC_ARENA=false; // practice uses the arena team too
   const sh=PANEL_LAST_FULL(); if(!sh||!practice) return;
   const fix=()=>{ const t=sh.body.querySelector('.cc-title'); if(t&&t.textContent!=='Practice Match') t.textContent='Practice Match';
     const r=sh.body.querySelector('#ccr'); if(r&&!r._prac){ r._prac=1; r.onclick=e=>{ e.stopPropagation(); if(!S.team.length) return alertBox('Add a champion first!'); if(!spend(1)) return; persist(); sh.close(); startBattle({mode:'practice', foe:practiceTeam()}); }; } };
@@ -3862,7 +3862,7 @@ html.stage-art #battle .tring b{font-size:${V(6.6)}!important}`; document.head.a
 })();
 
 
-// ---------- Arena team: picked on the Arena's Choose Your Champions screen, separate from the zone team.
+// ---------- Arena team (also used for Practice and Challenges): picked on Choose Your Champions, separate from the zone team.
 // Your profile shows the zone team; live matches (arena and spars) use the arena team, and a live request never shows the team coming. ----------
 function arenaTeamIds(){ if(!S) return []; if(!Array.isArray(S.arenaTeam)) S.arenaTeam=(S.team||[]).slice(0,3);
   const seen=new Set(); S.arenaTeam=S.arenaTeam.filter(u=>u&&!seen.has(u)&&seen.add(u)&&monBy(u)).slice(0,3);
@@ -3880,7 +3880,10 @@ function arenaTeamIds(){ if(!S) return []; if(!Array.isArray(S.arenaTeam)) S.are
   const start=prev=>function(d){ const ranked=!!SEARCH&&!(d&&d.spar); on(); const r=prev.apply(this,arguments);
     const mark=()=>{ if(B&&B.mode==='pvp'&&!ranked) B.spar=true; }; mark(); Promise.resolve(r).then(mark,()=>{}); return r; };
   NET.startHost=start(NET.startHost); NET.startGuest=start(NET.startGuest);
-  startBattle=(function(prev){ return function(o){ if(o&&o.mode==='rival') on(); return prev.apply(this,arguments); }; })(startBattle);
+  startBattle=(function(prev){ return function(o){ if(o&&['rival','practice','challenge'].includes(o.mode)) on(); return prev.apply(this,arguments); }; })(startBattle);
+  // the computer opponents are sized and built against the team you'll actually bring
+  const withArena=f=>function(){ const c=window.MR_ARENA_CTX; window.MR_ARENA_CTX=true; try{ return f.apply(this,arguments); } finally{ window.MR_ARENA_CTX=c; } };
+  practiceTeam=withArena(practiceTeam); rivalTeam=withArena(rivalTeam);
   closeBattle=(function(prev){ return function(){ const r=prev.apply(this,arguments); off(); return r; }; })(closeBattle);
   setInterval(()=>{ if(window.MR_ARENA_CTX&&!B&&Date.now()-at>30000) off(); },5000);
   // incoming live request: who and their rank, not their monsters
