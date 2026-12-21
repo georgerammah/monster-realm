@@ -165,7 +165,7 @@ function adm(p){
       if (k.indexOf('uname/') === 0 && v) get(k.slice(6)).name = String(v);
       else if (k.indexOf('ban/') === 0) { if (v === '1' || v === 1) get(k.slice(4)).banned = true; }
       else { const m = /^data\/users\/([A-Za-z0-9_-]+)\/save$/.exec(k); if (m) { const x = get(m[1]); x.seen = r[1] ? new Date(r[1]).getTime() : 0;
-        try { let s = JSON.parse(v); if (s && typeof s.save === 'string') s = JSON.parse(s.save); const ms = s.mons || []; x.mons = ms.length; x.lv = ms.reduce((a,b) => Math.max(a, +b.lvl||0), 0); if (!x.name && s.name) x.name = '(' + s.name + ')'; } catch (_) {} } } });
+        try { let s = JSON.parse(v); if (s && typeof s.save === 'string') s = JSON.parse(s.save); const ms = s.mons || []; x.mons = ms.length; x.lv = ms.reduce((a,b) => Math.max(a, +b.lvl||0), 0); if (x.name && s.name && normName(s.name) === x.name) x.name = String(s.name).trim(); else if (!x.name && s.name) x.name = '(' + s.name + ')'; } catch (_) {} } } });
     const q = normName(p.q||''); let list = Object.keys(P).map(u => P[u]);
     if (q) list = list.filter(x => (x.name||'').toLowerCase().indexOf(q) >= 0 || x.uid.toLowerCase().indexOf(q) >= 0);
     list.sort((a,b) => b.seen - a.seen);
@@ -260,7 +260,7 @@ function top(){
     if (k.indexOf('uname/') === 0 && r[2]) names[k.slice(6)] = String(r[2]);
     else if (k.indexOf('ban/') === 0 && (r[2] === '1' || r[2] === 1)) banned[k.slice(4)] = 1; });
   rows.forEach(r => { const m = /^data\/users\/([A-Za-z0-9_-]+)\/save$/.exec(String(r[0])); if (!m || banned[m[1]]) return;
-    try { const s = JSON.parse(JSON.parse(joinRow(r)).save); const name = names[m[1]] || s.name; if (!name) return;
+    try { const s = JSON.parse(JSON.parse(joinRow(r)).save); const un = names[m[1]], name = (un && s.name && normName(s.name) === un) ? String(s.name).trim() : (un || s.name); if (!name) return; // the name as the player typed it (capitals kept)
       list.push({id: m[1].slice(-6), uid: m[1], name: String(name).slice(0, 16), rank: Math.max(0, Math.round(+(s.rank == null ? 200 : s.rank) || 0)), avatar: s.avatar || null}); } catch (_) {} });
   list.sort((a, b) => b.rank - a.rank);
   const res = {ok:1, players: list.slice(0, 100)}; CACHE.put('top', JSON.stringify(res), 60); return res;
