@@ -984,7 +984,7 @@ function openRestore(){
       if(!save||!save.name) return err('No game found for that code.');
       localStorage.setItem('mr-uid',code); if(ckey) localStorage.setItem('mr-key',ckey); localStorage.setItem(LS_KEY,JSON.stringify(save)); location.reload(); }catch(_){ err("Couldn't reach the server. Try again."); } }; }
 PANELS.menu=(function(prev){ return function(){ const c=myCode(); return prev()+`<div class="xfer"><b>Transfer code</b><span>Use it to move your game to another phone or to the home-screen app.</span><div class="xrow"><code id="xcode">${esc(c)}</code><button class="btn sm" id="xcopy">Copy</button></div><button class="btn ghost sm" id="xrest">Restore a game</button></div><div class="diag">${diagLine()}</div>`; }; })(PANELS.menu);
-function diagLine(){ const l=window.__lay||{}; return `v482 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
+function diagLine(){ const l=window.__lay||{}; return `v483 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
 bindView=(function(prev){ return function(v){ prev(v); v=v||document; const cp=v.querySelector('#xcopy'); if(cp) cp.onclick=()=>{ const c=myCode(); (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Copied'),()=>{ const r=document.createRange(); r.selectNodeContents(v.querySelector('#xcode')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Code selected'); }); };
   const rs=v.querySelector('#xrest'); if(rs) rs.onclick=openRestore; }; })(bindView);
 new MutationObserver(()=>{ const onb=[...document.querySelectorAll('.onb')].find(x=>!x.querySelector('#onbrst')); const go=onb&&onb.querySelector('#go'); if(!go) return; const b=document.createElement('button'); b.id='onbrst'; b.className='btn ghost sm'; b.textContent='Already playing? Restore your game'; b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); openRestore(); }; go.insertAdjacentElement('afterend',b); }).observe(document.documentElement,{childList:true,subtree:true});
@@ -3913,11 +3913,13 @@ function onlinePeers(){ const live=NET.peers.filter(p=>!p.me), have=new Set(live
 // status / item tips: shown only while your finger is on the icon. Slide onto another icon to see that one; let go and it's gone.
 // Steady: small finger wobble, gaps between icons and the HUD redrawing never make it flicker.
 (function(){ const key=h=>{ const hp=h.closest('.bhp'); const sib=[...(h.parentNode?h.parentNode.querySelectorAll('.hi[data-tip]'):[])]; return (hp?hp.dataset.hs:'')+'|'+sib.indexOf(h)+'|'+h.dataset.tip; };
-  const at=(x,y)=>{ const el=document.elementFromPoint(x,y); return el&&el.closest&&el.closest('.hi[data-tip]'); };
+  // find the icon under the finger by position, so battle animations or overlays on top never get in the way
+  const at=(x,y)=>{ let best=null, bd=1e9; document.querySelectorAll('.hi[data-tip]').forEach(h=>{ const r=h.getBoundingClientRect(); if(!r.width) return; const pad=3;
+      if(x>=r.left-pad&&x<=r.right+pad&&y>=r.top-pad&&y<=r.bottom+pad){ const d=Math.hypot(x-(r.left+r.width/2),y-(r.top+r.height/2)); if(d<bd){ bd=d; best=h; } } }); return best; };
   let holding=false, cur=null, x0=0, y0=0, moved=false;
   const show=h=>{ cur=key(h); TIPH=null; placeTip(h); };
   const end=()=>{ if(!holding) return; holding=false; cur=null; TIPDRAG=false; TIPH=null; hideTips(); };
-  addEventListener('pointerdown',e=>{ const h=e.target.closest&&e.target.closest('.hi[data-tip]'); if(!h) return; holding=true; moved=false; x0=e.clientX; y0=e.clientY; TIPDRAG=false; if(key(h)!==cur||!document.querySelector('.tipb')) show(h); },true);
+  addEventListener('pointerdown',e=>{ const h=(e.target.closest&&e.target.closest('.hi[data-tip]'))||at(e.clientX,e.clientY); if(!h) return; if(!e.target.closest('.hi[data-tip]')){ e.preventDefault(); e.stopPropagation(); } holding=true; moved=false; x0=e.clientX; y0=e.clientY; TIPDRAG=false; if(key(h)!==cur||!document.querySelector('.tipb')) show(h); },true);
   const move=(x,y)=>{ if(!holding) return; if(!moved){ if(Math.hypot(x-x0,y-y0)<10) return; moved=true; } /* ignore only the first little wobble */ const h=at(x,y); if(!h) return; // between icons: keep showing the last one
     if(key(h)!==cur) show(h); };
   addEventListener('touchmove',e=>{ if(!holding||!e.touches[0]) return; e.preventDefault(); e.stopImmediatePropagation(); move(e.touches[0].clientX,e.touches[0].clientY); },{capture:true,passive:false});
@@ -3963,3 +3965,8 @@ function lastAgo(t){ const s=Math.max(0,(Date.now()-t)/1000), m=Math.floor(s/60)
   let t=null; new MutationObserver(()=>{ if(!document.querySelector('.prof .ppor')) return; clearTimeout(t); t=setTimeout(fit,30); }).observe(document.body,{childList:true,subtree:true}); })();
 // the tip bubble never blocks the icons under it, so sliding from one icon to the next always works
 (function(){ const c=document.createElement('style'); c.textContent=`.tipb,.tipb *{pointer-events:none!important}`; document.head.appendChild(c); })();
+
+// the monster picture in battle info is the same size as on its card outside battle
+(function(){ const c=document.createElement('style'); c.textContent=`html body .mi3 .mi3-top .mi-art.mi-art{width:calc(40.1*var(--vh))!important;height:calc(43.2*var(--vh))!important;aspect-ratio:auto!important;flex:0 0 auto!important;max-width:none!important;display:flex!important;align-items:center!important;justify-content:center!important;overflow:hidden}
+  html body .mi3 .mi3-top .mi-art>svg,html body .mi3 .mi3-top .mi-art>.uart{width:90%!important;height:90%!important;max-width:90%!important;max-height:90%!important;margin:auto!important;aspect-ratio:auto!important;align-items:center!important}
+  html body .mi3 .mi3-top .mi-art>.uart img{width:100%!important;height:100%!important;object-fit:contain!important;object-position:center!important}`; document.head.appendChild(c); })();
