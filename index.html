@@ -6803,7 +6803,7 @@ function openRestore(){
       if(!save||!save.name) return err('No game found for that code.');
       localStorage.setItem('mr-uid',code); if(ckey) localStorage.setItem('mr-key',ckey); localStorage.setItem(LS_KEY,JSON.stringify(save)); location.reload(); }catch(_){ err("Couldn't reach the server. Try again."); } }; }
 PANELS.menu=(function(prev){ return function(){ const c=myCode(); return prev()+`<div class="xfer"><b>Transfer code</b><span>Use it to move your game to another phone or to the home-screen app.</span><div class="xrow"><code id="xcode">${esc(c)}</code><button class="btn sm" id="xcopy">Copy</button></div><button class="btn ghost sm" id="xrest">Restore a game</button></div><div class="diag">${diagLine()}</div>`; }; })(PANELS.menu);
-function diagLine(){ const l=window.__lay||{}; return `v483 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
+function diagLine(){ const l=window.__lay||{}; return `v484 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
 bindView=(function(prev){ return function(v){ prev(v); v=v||document; const cp=v.querySelector('#xcopy'); if(cp) cp.onclick=()=>{ const c=myCode(); (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Copied'),()=>{ const r=document.createRange(); r.selectNodeContents(v.querySelector('#xcode')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Code selected'); }); };
   const rs=v.querySelector('#xrest'); if(rs) rs.onclick=openRestore; }; })(bindView);
 new MutationObserver(()=>{ const onb=[...document.querySelectorAll('.onb')].find(x=>!x.querySelector('#onbrst')); const go=onb&&onb.querySelector('#go'); if(!go) return; const b=document.createElement('button'); b.id='onbrst'; b.className='btn ghost sm'; b.textContent='Already playing? Restore your game'; b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); openRestore(); }; go.insertAdjacentElement('afterend',b); }).observe(document.documentElement,{childList:true,subtree:true});
@@ -9740,10 +9740,15 @@ function onlinePeers(){ const live=NET.peers.filter(p=>!p.me), have=new Set(live
   const end=()=>{ if(!holding) return; holding=false; cur=null; TIPDRAG=false; TIPH=null; hideTips(); };
   addEventListener('pointerdown',e=>{ const h=(e.target.closest&&e.target.closest('.hi[data-tip]'))||at(e.clientX,e.clientY); if(!h) return; if(!e.target.closest('.hi[data-tip]')){ e.preventDefault(); e.stopPropagation(); } holding=true; moved=false; x0=e.clientX; y0=e.clientY; TIPDRAG=false; if(key(h)!==cur||!document.querySelector('.tipb')) show(h); },true);
   const move=(x,y)=>{ if(!holding) return; if(!moved){ if(Math.hypot(x-x0,y-y0)<10) return; moved=true; } /* ignore only the first little wobble */ const h=at(x,y); if(!h) return; // between icons: keep showing the last one
-    if(key(h)!==cur) show(h); };
-  addEventListener('touchmove',e=>{ if(!holding||!e.touches[0]) return; e.preventDefault(); e.stopImmediatePropagation(); move(e.touches[0].clientX,e.touches[0].clientY); },{capture:true,passive:false});
+    if(key(h)!==cur||!document.querySelector('.tipb')) show(h); };
+  addEventListener('touchmove',e=>{ if(!holding||!e.touches[0]) return; e.preventDefault(); e.stopImmediatePropagation(); const t=[...e.touches].pop(); move(t.clientX,t.clientY); },{capture:true,passive:false});
   addEventListener('pointermove',e=>{ if(!holding) return; e.stopImmediatePropagation(); if(e.pointerType!=='touch') move(e.clientX,e.clientY); },true);
-  ['pointerup','pointercancel','touchend','touchcancel'].forEach(ev=>addEventListener(ev,end,true)); addEventListener('blur',end);
+  // a battle animation can make the browser cancel the pointer mid-drag; the finger is still down, so only a real lift ends it
+  addEventListener('pointerup',e=>{ if(e.pointerType!=='touch') end(); },true); addEventListener('pointercancel',e=>{ if(e.pointerType!=='touch') end(); },true);
+  addEventListener('touchend',e=>{ if(!e.touches.length) end(); },true); addEventListener('touchcancel',e=>{ if(!e.touches.length) end(); },true); addEventListener('blur',end);
+  addEventListener('touchstart',e=>{ if(holding||e.touches.length!==1) return; const t=e.touches[0], h=at(t.clientX,t.clientY); if(!h) return; holding=true; moved=false; x0=t.clientX; y0=t.clientY; TIPDRAG=false; if(key(h)!==cur||!document.querySelector('.tipb')) show(h); },{capture:true,passive:true});
+  // if anything in the battle clears the bubble while you're holding, put it right back
+  setInterval(()=>{ if(!holding||!cur||document.querySelector('.tipb')) return; const h=[...document.querySelectorAll('.hi[data-tip]')].find(x=>key(x)===cur); if(h){ TIPH=null; placeTip(h); } },120);
   // the battle HUD redraws while you hold: put the same tip back on the new icon instead of dropping it
   renderBattle=(function(prev){ return function(){ const r=prev.apply(this,arguments); if(holding&&cur){ const h=[...document.querySelectorAll('#battle .hi[data-tip]')].find(x=>key(x)===cur); if(h&&!document.querySelector('.tipb')){ TIPH=null; placeTip(h); } } return r; }; })(renderBattle); })();
 // battle: the foe's portrait and status icons don't open their monster (tap the monster itself, or Menu → Enemy); no dots telling you their team's status
