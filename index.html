@@ -2199,6 +2199,7 @@ function act(b, action){
     else { let mod=1; if(me.st.focus>0) mod*=1+me.st.focusV; d.st[sk.dot]=sk.turns; d.st[sk.dot+'D']=lv(sk.tick,L)*mod; if(sk.weaken){ d.st.cripple=sk.weakenTurns||sk.turns; d.st.crippleF=1; d.st.crippleV=lv(sk.weaken,L); b.ev.push({k:'buff',s:foe,i:tgt,b:'cripple'}); } if(sk.heal){ d.st[sk.dot+'H']=0; me.st.soulh=sk.turns; me.st.soulhV=Math.round(lv(sk.heal,L)); hot0.s=99; b.ev.push({k:'buff',s:a.s,i:a.i,b:'soulh'}); } b.ev.push({k:'buff',s:foe,i:tgt,b:sk.dot==='burn'?'burnt':sk.dot}); log(b,`${d.n} is ${sk.dot==='burn'?'burning':sk.dot==='poison'?'poisoned':'under a storm cloud'}!`); }
   } else if(sk.k==='shield'){
     me.st[sk.sh]=sk.turns; me.st[sk.sh+'Hp']=Math.round(lv(sk.amt,L)); b.ev.push({k:'buff',s:a.s,i:a.i,b:sk.sh});
+    if(sk.healF){ const hv=Math.min(me.maxhp-me.hp,Math.round(lv(sk.healF,L))); if(hv>0){ me.hp+=hv; b.ev.push({k:'heal',s:a.s,i:a.i,v:hv,ph:2,pre:500}); } } // shields that also heal (Invulnerability)
   } else if(sk.k==='buff'){
     me.st[sk.buff]=sk.turns; me.st[sk.buff+'V']=lv(sk.v,L); if(sk.v2) me.st[sk.buff+'R']=lv(sk.v2,L); b.ev.push({k:'buff',s:a.s,i:a.i,b:sk.buff});
     if(sk.wcry){ const d=b.sides[foe].mons[tgt!=null&&b.sides[foe].mons[tgt]&&b.sides[foe].mons[tgt].hp>0?tgt:(b.sides[foe].active!=null?b.sides[foe].active:b.sides[foe].mons.findIndex(x=>x.hp>0))]; if(d&&d.hp>0){ d.st.wcry=sk.turns; d.st.wcryF=1; d.st.wcryV=lv(sk.wcry,L); b.ev.push({k:'buff',s:foe,i:tgt,b:'wcry'}); } }
@@ -6803,7 +6804,7 @@ function openRestore(){
       if(!save||!save.name) return err('No game found for that code.');
       localStorage.setItem('mr-uid',code); if(ckey) localStorage.setItem('mr-key',ckey); localStorage.setItem(LS_KEY,JSON.stringify(save)); location.reload(); }catch(_){ err("Couldn't reach the server. Try again."); } }; }
 PANELS.menu=(function(prev){ return function(){ const c=myCode(); return prev()+`<div class="xfer"><b>Transfer code</b><span>Use it to move your game to another phone or to the home-screen app.</span><div class="xrow"><code id="xcode">${esc(c)}</code><button class="btn sm" id="xcopy">Copy</button></div><button class="btn ghost sm" id="xrest">Restore a game</button></div><div class="diag">${diagLine()}</div>`; }; })(PANELS.menu);
-function diagLine(){ const l=window.__lay||{}; return `v486 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
+function diagLine(){ const l=window.__lay||{}; return `v487 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
 bindView=(function(prev){ return function(v){ prev(v); v=v||document; const cp=v.querySelector('#xcopy'); if(cp) cp.onclick=()=>{ const c=myCode(); (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Copied'),()=>{ const r=document.createRange(); r.selectNodeContents(v.querySelector('#xcode')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Code selected'); }); };
   const rs=v.querySelector('#xrest'); if(rs) rs.onclick=openRestore; }; })(bindView);
 new MutationObserver(()=>{ const onb=[...document.querySelectorAll('.onb')].find(x=>!x.querySelector('#onbrst')); const go=onb&&onb.querySelector('#go'); if(!go) return; const b=document.createElement('button'); b.id='onbrst'; b.className='btn ghost sm'; b.textContent='Already playing? Restore your game'; b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); openRestore(); }; go.insertAdjacentElement('afterend',b); }).observe(document.documentElement,{childList:true,subtree:true});
@@ -9808,6 +9809,9 @@ function lastAgo(t){ const s=Math.max(0,(Date.now()-t)/1000), m=Math.floor(s/60)
       if(box){ if(!p||p.me) box.classList.add('tp-ready'); else { const ready=()=>{ if(box.querySelector('.tp-bar .tpx')) box.classList.add('tp-ready'); else setTimeout(ready,40); }; setTimeout(ready,90); setTimeout(()=>box.classList.add('tp-ready'),800); } }
       return r; }; })(openProfile);
   let lastTp=0; addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('.tprof [data-tp],.tprof [data-x]'); if(!b) return; const now=Date.now(); if(now-lastTp<600){ e.stopImmediatePropagation(); e.preventDefault(); return; } lastTp=now; },true); })();
+// Invulnerability, Monster Kingdom level 10: 87 mana, heals 43 life, then blocks damage for a turn
+(function(){ if(!SK.invuln) return; SK.invuln.mp=[30,+((87-30)/9).toFixed(4)]; SK.invuln.healF=[5,+((43-5)/9).toFixed(4)]; DEFAULT_SK.invuln=JSON.parse(JSON.stringify(SK.invuln));
+  skillDesc=(function(prev){ return function(id,L){ if(id==='invuln'){ const s=SK.invuln, t=s.turns||1; return `Heals ${Math.round(lv(s.healF,L||1))} life and blocks all damage for ${t} turn${t>1?'s':''}.`; } return prev.apply(this,arguments); }; })(skillDesc); })();
 
 // ===== ART4: redraws modeled on the Monster Kingdom look (original drawings, same creatures/colors/features) =====
 const ART4={};
