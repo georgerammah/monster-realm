@@ -984,7 +984,7 @@ function openRestore(){
       if(!save||!save.name) return err('No game found for that code.');
       localStorage.setItem('mr-uid',code); if(ckey) localStorage.setItem('mr-key',ckey); localStorage.setItem(LS_KEY,JSON.stringify(save)); location.reload(); }catch(_){ err("Couldn't reach the server. Try again."); } }; }
 PANELS.menu=(function(prev){ return function(){ const c=myCode(); return prev()+`<div class="xfer"><b>Transfer code</b><span>Use it to move your game to another phone or to the home-screen app.</span><div class="xrow"><code id="xcode">${esc(c)}</code><button class="btn sm" id="xcopy">Copy</button></div><button class="btn ghost sm" id="xrest">Restore a game</button></div><div class="diag">${diagLine()}</div>`; }; })(PANELS.menu);
-function diagLine(){ const l=window.__lay||{}; return `v491 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
+function diagLine(){ const l=window.__lay||{}; return `v492 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
 bindView=(function(prev){ return function(v){ prev(v); v=v||document; const cp=v.querySelector('#xcopy'); if(cp) cp.onclick=()=>{ const c=myCode(); (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Copied'),()=>{ const r=document.createRange(); r.selectNodeContents(v.querySelector('#xcode')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Code selected'); }); };
   const rs=v.querySelector('#xrest'); if(rs) rs.onclick=openRestore; }; })(bindView);
 new MutationObserver(()=>{ const onb=[...document.querySelectorAll('.onb')].find(x=>!x.querySelector('#onbrst')); const go=onb&&onb.querySelector('#go'); if(!go) return; const b=document.createElement('button'); b.id='onbrst'; b.className='btn ghost sm'; b.textContent='Already playing? Restore your game'; b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); openRestore(); }; go.insertAdjacentElement('afterend',b); }).observe(document.documentElement,{childList:true,subtree:true});
@@ -4037,4 +4037,26 @@ itemAbilLine=(function(prev){ return function(id){ const f=(ITEMS[id]&&ITEMS[id]
   itemAbilIcon=(function(prev){ return function(id){ const f=(ITEMS[id]&&ITEMS[id].fx)||{}; if(f.pblt) return circ(CHEV,34); if(f.dblt) return circ(UP,34); return prev.apply(this,arguments); }; })(itemAbilIcon);
   itemAbilLine=(function(prev){ return function(id){ const f=(ITEMS[id]&&ITEMS[id].fx)||{}; if(f.pblt) return `Increases lightning elemental damage by ${f.pblt}%. Does not apply to passive damage.`; return prev.apply(this,arguments); }; })(itemAbilLine);
   if(typeof itemDesc==='function') itemDesc=(function(prev){ return function(id){ const f=(ITEMS[id]&&ITEMS[id].fx)||{}; if(f.pblt) return `Increases lightning elemental damage by ${f.pblt}%`; return prev.apply(this,arguments); }; })(itemDesc);
+})();
+
+// ---------- Sell Monster: cash by level ($200 at Lv 1 → $10,000 at Lv 30, straight line), beside Reset ----------
+function sellPrice(m){ const L=Math.max(1,Math.min(30,m.lvl|0)); return Math.round((200+(L-1)*9800/29)/10)*10; }
+(function(){
+  const st=document.createElement('style'); st.textContent=`.rsm-wrap{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;justify-content:center!important;gap:6%!important}
+.sellm{position:relative;background:url(art/profile_sell_button.png) center/100% 100% no-repeat;border:0;padding:0;width:min(220px,42%);flex:none;aspect-ratio:344/116;font-size:0;color:transparent;cursor:pointer}
+.rsm-wrap .rsm{width:min(220px,42%)!important;flex:none}
+.sellm .sell-c{position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:4px;font:16px "Lilita One",system-ui;color:#fff;white-space:nowrap;background:rgba(0,0,0,.45);padding:2px 10px;border-radius:999px}
+.rsm-wrap .rsm .rsm-c{left:50%!important;top:100%!important;transform:translateX(-50%)!important;margin:4px 0 0!important;font-size:16px!important}
+.rsm-wrap{padding-bottom:30px!important}`; document.head.appendChild(st);
+  drawMon=(function(prev){ return function(){ prev(); if(!MONSH) return; const m=monBy(MONSH.uid); if(!m) return; const b=MONSH.sh.body;
+    const w=b.querySelector('.rsm-wrap'); if(!w||w.querySelector('.sellm')) return; const sp=SPI[m.sp], price=sellPrice(m);
+    w.insertAdjacentHTML('afterbegin',`<button class="sellm" id="sellm">SELL MONSTER<span class="sell-c">$${price.toLocaleString()}</span></button>`);
+    w.querySelector('#sellm').onclick=()=>{
+      if((S.mons||[]).length<=1) return alertBox(`You can't sell your only monster.`);
+      confirmBox(`Sell ${esc(sp.n)} (level ${m.lvl}) for $${price.toLocaleString()}? Its items go back to your bag. This can't be undone.`,'SELL',()=>{
+        if(!monBy(m.uid)) return; S.inv=S.inv||{}; Object.values(m.eq||{}).forEach(id=>{ if(id&&ITEMS[id]) S.inv[id]=(S.inv[id]|0)+1; });
+        S.mons=S.mons.filter(x=>x.uid!==m.uid); S.team=(S.team||[]).filter(u=>u!==m.uid); if(Array.isArray(S.arenaTeam)) S.arenaTeam=S.arenaTeam.filter(u=>u!==m.uid);
+        if(!S.team.length&&S.mons.length) S.team=[S.mons[0].uid];
+        S.cash=(S.cash|0)+price; persist(); try{ MONSH&&MONSH.sh.close(); }catch(_){} renderHUD&&renderHUD(); render&&render(); toast(`Sold ${sp.n} for $${price.toLocaleString()}`); }); };
+  }; })(drawMon);
 })();
