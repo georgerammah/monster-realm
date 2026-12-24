@@ -984,7 +984,7 @@ function openRestore(){
       if(!save||!save.name) return err('No game found for that code.');
       localStorage.setItem('mr-uid',code); if(ckey) localStorage.setItem('mr-key',ckey); localStorage.setItem(LS_KEY,JSON.stringify(save)); location.reload(); }catch(_){ err("Couldn't reach the server. Try again."); } }; }
 PANELS.menu=(function(prev){ return function(){ const c=myCode(); return prev()+`<div class="xfer"><b>Transfer code</b><span>Use it to move your game to another phone or to the home-screen app.</span><div class="xrow"><code id="xcode">${esc(c)}</code><button class="btn sm" id="xcopy">Copy</button></div><button class="btn ghost sm" id="xrest">Restore a game</button></div><div class="diag">${diagLine()}</div>`; }; })(PANELS.menu);
-function diagLine(){ const l=window.__lay||{}; return `v489 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
+function diagLine(){ const l=window.__lay||{}; return `v490 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
 bindView=(function(prev){ return function(v){ prev(v); v=v||document; const cp=v.querySelector('#xcopy'); if(cp) cp.onclick=()=>{ const c=myCode(); (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Copied'),()=>{ const r=document.createRange(); r.selectNodeContents(v.querySelector('#xcode')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Code selected'); }); };
   const rs=v.querySelector('#xrest'); if(rs) rs.onclick=openRestore; }; })(bindView);
 new MutationObserver(()=>{ const onb=[...document.querySelectorAll('.onb')].find(x=>!x.querySelector('#onbrst')); const go=onb&&onb.querySelector('#go'); if(!go) return; const b=document.createElement('button'); b.id='onbrst'; b.className='btn ghost sm'; b.textContent='Already playing? Restore your game'; b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); openRestore(); }; go.insertAdjacentElement('afterend',b); }).observe(document.documentElement,{childList:true,subtree:true});
@@ -2035,8 +2035,8 @@ MK_ICON.haymaker='mkko';
   ST_ICON.calmf=['mkcalm',EL.nature.c]; ST_ICON.wrathf=['mkwrath',EL.fire.c]; BUFF_N.calmf='Calming Focus'; BUFF_N.wrathf='Wrathful Focus';
   const P=v=>Math.round(v*100)+'%', T=t=>`(${t} turn${t>1?'s':''})`;
   skillDesc=(function(prev){ return function(id,L){ L=L||1; const s=SK[id];
-    if(id==='calmfocus') return `Increases your water and nature resistance by ${P(lv(s.v,L))} and decreases your fire and lightning resistance by ${P(lv(s.v2,L))}. Deals your regular attack damage as physical damage.`;
-    if(id==='wrathfocus') return `Increases your fire and lightning resistance by ${P(lv(s.v,L))} and decreases your water and nature resistance by ${P(lv(s.v2,L))}. Deals your regular attack damage as physical damage.`;
+    if(id==='calmfocus') return `Increases your water and nature resistance by ${P(lv(s.v,L))} and decreases your fire and lightning resistance by ${P(lv(s.v2,L))}. Deals ${Math.round(lv(s.dmg,L))} physical damage.`;
+    if(id==='wrathfocus') return `Increases your fire and lightning resistance by ${P(lv(s.v,L))} and decreases your water and nature resistance by ${P(lv(s.v2,L))}. Deals ${Math.round(lv(s.dmg,L))} physical damage.`;
     return prev(id,L); }; })(skillDesc);
   stList0=(function(prev){ return function(m){ const out=prev(m).filter(x=>x.k!=='calmf'&&x.k!=='wrathf'); const P2=v=>Math.round(v*100)+'%';
     [['calmf','calmfocus','water and nature','fire and lightning'],['wrathf','wrathfocus','fire and lightning','water and nature']].forEach(([k,id,up,dn])=>{ const S=m.st[k+'S']||[]; if(!S.length) return; [{at:S[0].at, v:S.reduce((q,y)=>q+y.v,0), r:S.reduce((q,y)=>q+y.r,0)}].forEach(x=>{ // one pair per focus; repeat uses add to the numbers
@@ -3999,7 +3999,6 @@ function lastAgo(t){ const s=Math.max(0,(Date.now()-t)/1000), m=Math.floor(s/60)
   SK.bubble.turns=4; BUFF_N.bubble='Bubble Shield'; BUFF_N.lsh='Lightning Shield'; // Bubble Shield lasts 4 turns (192 at level 8 matches its scaling)
   SK.flash={n:'Flash',el:'bolt',t:'self',k:'buff',buff:'evade',mp:P(12,69),v:P(.09,.18),ret:P(20,119),turns:4};
   Object.assign(SK.zap,{mp:P(8,119),dmg:P(14,303),miss:.33,desc:'Powerful attack that deals {dmg} damage but has a 33% chance of missing.'});
-  if(SK.wrathfocus) SK.wrathfocus.v=[.13,.01]; // 19% at level 7, alongside its 11%
   ['lshield','berserk','flash','zap','wrathfocus','bubble'].forEach(k=>{ if(SK[k]) DEFAULT_SK[k]=JSON.parse(JSON.stringify(SK[k])); });
   ST_ICON.flret=[skIconKey('flash'),EL.bolt.c]; BUFF_N.flret='Flash';
   skillDesc=(function(prev){ return function(id,L){ if(id==='flash'){ const s=SK.flash; L=L||1; return `Imbue yourself with lightning, getting a ${Math.round(lv(s.v,L)*100)}% chance to dodge attacks, and zapping the enemy for ${Math.round(lv(s.ret,L))} damage if they hit. Lasts ${s.turns} turns.`; } return prev.apply(this,arguments); }; })(skillDesc);
@@ -4019,3 +4018,6 @@ hudIcons=(function(prev){ return function(m){ let h=prev(m); if(!m||!m.fx||!m.fx
 // Monster Kingdom's name and wording: the lightning item is the Electron Canon
 ITEMS.cannon.n='Electron Canon';
 itemAbilLine=(function(prev){ return function(id){ const f=(ITEMS[id]&&ITEMS[id].fx)||{}; if(f.dblt) return `Adds ${f.dblt} bonus damage to lightning attacks.  Does not apply to passive damage like Storm Cloud.`; return prev.apply(this,arguments); }; })(itemAbilLine);
+
+// Calming / Wrathful Focus (MK): flat physical damage, 127 at level 7 and 150 at level 10; resistances 19%/11% at level 7, 25%/14% at level 10
+(function(){ ['calmfocus','wrathfocus'].forEach(k=>{ const s=SK[k]; if(!s) return; delete s.m; s.dmg=[81,+((150-81)/9).toFixed(4)]; s.v=[.07,.02]; s.v2=[.05,.01]; DEFAULT_SK[k]=JSON.parse(JSON.stringify(s)); }); })();
