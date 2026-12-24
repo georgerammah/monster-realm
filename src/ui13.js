@@ -984,7 +984,7 @@ function openRestore(){
       if(!save||!save.name) return err('No game found for that code.');
       localStorage.setItem('mr-uid',code); if(ckey) localStorage.setItem('mr-key',ckey); localStorage.setItem(LS_KEY,JSON.stringify(save)); location.reload(); }catch(_){ err("Couldn't reach the server. Try again."); } }; }
 PANELS.menu=(function(prev){ return function(){ const c=myCode(); return prev()+`<div class="xfer"><b>Transfer code</b><span>Use it to move your game to another phone or to the home-screen app.</span><div class="xrow"><code id="xcode">${esc(c)}</code><button class="btn sm" id="xcopy">Copy</button></div><button class="btn ghost sm" id="xrest">Restore a game</button></div><div class="diag">${diagLine()}</div>`; }; })(PANELS.menu);
-function diagLine(){ const l=window.__lay||{}; return `v490 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
+function diagLine(){ const l=window.__lay||{}; return `v491 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
 bindView=(function(prev){ return function(v){ prev(v); v=v||document; const cp=v.querySelector('#xcopy'); if(cp) cp.onclick=()=>{ const c=myCode(); (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Copied'),()=>{ const r=document.createRange(); r.selectNodeContents(v.querySelector('#xcode')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Code selected'); }); };
   const rs=v.querySelector('#xrest'); if(rs) rs.onclick=openRestore; }; })(bindView);
 new MutationObserver(()=>{ const onb=[...document.querySelectorAll('.onb')].find(x=>!x.querySelector('#onbrst')); const go=onb&&onb.querySelector('#go'); if(!go) return; const b=document.createElement('button'); b.id='onbrst'; b.className='btn ghost sm'; b.textContent='Already playing? Restore your game'; b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); openRestore(); }; go.insertAdjacentElement('afterend',b); }).observe(document.documentElement,{childList:true,subtree:true});
@@ -2736,7 +2736,7 @@ function aiLoadout(spId,lvl,count,vsEls){ const s=SPI[spId]; if(!s||count<=0) re
     const nAtk=Object.keys(have).reduce((t,k)=>t+((ITEMS[k].b&&ITEMS[k].b.atk)?have[k]:0),0);
     v+=(b.atk|0)*7*R.physFrac*Math.pow(.62,nAtk)+(b.hp|0)*1.3+(b.mp|0)*(R.role==='mana'?1.15:.3*R.manaNeed);
     if(f.rhp) v+=f.rhp*4.5*(have[id]?0:1); if(f.rmp) v+=f.rmp*4*R.manaNeed*(have[id]?0:1);
-    if(f.dwat) v+=f.dwat*9*R.elFrac('water'); if(f.dfir) v+=f.dfir*9*R.elFrac('fire'); if(f.dblt) v+=f.dblt*9*R.elFrac('bolt'); if(f.dnat) v+=f.dnat*9*R.elFrac('nature');
+    if(f.dwat) v+=f.dwat*9*R.elFrac('water'); if(f.dfir) v+=f.dfir*9*R.elFrac('fire'); if(f.dblt) v+=f.dblt*9*R.elFrac('bolt'); if(f.pblt) v+=f.pblt*10*R.elFrac('bolt'); if(f.dnat) v+=f.dnat*9*R.elFrac('nature');
     if(f.dflat) v+=f.dflat*8*R.physFrac-(f.tflat|0)*6;
     if(f.bphys||f.belem) v+=((f.bphys|0)*phys+(f.belem|0)*(1-phys))*5;
     return v*Math.pow(0.7,have[id]|0); };
@@ -4021,3 +4021,20 @@ itemAbilLine=(function(prev){ return function(id){ const f=(ITEMS[id]&&ITEMS[id]
 
 // Calming / Wrathful Focus (MK): flat physical damage, 127 at level 7 and 150 at level 10; resistances 19%/11% at level 7, 25%/14% at level 10
 (function(){ ['calmfocus','wrathfocus'].forEach(k=>{ const s=SK[k]; if(!s) return; delete s.m; s.dmg=[81,+((150-81)/9).toFixed(4)]; s.v=[.07,.02]; s.v2=[.05,.01]; DEFAULT_SK[k]=JSON.parse(JSON.stringify(s)); }); })();
+
+// ---------- MK lower-level numbers (Shock L6, Fire Focus L6, Lightning Shield L5, Roots L4) + Battery item ----------
+(function(){
+  const fix=(k,o)=>{ const s=SK[k]; if(!s) return; Object.assign(s,o); if(typeof DEFAULT_SK!=='undefined') DEFAULT_SK[k]=JSON.parse(JSON.stringify(s)); };
+  fix('shock',{mp:[14,14]});                    // 84 at Lv 6
+  fix('firefocus',{mp:[8,8], v:[.09,.09]});     // 48 mana · 54% at Lv 6, 80 · 90% at Lv 10
+  fix('lshield',{mp:[10,9], amt:[25,202/9]});   // 46 · 115 at Lv 5, 91 · 227 at Lv 10
+  fix('roots',{v:[8,5]});                       // 23 at Lv 4, 53 at Lv 10
+  const S0='<svg viewBox="0 0 64 64">';
+  const BAT=S0+'<rect x="16" y="12" width="32" height="46" rx="6" fill="#2b2f36" stroke="#111" stroke-width="2.5"/><rect x="25" y="6" width="14" height="7" rx="2" fill="#c9ced6" stroke="#111" stroke-width="2"/><rect x="16" y="12" width="32" height="15" rx="6" fill="#f3a531" stroke="#111" stroke-width="2.5"/><path d="M34 31 L26 44 H32 L29 54 L39 40 H33 Z" fill="#ffd23f" stroke="#111" stroke-width="1.5" stroke-linejoin="round"/></svg>';
+  itemSVG=(function(prev){ return function(id){ return id==='battery'?BAT:prev(id); }; })(itemSVG);
+  const circ=(path,sz)=>`<span class="ic" style="background:#f3a531;width:${sz}px;height:${sz}px"><svg viewBox="0 0 24 24"><path d="${path}" fill="#fff"/></svg></span>`;
+  const UP='M12 4 L19 11 H15 V20 H9 V11 H5 Z', CHEV='M12 4 L20 11 L17.5 13.5 L12 8 L6.5 13.5 L4 11 Z M12 11 L20 18 L17.5 20.5 L12 15 L6.5 20.5 L4 18 Z';
+  itemAbilIcon=(function(prev){ return function(id){ const f=(ITEMS[id]&&ITEMS[id].fx)||{}; if(f.pblt) return circ(CHEV,34); if(f.dblt) return circ(UP,34); return prev.apply(this,arguments); }; })(itemAbilIcon);
+  itemAbilLine=(function(prev){ return function(id){ const f=(ITEMS[id]&&ITEMS[id].fx)||{}; if(f.pblt) return `Increases lightning elemental damage by ${f.pblt}%. Does not apply to passive damage.`; return prev.apply(this,arguments); }; })(itemAbilLine);
+  if(typeof itemDesc==='function') itemDesc=(function(prev){ return function(id){ const f=(ITEMS[id]&&ITEMS[id].fx)||{}; if(f.pblt) return `Increases lightning elemental damage by ${f.pblt}%`; return prev.apply(this,arguments); }; })(itemDesc);
+})();
