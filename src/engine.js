@@ -175,7 +175,7 @@ function rnd(b){
 }
 
 // ===== BATTLE =====
-function freshSt(){ return {burn:0,burnD:0,poison:0,poisonD:0,storm:0,stormD:0,frost:0,frostD:0,fwall:0,stun:0,bubble:0,bubbleHp:0,lsh:0,lshHp:0,fsh:0,fshHp:0,nsh:0,nshHp:0,mshield:0,mshieldV:0,pers:0,persV:0,focus:0,focusV:0,charge:0,chargeV:0,evade:0,evadeV:0,cripple:0,crippleV:0,roots:0,rootsV:0}; }
+function freshSt(){ return {pest:0,pestD:0,burn:0,burnD:0,poison:0,poisonD:0,storm:0,stormD:0,frost:0,frostD:0,fwall:0,stun:0,bubble:0,bubbleHp:0,lsh:0,lshHp:0,fsh:0,fshHp:0,nsh:0,nshHp:0,mshield:0,mshieldV:0,pers:0,persV:0,focus:0,focusV:0,charge:0,chargeV:0,evade:0,evadeV:0,cripple:0,crippleV:0,roots:0,rootsV:0}; }
 function makeMon(spId, lvl, extra){
   lvl = Math.max(1, Math.min(MAXLVL, lvl|0));
   const sp = SPI[spId]; const s = statsOf(spId,lvl);
@@ -231,7 +231,7 @@ function beginTurn(b){
     const st=m.st;
     ['bubble','lsh','fsh','fwall','nsh','ash','mshield','absorb','crit','focus','evade','flret','cripple','blind','bers','pers','soak','scorch','eshift','crush','wcry','wdef'].forEach(k=>{ if(st[k]>0){ if(st[k+'F']){ st[k+'F']=0; return; } st[k]--; if(!st[k]&&st[k+'Hp']!=null) st[k+'Hp']=0; } }); tickStacks(st);
     const stunned=st.stun>0; if(stunned){ log(b,`${m.n} is stunned and can't move!`); b.ev.push({k:'stun',s:a.s,i:a.i,ph:1}); }
-    for(const [k,el,nm] of [['burn','fire','its burn'],['poison','nature','poison'],['fumes','nature','the toxic fumes'],['storm','bolt','the storm'],['frost','water','the blizzard'],['soul','nature','soul drain']]){
+    for(const [k,el,nm] of [['burn','fire','its burn'],['poison','nature','poison'],['fumes','nature','the toxic fumes'],['pest','nature','the plague'],['storm','bolt','the storm'],['frost','water','the blizzard'],['soul','nature','soul drain']]){
       if(st[k]>0 && m.hp>0 && !koIn){ const d=Math.min(m.hp,Math.max(1,Math.round(st[k+'D']*(b.sdMul||1)))); m.hp=Math.max(0,m.hp-d); st[k]--; b.ev.push({k:'dot',s:a.s,i:a.i,v:d,el,dk:k,ph:1}); log(b,`${m.n} is hurt by ${nm}.`);
         if(st[k+'H']&&st[k+'By']){ const c=b.sides[st[k+'By'][0]]&&b.sides[st[k+'By'][0]].mons[st[k+'By'][1]]; if(c&&c.hp>0){ const h=Math.min(c.maxhp-c.hp,st[k+'H']); c.hp+=h; b.ev.push({k:'heal',s:st[k+'By'][0],i:st[k+'By'][1],v:st[k+'H'],rv:h,ph:1}); } } }
     }
@@ -437,7 +437,7 @@ function act(b, action){
     if(sk.heal){ const hv=Math.min(me.maxhp-me.hp,Math.round(me.maxhp*lv(sk.heal,L))); me.hp+=hv; b.ev.push({k:'heal',s:a.s,i:a.i,v:hv,ph:2,pre:500}); /* shows once the damage number fades */ }
     if(sk.mpHeal){ const v=Math.round(lv(sk.mpHeal,L)), g=Math.min(me.maxmp-me.mp,v); me.mp+=g; b.ev.push({k:'mana',s:a.s,i:a.i,v,rv:g}); }
     if(sk.healFlat){ const hv=Math.min(me.maxhp-me.hp,Math.round(lv(sk.healFlat,L))); me.hp+=hv; b.ev.push({k:'heal',s:a.s,i:a.i,v:hv,ph:2,pre:500}); /* shows once the damage number fades */ }
-    if(sk.cleanse){ ['burn','poison','fumes','storm','frost','cripple','blind','stun','soak','scorch','zap','acid','eshift','crush','taunt','soul','wcry'].forEach(k=>me.st[k]=0); me.st.soakS=[]; me.st.scorchS=[]; me.st.acidS=[]; me.st.tauntS=[]; me.st.zapS=[]; }
+    if(sk.cleanse){ ['burn','poison','fumes','pest','storm','frost','cripple','blind','stun','soak','scorch','zap','acid','eshift','crush','taunt','soul','wcry'].forEach(k=>me.st[k]=0); me.st.soakS=[]; me.st.scorchS=[]; me.st.acidS=[]; me.st.tauntS=[]; me.st.zapS=[]; }
   } else if(sk.k==='drain' && sk.stealHp){
     const d=b.sides[foe].mons[tgt];
     if((d.st.evade>0 && rnd(b)<d.st.evadeV)||((x=>(me.st.blind=0,x))(me.st.blind>0 && rnd(b)<me.st.blindV))){ b.ev.push({k:'miss',s:foe,i:tgt}); log(b,`${a.n} missed!`); }
@@ -491,7 +491,7 @@ function aiChoose(b){
         let mv=sk.mpHeal?Math.min(m.maxmp-m.mp,lv(sk.mpHeal,L))*0.5:0;
         let cv=0;
         if(sk.cleanse){ const d=foes.length?foes[0][0]:null, foeHit=d?d.atk*1.2:0;
-          ['burn','poison','fumes','storm','frost','soul'].forEach(k=>{ if(m.st[k]>0) cv+=(m.st[k+'D']||0)*m.st[k]; });
+          ['burn','poison','fumes','pest','storm','frost','soul'].forEach(k=>{ if(m.st[k]>0) cv+=(m.st[k+'D']||0)*m.st[k]; });
           ['cripple','eshift'].forEach(k=>{ if(m.st[k]>0) cv+=m.atk*(m.st[k+'V']||0)*Math.min(3,m.st[k]); });
           ['taunt','crush','soak','scorch','zap','acid'].forEach(k=>{ if(m.st[k]>0) cv+=foeHit*0.35*Math.min(3,m.st[k]); });
           if(m.st.stun>0) cv+=m.atk;

@@ -297,7 +297,7 @@ renderBattle=(function(prev){ return function(){ prev(); if(!B||!B.b) return; B.
 
 // ---------- Monster Kingdom style info bubble: description only, sits over the icon row with a tab down to the icon ----------
 function stDesc(m,k){ const s=m.st, P=v=>Math.round((v||0)*100)+'%';
-  const d={burn:`Takes ${s.burnD|0} damage each turn`, poison:`Takes ${s.poisonD|0} damage each turn`, storm:`Takes ${s.stormD|0} damage each turn`, fwall:`Burns attackers for ${s.fwallV|0}`, frost:`Takes ${s.frostD|0} damage each turn`, stun:`Can't act`,
+  const d={burn:`Takes ${Math.round(s.burnD||0)} damage each turn`, poison:`Takes ${Math.round(s.poisonD||0)} damage each turn`, storm:`Takes ${Math.round(s.stormD||0)} damage each turn`, fwall:`Burns attackers for ${s.fwallV|0}`, frost:`Takes ${Math.round(s.frostD||0)} damage each turn`, stun:`Can't act`,
     bubble:`Shield absorbs ${s.bubbleHp|0} damage`, lsh:`Shield absorbs ${s.lshHp|0} damage`, fsh:`Shield absorbs ${s.fshHp|0} damage`, nsh:`Shield absorbs ${s.nshHp|0} damage`,
     focus:`Deals ${P(s.focusV)} more damage`, charge:`Deals ${P(s.chargeV)} more damage`, cripple:`Deals ${P(s.crippleV)} less damage`, evade:`${P(s.evadeV)} chance to dodge attacks`, absorb:`Turns ${P(s.absorbV)} of damage taken into mana`, crit:`${P(s.critV)} chance to deal double damage`, mshield:`Mana blocks ${P(s.mshieldV)} of damage taken`, pers:`Takes ${P(s.persV)} less damage`, roots:`Recovers ${P(s.rootsV)} of max life each turn`}[k];
   return `${d||BUFF_N[k]||k} (${s[k]} turn${s[k]>1?'s':''})`; }
@@ -697,7 +697,7 @@ function evLand(b,e){ const m=b.sides[e.s]&&b.sides[e.s].mons[e.i]; if(!m||!B) r
   if(B.pend&&B.pend.get&&(e.k==='hit'||e.k==='dot'||e.k==='heal'||e.k==='mana')){ const p=B.pend.get(m); if(p){ const v=e.rv!=null?e.rv:(e.v|0);
     if(e.k==='hit'||e.k==='dot') p.hp+=v; else if(e.k==='heal') p.hp-=v; else p.mp-=v; } }
   if(B.hideSt&&B.hideSt.get&&e.k==='buff'){ const h=B.hideSt.get(m); if(h&&h[e.b]) h[e.b]--; } }
-function dotIntro(el,e,b){ const m=b.sides[e.s].mons[e.i]; const src=m.st[e.dk+'Src']||({burn:'burn',poison:'poison',fumes:'toxicfumes',storm:'stormcloud',frost:'blizzard'})[e.dk];
+function dotIntro(el,e,b){ const m=b.sides[e.s].mons[e.i]; const src=m.st[e.dk+'Src']||({burn:'burn',poison:'poison',fumes:'toxicfumes',pest:'pestilence',storm:'stormcloud',frost:'blizzard'})[e.dk];
   const ic=document.createElement('div'); ic.className='dotpop'; ic.innerHTML=stIconFor(e.dk,src)(46); el.appendChild(ic); setTimeout(()=>ic.remove(),900);
   const [x,y]=fCenter(el); const bu=document.createElement('div'); bu.className='burst'; bu.style.setProperty('--c',EL[e.el]?EL[e.el].c:'#fff'); bu.style.left=x+'px'; bu.style.top=y+'px'; document.body.appendChild(bu); setTimeout(()=>bu.remove(),460); }
 // order: the attack lands on everyone at once; then each damage-over-time plays (icon, then damage); then passive heals; bowls last
@@ -984,7 +984,7 @@ function openRestore(){
       if(!save||!save.name) return err('No game found for that code.');
       localStorage.setItem('mr-uid',code); if(ckey) localStorage.setItem('mr-key',ckey); localStorage.setItem(LS_KEY,JSON.stringify(save)); location.reload(); }catch(_){ err("Couldn't reach the server. Try again."); } }; }
 PANELS.menu=(function(prev){ return function(){ const c=myCode(); return prev()+`<div class="xfer"><b>Transfer code</b><span>Use it to move your game to another phone or to the home-screen app.</span><div class="xrow"><code id="xcode">${esc(c)}</code><button class="btn sm" id="xcopy">Copy</button></div><button class="btn ghost sm" id="xrest">Restore a game</button></div><div class="diag">${diagLine()}</div>`; }; })(PANELS.menu);
-function diagLine(){ const l=window.__lay||{}; return `v494 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
+function diagLine(){ const l=window.__lay||{}; return `v495 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
 bindView=(function(prev){ return function(v){ prev(v); v=v||document; const cp=v.querySelector('#xcopy'); if(cp) cp.onclick=()=>{ const c=myCode(); (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Copied'),()=>{ const r=document.createRange(); r.selectNodeContents(v.querySelector('#xcode')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Code selected'); }); };
   const rs=v.querySelector('#xrest'); if(rs) rs.onclick=openRestore; }; })(bindView);
 new MutationObserver(()=>{ const onb=[...document.querySelectorAll('.onb')].find(x=>!x.querySelector('#onbrst')); const go=onb&&onb.querySelector('#go'); if(!go) return; const b=document.createElement('button'); b.id='onbrst'; b.className='btn ghost sm'; b.textContent='Already playing? Restore your game'; b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); openRestore(); }; go.insertAdjacentElement('afterend',b); }).observe(document.documentElement,{childList:true,subtree:true});
@@ -1292,7 +1292,7 @@ function practiceTeam(){
   function settle(c){ let g=0; while(!c.over&&c.phase==='pick'&&g++<4){ const s=c.pickSide; const i=aiPick(c,s); if(i==null||!pick(c,s,i)) break; } }
   function evalFor(c,s){ if(c.over) return c.winner===s?1e5:-1e5; let v=0;
     c.sides.forEach((sd,k)=>{ const sign=k===s?1:-1; sd.mons.forEach(m=>{ if(m.hp<=0) return; let x=60+100*m.hp/m.maxhp+12*m.mp/Math.max(1,m.maxmp);
-      ['burn','poison','fumes','storm','frost'].forEach(d=>{ if(m.st[d]>0) x-=Math.min(60,(m.st[d+'D']||0)*m.st[d]/m.maxhp*100*0.7); });
+      ['burn','poison','fumes','pest','storm','frost'].forEach(d=>{ if(m.st[d]>0) x-=Math.min(60,(m.st[d+'D']||0)*m.st[d]/m.maxhp*100*0.7); });
       ['bubble','lsh','fsh','nsh','mshield','pers','fwall'].forEach(z=>{ if(m.st[z]>0) x+=4; }); if(m.st.stun>0) x-=15; v+=sign*x; }); }); return v; }
   function options(b){ const a=actor(b); const m=a.m; const opts=[];
     ['basic',...usable(m)].forEach(id=>{ let ts=[]; try{ ts=validTargets(b,a.s,id)||[]; }catch(_){ ts=[]; } if(!ts.length) ts=[null]; ts.forEach(t=>opts.push({skill:id,target:t})); });
@@ -2128,7 +2128,7 @@ openFriends=(function(prev){ return function(tab){ prev(tab); const sh=PANEL_LAS
 // ---------- Smarter AI v2: considers swaps, your best reply (not your average one), and reads buffs/debuffs/stacks ----------
 (function(){
   const base=window.__aiBase||aiChoose; const clone=b=>JSON.parse(JSON.stringify(b));
-  const DOTS=['burn','poison','fumes','storm','frost','soul'], MINE_GOOD=['bubble','lsh','fsh','nsh','mshield','pers','fwall','absorb','focus','charge','crit','evade','wcry','eshift','soulh','roots','zap'];
+  const DOTS=['burn','poison','fumes','pest','storm','frost','soul'], MINE_GOOD=['bubble','lsh','fsh','nsh','mshield','pers','fwall','absorb','focus','charge','crit','evade','wcry','eshift','soulh','roots','zap'];
   const FOE_BAD=['cripple','crush','taunt','acid','blind'];
   function settle(c){ let g=0; while(!c.over&&c.phase==='pick'&&g++<4){ const s=c.pickSide; const i=aiPick(c,s); if(i==null||!pick(c,s,i)) break; } }
   function monVal(c,m,sd,k,s){ if(m.hp<=0) return 0; const st=m.st||{}; let x=70+110*m.hp/m.maxhp+14*m.mp/Math.max(1,m.maxmp)+0.08*m.atk;
@@ -2396,7 +2396,7 @@ function bearNew(c1,c2,c3,st,id){ const G=id+'a', R=id+'r', F=id+'f'; const pand
 // ---------- remaining MK zones: placeholder versions of not-yet-seen abilities (fix numbers later from screenshots) ----------
 (function(){ const P=(a,t)=>[a,+((t-a)/9).toFixed(4)];
   const A={
-    pestilence:{n:'Pestilence',el:'nature',t:'enemy',k:'dot',mp:P(18,90),dot:'poison',tick:P(10,70),turns:4,desc:'Spreads a plague on the enemy, dealing {tick} nature damage each turn for {turns} turns.'},
+    pestilence:{n:'Pestilence',el:'nature',t:'enemy',k:'dot',mp:P(18,90),dot:'pest',tick:P(10,70),turns:4,desc:'Spreads a plague on the enemy, dealing {tick} nature damage each turn for {turns} turns.'},
     spiky:{n:'Spiky',el:'neutral',t:'passive',k:'passive',p:'hard',v:P(.08,.25),desc:'Spikes reduce physical damage taken by {v}.'},
     explosivefist:{n:'Explosive Fist',el:'fire',t:'enemy',k:'hit',mp:P(14,80),m:P(1.1,1.6),desc:'An explosive punch that deals your regular attack plus extra fire damage.'},
     shell:{n:'Shell',el:'water',t:'self',k:'shield',mp:P(16,96),sh:'bubble',amt:P(45,260),turns:3,desc:'Hides in a hard shell that absorbs {amt} damage for {turns} turns.'},
@@ -4061,3 +4061,8 @@ function sellPrice(m){ const L=Math.max(1,Math.min(30,m.lvl|0)); return Math.rou
         S.cash=(S.cash|0)+price; persist(); try{ MONSH&&MONSH.sh.close(); }catch(_){} renderHUD&&renderHUD(); render&&render(); toast(`Sold ${sp.n} for $${price.toLocaleString()}`); }); };
   }; })(drawMon);
 })();
+
+// ---------- Pestilence is its own damage over time: it stacks with Poison and has its own symbol ----------
+(function(){ ST_ICON.pest=['mkskull',EL.nature.c]; BUFF_N.pest='Pestilence';
+  if(SK.pestilence){ SK.pestilence.dot='pest'; if(typeof DEFAULT_SK!=='undefined'&&DEFAULT_SK.pestilence) DEFAULT_SK.pestilence.dot='pest'; }
+  stDesc=(function(prev){ return function(m,k){ if(k==='pest'){ const t=m.st.pest|0; return `Takes ${Math.round(m.st.pestD||0)} damage each turn (${t} turn${t>1?'s':''})`; } return prev(m,k); }; })(stDesc); })();
