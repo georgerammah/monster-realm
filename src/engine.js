@@ -310,7 +310,7 @@ function dealHit(b, as, ds, di, mult, el, dmgMods, pierce){
   if(d.st.bers>0) dmg*=1+(d.st.bersR||0);
   if(d.st.calmf>0){ if(el==='water'||el==='nature') dmg*=1-(d.st.calmfV||0); else if(el==='fire'||el==='bolt') dmg*=1+(d.st.calmfrV||0); }
   if(d.st.wrathf>0){ if(el==='fire'||el==='bolt') dmg*=1-(d.st.wrathfV||0); else if(el==='water'||el==='nature') dmg*=1+(d.st.wrathfrV||0); }
-  const crit = !b._noCrit && a.st.crit>0 && rnd(b)<a.st.critV; if(crit) dmg*=2;
+  const crit = !b._noCrit && ((a.st.crit>0 && rnd(b)<a.st.critV) || (a.pas.dbl>0 && rnd(b)<a.pas.dbl)); if(crit) dmg*=2;
   if(a.pas.pounce) dmg*=1+a.pas.pounce;
   if((el==='bolt'||el==='nature') && d.pas.grounded) dmg*=1-d.pas.grounded;
   if((el==='fire'||el==='water') && d.pas.sweaty) dmg*=1-d.pas.sweaty;
