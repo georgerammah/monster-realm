@@ -2199,7 +2199,7 @@ function act(b, action){
     const d=b.sides[foe].mons[tgt];
     // DoTs can't be dodged
     if(false){}
-    else { let mod=1; if(me.st.focus>0) mod*=1+me.st.focusV; d.st[sk.dot]=sk.turns; d.st[sk.dot+'D']=lv(sk.tick,L)*mod; if(sk.weaken){ d.st.cripple=sk.weakenTurns||sk.turns; d.st.crippleF=1; d.st.crippleV=lv(sk.weaken,L); b.ev.push({k:'buff',s:foe,i:tgt,b:'cripple'}); } if(sk.heal){ d.st[sk.dot+'H']=0; me.st.soulh=sk.turns; me.st.soulhV=Math.round(lv(sk.heal,L)); hot0.s=99; b.ev.push({k:'buff',s:a.s,i:a.i,b:'soulh'}); } b.ev.push({k:'buff',s:foe,i:tgt,b:sk.dot==='burn'?'burnt':sk.dot}); log(b,`${d.n} is ${sk.dot==='burn'?'burning':sk.dot==='poison'?'poisoned':'under a storm cloud'}!`); }
+    else { d.st[sk.dot]=sk.turns; d.st[sk.dot+'D']=lv(sk.tick,L); /* damage over time is never boosted or reduced */ if(sk.weaken){ d.st.cripple=sk.weakenTurns||sk.turns; d.st.crippleF=1; d.st.crippleV=lv(sk.weaken,L); b.ev.push({k:'buff',s:foe,i:tgt,b:'cripple'}); } if(sk.heal){ d.st[sk.dot+'H']=0; me.st.soulh=sk.turns; me.st.soulhV=Math.round(lv(sk.heal,L)); hot0.s=99; b.ev.push({k:'buff',s:a.s,i:a.i,b:'soulh'}); } b.ev.push({k:'buff',s:foe,i:tgt,b:sk.dot==='burn'?'burnt':sk.dot}); log(b,`${d.n} is ${sk.dot==='burn'?'burning':sk.dot==='poison'?'poisoned':'under a storm cloud'}!`); }
   } else if(sk.k==='shield'){
     me.st[sk.sh]=sk.turns; me.st[sk.sh+'Hp']=Math.round(lv(sk.amt,L)); b.ev.push({k:'buff',s:a.s,i:a.i,b:sk.sh});
     if(sk.healF){ const hv=Math.min(me.maxhp-me.hp,Math.round(lv(sk.healF,L))); if(hv>0){ me.hp+=hv; b.ev.push({k:'heal',s:a.s,i:a.i,v:hv,ph:2,pre:500}); } } // shields that also heal (Invulnerability)
@@ -6809,7 +6809,7 @@ function openRestore(){
       if(!save||!save.name) return err('No game found for that code.');
       localStorage.setItem('mr-uid',code); if(ckey) localStorage.setItem('mr-key',ckey); localStorage.setItem(LS_KEY,JSON.stringify(save)); location.reload(); }catch(_){ err("Couldn't reach the server. Try again."); } }; }
 PANELS.menu=(function(prev){ return function(){ const c=myCode(); return prev()+`<div class="xfer"><b>Transfer code</b><span>Use it to move your game to another phone or to the home-screen app.</span><div class="xrow"><code id="xcode">${esc(c)}</code><button class="btn sm" id="xcopy">Copy</button></div><button class="btn ghost sm" id="xrest">Restore a game</button></div><div class="diag">${diagLine()}</div>`; }; })(PANELS.menu);
-function diagLine(){ const l=window.__lay||{}; return `v493 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
+function diagLine(){ const l=window.__lay||{}; return `v494 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
 bindView=(function(prev){ return function(v){ prev(v); v=v||document; const cp=v.querySelector('#xcopy'); if(cp) cp.onclick=()=>{ const c=myCode(); (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Copied'),()=>{ const r=document.createRange(); r.selectNodeContents(v.querySelector('#xcode')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Code selected'); }); };
   const rs=v.querySelector('#xrest'); if(rs) rs.onclick=openRestore; }; })(bindView);
 new MutationObserver(()=>{ const onb=[...document.querySelectorAll('.onb')].find(x=>!x.querySelector('#onbrst')); const go=onb&&onb.querySelector('#go'); if(!go) return; const b=document.createElement('button'); b.id='onbrst'; b.className='btn ghost sm'; b.textContent='Already playing? Restore your game'; b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); openRestore(); }; go.insertAdjacentElement('afterend',b); }).observe(document.documentElement,{childList:true,subtree:true});
@@ -9835,11 +9835,11 @@ function lastAgo(t){ const s=Math.max(0,(Date.now()-t)/1000), m=Math.floor(s/60)
     if(k==='lsh') return `Reduces physical, fire, water attack damage by ${s.lshHp|0}${T(s.lsh)}`;
     if(k==='bubble') return `Reduces physical, fire, lightning attack damage by ${s.bubbleHp|0}${T(s.bubble)}`;
     return prev.apply(this,arguments); }; })(stDesc); })();
-// Krill's Sword in battle: two symbols per sword, in Monster Kingdom's words
+// Krill's Sword in battle: one pair of symbols however many swords, totals added up, in Monster Kingdom's words
 hudIcons=(function(prev){ return function(m){ let h=prev(m); if(!m||!m.fx||!m.fx.dflat) return h; const it=ITEMS.blade.fx, n=Math.max(1,Math.round(m.fx.dflat/it.dflat));
   const one=(t)=>`<span class="hi ifx" data-tip="|${t}">${ITEM_FX_IC}</span>`;
-  h=h.replace(/<span class="hi ifx" data-tip="Damage Dealt\|[^"]*">[\s\S]*?<\/span>(?=<span|<\/div>|$)/,()=>Array.from({length:n},()=>one(`Adds ${it.dflat} damage to all attacks`)).join(''));
-  h=h.replace(/<span class="hi ifx" data-tip="Damage Taken\|[^"]*">[\s\S]*?<\/span>(?=<span|<\/div>|$)/,()=>Array.from({length:n},()=>one(`Reduces all attack damage by -${it.tflat}`)).join(''));
+  h=h.replace(/<span class="hi ifx" data-tip="Damage Dealt\|[^"]*">[\s\S]*?<\/span>(?=<span|<\/div>|$)/,()=>one(`Adds ${m.fx.dflat} damage to all attacks`));
+  h=h.replace(/<span class="hi ifx" data-tip="Damage Taken\|[^"]*">[\s\S]*?<\/span>(?=<span|<\/div>|$)/,()=>one(`Reduces all attack damage by -${m.fx.tflat|0}`));
   return h; }; })(hudIcons);
 // Monster Kingdom's name and wording: the lightning item is the Electron Canon
 ITEMS.cannon.n='Electron Canon';
