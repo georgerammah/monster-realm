@@ -2006,7 +2006,7 @@ function beginTurn(b){
     b.turnSide=a.s; // whose turn this is; a KO never changes the alternation
     const koIn=!!(b._koIn&&b._koIn.includes(a.s+':'+a.i)); b._koIn=null; // a monster sent in after a KO doesn't take DoT damage on the turn it comes in
     const st=m.st;
-    ['bubble','lsh','fsh','fwall','nsh','ash','mshield','absorb','crit','focus','evade','cripple','blind','bers','pers','soak','scorch','eshift','crush','wcry','wdef'].forEach(k=>{ if(st[k]>0){ if(st[k+'F']){ st[k+'F']=0; return; } st[k]--; if(!st[k]&&st[k+'Hp']!=null) st[k+'Hp']=0; } }); tickStacks(st);
+    ['bubble','lsh','fsh','fwall','nsh','ash','mshield','absorb','crit','focus','evade','flret','cripple','blind','bers','pers','soak','scorch','eshift','crush','wcry','wdef'].forEach(k=>{ if(st[k]>0){ if(st[k+'F']){ st[k+'F']=0; return; } st[k]--; if(!st[k]&&st[k+'Hp']!=null) st[k+'Hp']=0; } }); tickStacks(st);
     const stunned=st.stun>0; if(stunned){ log(b,`${m.n} is stunned and can't move!`); b.ev.push({k:'stun',s:a.s,i:a.i,ph:1}); }
     for(const [k,el,nm] of [['burn','fire','its burn'],['poison','nature','poison'],['fumes','nature','the toxic fumes'],['storm','bolt','the storm'],['frost','water','the blizzard'],['soul','nature','soul drain']]){
       if(st[k]>0 && m.hp>0 && !koIn){ const d=Math.min(m.hp,Math.max(1,Math.round(st[k+'D']*(b.sdMul||1)))); m.hp=Math.max(0,m.hp-d); st[k]--; b.ev.push({k:'dot',s:a.s,i:a.i,v:d,el,dk:k,ph:1}); log(b,`${m.n} is hurt by ${nm}.`);
@@ -2055,7 +2055,7 @@ function validTargets(b, s, skId){
   if(t==='ally') return b.sides[s].mons.map((m,i)=>m.hp>0?i:-1).filter(i=>i>=0);
   return [];
 }
-const SHIELD_VS = {bubble:['neutral','fire','bolt'], lsh:null, fsh:['fire','neutral'], nsh:null, ash:null};
+const SHIELD_VS = {bubble:['neutral','fire','bolt'], lsh:['neutral','water','fire'], fsh:['fire','neutral'], nsh:null, ash:null};
 // Krill's Sword: the extra damage its wearer takes still lands when an attack misses them (Hardened still cuts it)
 function missTake(b,ds,di){ const d=b.sides[ds].mons[di]; let t=(d.fx&&d.fx.tflat)|0; if(t<=0||d.hp<=0) return 0; if(d.pas.hardF>0) t-=Math.min(t,Math.round(d.pas.hardF)); if(t<=0) return 0;
   const v=Math.min(d.hp,t); d.hp-=v; b.ev.push({k:'hit',s:ds,i:di,v,el:'neutral',crit:false,eff:'',blocked:0,missed:1}); return v; }
@@ -2113,7 +2113,8 @@ function dealHit(b, as, ds, di, mult, el, dmgMods, pierce){
   d.hp = Math.max(0, d.hp-dmg);
   b.ev.push({k:'hit',s:ds,i:di,v:dmg,crit,eff:elemMult(el,d.el)>1?'up':elemMult(el,d.el)<1?'down':'',el,blocked});
   if(absLater&&d.hp>0){ const left=dmg; if(absOn && left>0){ const g=Math.min(d.maxmp-d.mp, Math.round(left*d.st.absorbV)); if(g>0){ d.mp+=g; b.ev.push({k:'mana',s:ds,i:di,v:g,absorb:1,after:1}); } } }
-  if(d.st.lsh>0 && a.hp>0 && (dmg+blocked)>0){ const r=Math.min(a.hp,Math.max(1,Math.round((dmg+blocked)*0.25))); a.hp=Math.max(0,a.hp-r); b.ev.push({k:'hit',s:as.s,i:as.i,v:r,el:'bolt'}); }
+  // Flash: zaps the attacker for a fixed amount whenever a hit lands
+  if(d.st.flret>0 && a.hp>0 && a!==d && (dmg+blocked)>0){ const r=Math.min(a.hp,Math.round(d.st.flretV||0)); if(r>0){ a.hp=Math.max(0,a.hp-r); b.ev.push({k:'hit',s:as.s,i:as.i,v:r,el:'bolt'}); } }
   // Fire Wall: every direct hit on you burns the attacker for a fixed amount (blocks nothing)
   if(d.st.fwall>0 && a.hp>0 && a!==d){ const r=Math.min(a.hp,Math.round(d.st.fwallV||0)); if(r>0){ a.hp=Math.max(0,a.hp-r); b.ev.push({k:'hit',s:as.s,i:as.i,v:r,el:'fire'}); log(b,`The fire wall burns ${a.n}!`); } }
   if(d.st.fsh>0 && a.hp>0 && rnd(b)<0.3 && !a.st.burn){ a.st.burn=2; a.st.burnD=6+d.lvl; log(b,`${a.n} got singed!`); }
@@ -2158,7 +2159,8 @@ function act(b, action){
       if(sk.trueDmg){ // fixed damage: ignores shields, resistances, buffs, items and crits (a dodge still dodges)
         if((d0.st.evade>0 && rnd(b)<d0.st.evadeV)||b._blindMiss){ b.ev.push({k:'miss',s:foe,i:ti}); tot+=missTake(b,foe,ti); }
         else { const v=Math.min(d0.hp,Math.round(skDmg(skId,L,me)*(b.sdMul||1))); d0.hp-=v; tot+=v; b.ev.push({k:'hit',s:foe,i:ti,v,el:sk.el,crit:false,eff:'',blocked:0}); }
-      } else
+      } else if(sk.miss && rnd(b)<sk.miss){ b.ev.push({k:'miss',s:foe,i:ti}); log(b,`${a.n} missed!`); tot+=missTake(b,foe,ti); } // abilities with their own chance to miss (Zap)
+      else
       for(let h=0;h<(sk.hits||1);h++) tot+=dealHit(b,a,foe,ti,sk.pctCur?Math.max(1,Math.round(d0.hp*lv(sk.pctCur,L))):skDmg(skId,L,me),sk.dmgEl||sk.el,tm,sk.pierce);
       b._noCrit=false;
       if(sk.stormTick && d0.hp>0){ d0.st.storm=sk.stormTurns; d0.st.stormD=lv(sk.stormTick,L); b.ev.push({k:'buff',s:foe,i:ti,b:'storm'}); }
@@ -2202,6 +2204,7 @@ function act(b, action){
     if(sk.healF){ const hv=Math.min(me.maxhp-me.hp,Math.round(lv(sk.healF,L))); if(hv>0){ me.hp+=hv; b.ev.push({k:'heal',s:a.s,i:a.i,v:hv,ph:2,pre:500}); } } // shields that also heal (Invulnerability)
   } else if(sk.k==='buff'){
     me.st[sk.buff]=sk.turns; me.st[sk.buff+'V']=lv(sk.v,L); if(sk.v2) me.st[sk.buff+'R']=lv(sk.v2,L); b.ev.push({k:'buff',s:a.s,i:a.i,b:sk.buff});
+    if(sk.ret){ me.st.flret=sk.turns; me.st.flretV=Math.round(lv(sk.ret,L)); b.ev.push({k:'buff',s:a.s,i:a.i,b:'flret'}); }
     if(sk.wcry){ const d=b.sides[foe].mons[tgt!=null&&b.sides[foe].mons[tgt]&&b.sides[foe].mons[tgt].hp>0?tgt:(b.sides[foe].active!=null?b.sides[foe].active:b.sides[foe].mons.findIndex(x=>x.hp>0))]; if(d&&d.hp>0){ d.st.wcry=sk.turns; d.st.wcryF=1; d.st.wcryV=lv(sk.wcry,L); b.ev.push({k:'buff',s:foe,i:tgt,b:'wcry'}); } }
   } else if(sk.k==='debuff'){
     const d=b.sides[foe].mons[tgt]; d.st[sk.buff]=sk.turns; d.st[sk.buff+'F']=1; d.st[sk.buff+'V']=Math.min(.75,lv(sk.v,L)); if(sk.v2) d.st[sk.buff+'R']=lv(sk.v2,L); b.ev.push({k:'buff',s:foe,i:tgt,b:sk.buff}); log(b,sk.buff==='cripple'?`${d.n} is crippled!`:`${d.n} is weakened!`);
@@ -6804,7 +6807,7 @@ function openRestore(){
       if(!save||!save.name) return err('No game found for that code.');
       localStorage.setItem('mr-uid',code); if(ckey) localStorage.setItem('mr-key',ckey); localStorage.setItem(LS_KEY,JSON.stringify(save)); location.reload(); }catch(_){ err("Couldn't reach the server. Try again."); } }; }
 PANELS.menu=(function(prev){ return function(){ const c=myCode(); return prev()+`<div class="xfer"><b>Transfer code</b><span>Use it to move your game to another phone or to the home-screen app.</span><div class="xrow"><code id="xcode">${esc(c)}</code><button class="btn sm" id="xcopy">Copy</button></div><button class="btn ghost sm" id="xrest">Restore a game</button></div><div class="diag">${diagLine()}</div>`; }; })(PANELS.menu);
-function diagLine(){ const l=window.__lay||{}; return `v487 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
+function diagLine(){ const l=window.__lay||{}; return `v488 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
 bindView=(function(prev){ return function(v){ prev(v); v=v||document; const cp=v.querySelector('#xcopy'); if(cp) cp.onclick=()=>{ const c=myCode(); (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Copied'),()=>{ const r=document.createRange(); r.selectNodeContents(v.querySelector('#xcode')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Code selected'); }); };
   const rs=v.querySelector('#xrest'); if(rs) rs.onclick=openRestore; }; })(bindView);
 new MutationObserver(()=>{ const onb=[...document.querySelectorAll('.onb')].find(x=>!x.querySelector('#onbrst')); const go=onb&&onb.querySelector('#go'); if(!go) return; const b=document.createElement('button'); b.id='onbrst'; b.className='btn ghost sm'; b.textContent='Already playing? Restore your game'; b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); openRestore(); }; go.insertAdjacentElement('afterend',b); }).observe(document.documentElement,{childList:true,subtree:true});
@@ -9812,6 +9815,30 @@ function lastAgo(t){ const s=Math.max(0,(Date.now()-t)/1000), m=Math.floor(s/60)
 // Invulnerability, Monster Kingdom level 10: 87 mana, heals 43 life, then blocks damage for a turn
 (function(){ if(!SK.invuln) return; SK.invuln.mp=[30,+((87-30)/9).toFixed(4)]; SK.invuln.healF=[5,+((43-5)/9).toFixed(4)]; DEFAULT_SK.invuln=JSON.parse(JSON.stringify(SK.invuln));
   skillDesc=(function(prev){ return function(id,L){ if(id==='invuln'){ const s=SK.invuln, t=s.turns||1; return `Heals ${Math.round(lv(s.healF,L||1))} life and blocks all damage for ${t} turn${t>1?'s':''}.`; } return prev.apply(this,arguments); }; })(skillDesc); })();
+// ---------- Monster Kingdom level-10 numbers from screenshots: Lightning Shield, Berserk, Flash, Zap; Wrathful Focus (seen at level 7) ----------
+(function(){ const P=(a,t)=>[a,+((t-a)/9).toFixed(4)];
+  Object.assign(SK.lshield,{mp:P(12,91),amt:P(22,227),turns:4,desc:'Reduces incoming physical, water, and fire damage by {amt}.'});
+  Object.assign(SK.berserk,{v:P(.7,1.34),v2:P(.04,.28)});
+  SK.bubble.turns=4; BUFF_N.bubble='Bubble Shield'; BUFF_N.lsh='Lightning Shield'; // Bubble Shield lasts 4 turns (192 at level 8 matches its scaling)
+  SK.flash={n:'Flash',el:'bolt',t:'self',k:'buff',buff:'evade',mp:P(12,69),v:P(.09,.18),ret:P(20,119),turns:4};
+  Object.assign(SK.zap,{mp:P(8,119),dmg:P(14,303),miss:.33,desc:'Powerful attack that deals {dmg} damage but has a 33% chance of missing.'});
+  if(SK.wrathfocus) SK.wrathfocus.v=[.13,.01]; // 19% at level 7, alongside its 11%
+  ['lshield','berserk','flash','zap','wrathfocus','bubble'].forEach(k=>{ if(SK[k]) DEFAULT_SK[k]=JSON.parse(JSON.stringify(SK[k])); });
+  ST_ICON.flret=[skIconKey('flash'),EL.bolt.c]; BUFF_N.flret='Flash';
+  skillDesc=(function(prev){ return function(id,L){ if(id==='flash'){ const s=SK.flash; L=L||1; return `Imbue yourself with lightning, getting a ${Math.round(lv(s.v,L)*100)}% chance to dodge attacks, and zapping the enemy for ${Math.round(lv(s.ret,L))} damage if they hit. Lasts ${s.turns} turns.`; } return prev.apply(this,arguments); }; })(skillDesc);
+  const T=t=>` (${t} turn${t>1?'s':''})`;
+  stDesc=(function(prev){ return function(m,k){ const s=m.st;
+    if(k==='evade') return `${Math.round((s.evadeV||0)*100)}% chance of dodging all attacks${T(s.evade)}`;
+    if(k==='flret') return `Returns ${s.flretV|0} lightning damage when attacked${T(s.flret)}`;
+    if(k==='lsh') return `Reduces physical, fire, water attack damage by ${s.lshHp|0}${T(s.lsh)}`;
+    if(k==='bubble') return `Reduces physical, fire, lightning attack damage by ${s.bubbleHp|0}${T(s.bubble)}`;
+    return prev.apply(this,arguments); }; })(stDesc); })();
+// Krill's Sword in battle: two symbols per sword, in Monster Kingdom's words
+hudIcons=(function(prev){ return function(m){ let h=prev(m); if(!m||!m.fx||!m.fx.dflat) return h; const it=ITEMS.blade.fx, n=Math.max(1,Math.round(m.fx.dflat/it.dflat));
+  const one=(t)=>`<span class="hi ifx" data-tip="|${t}">${ITEM_FX_IC}</span>`;
+  h=h.replace(/<span class="hi ifx" data-tip="Damage Dealt\|[^"]*">[\s\S]*?<\/span>(?=<span|<\/div>|$)/,()=>Array.from({length:n},()=>one(`Adds ${it.dflat} damage to all attacks`)).join(''));
+  h=h.replace(/<span class="hi ifx" data-tip="Damage Taken\|[^"]*">[\s\S]*?<\/span>(?=<span|<\/div>|$)/,()=>Array.from({length:n},()=>one(`Reduces all attack damage by -${it.tflat}`)).join(''));
+  return h; }; })(hudIcons);
 
 // ===== ART4: redraws modeled on the Monster Kingdom look (original drawings, same creatures/colors/features) =====
 const ART4={};
