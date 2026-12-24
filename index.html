@@ -6809,7 +6809,7 @@ function openRestore(){
       if(!save||!save.name) return err('No game found for that code.');
       localStorage.setItem('mr-uid',code); if(ckey) localStorage.setItem('mr-key',ckey); localStorage.setItem(LS_KEY,JSON.stringify(save)); location.reload(); }catch(_){ err("Couldn't reach the server. Try again."); } }; }
 PANELS.menu=(function(prev){ return function(){ const c=myCode(); return prev()+`<div class="xfer"><b>Transfer code</b><span>Use it to move your game to another phone or to the home-screen app.</span><div class="xrow"><code id="xcode">${esc(c)}</code><button class="btn sm" id="xcopy">Copy</button></div><button class="btn ghost sm" id="xrest">Restore a game</button></div><div class="diag">${diagLine()}</div>`; }; })(PANELS.menu);
-function diagLine(){ const l=window.__lay||{}; return `v495 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
+function diagLine(){ const l=window.__lay||{}; return `v496 · ${l.SA?'app':'web'} · ${l.iw}×${l.ih} · scr ${l.sw}×${l.sh} · in ${l.t}/${l.b} · pad ${l.pl||0}/${l.pr||0} · ${l.L}×${l.S} · ♪ ${(window.__musicLoop&&window.__musicLoop().playing)?'loop':'live'}`; }
 bindView=(function(prev){ return function(v){ prev(v); v=v||document; const cp=v.querySelector('#xcopy'); if(cp) cp.onclick=()=>{ const c=myCode(); (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Copied'),()=>{ const r=document.createRange(); r.selectNodeContents(v.querySelector('#xcode')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Code selected'); }); };
   const rs=v.querySelector('#xrest'); if(rs) rs.onclick=openRestore; }; })(bindView);
 new MutationObserver(()=>{ const onb=[...document.querySelectorAll('.onb')].find(x=>!x.querySelector('#onbrst')); const go=onb&&onb.querySelector('#go'); if(!go) return; const b=document.createElement('button'); b.id='onbrst'; b.className='btn ghost sm'; b.textContent='Already playing? Restore your game'; b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); openRestore(); }; go.insertAdjacentElement('afterend',b); }).observe(document.documentElement,{childList:true,subtree:true});
@@ -9891,6 +9891,21 @@ function sellPrice(m){ const L=Math.max(1,Math.min(30,m.lvl|0)); return Math.rou
 (function(){ ST_ICON.pest=['mkskull',EL.nature.c]; BUFF_N.pest='Pestilence';
   if(SK.pestilence){ SK.pestilence.dot='pest'; if(typeof DEFAULT_SK!=='undefined'&&DEFAULT_SK.pestilence) DEFAULT_SK.pestilence.dot='pest'; }
   stDesc=(function(prev){ return function(m,k){ if(k==='pest'){ const t=m.st.pest|0; return `Takes ${Math.round(m.st.pestD||0)} damage each turn (${t} turn${t>1?'s':''})`; } return prev(m,k); }; })(stDesc); })();
+
+/* one-time gift for George (12/24): two level-30 Coras, built and equipped exactly like his current Cora */
+(function(){ let tries=0; const t=setInterval(()=>{ if(++tries>120){ clearInterval(t); return; } try{
+    if(typeof S==='undefined'||!S||!S.name||document.querySelector('#splash')) return; clearInterval(t);
+    if(String(S.name).trim().toLowerCase()!=='george'||S.gift_cora2) return;
+    const mine=(S.mons||[]).filter(m=>m.sp==='cora').sort((a,b)=>(b.lvl|0)-(a.lvl|0)||((b.pts.atk+b.pts.hp+b.pts.mp)-(a.pts.atk+a.pts.hp+a.pts.mp)))[0];
+    const cp=o=>JSON.parse(JSON.stringify(o||null));
+    for(let i=0;i<2;i++){ const m=ensureMon({uid:uidGen(), sp:'cora', lvl:30, xp:0});
+      if(mine){ m.pts=cp(mine.pts)||{atk:0,hp:0,mp:0}; m.free=mine.free|0; if((mine.lvl|0)<30) m.free+=(30-(mine.lvl|0))*5; m.skl=cp(mine.skl)||{}; m.eq=cp(mine.eq)||[null,null,null,null,null]; m.slotU=mine.slotU!=null?mine.slotU:2; ['tact','nick'].forEach(k=>{ if(mine[k]!=null) m[k]=cp(mine[k]); }); }
+      else { m.pts={atk:0,hp:0,mp:0}; m.free=145; m.skl={}; m.slotU=2; m.eq=[null,null,null,null,null]; }
+      S.mons.push(m); }
+    S.stats=S.stats||{}; S.stats.hatches=(S.stats.hatches|0)+2;
+    S.gift_cora2=1; persist(); try{ renderHUD(); render(); }catch(_){}
+    toast(mine?'2 new mastered Coras, same build and items as yours':'2 new mastered Coras');
+  }catch(_){} },1000); })();
 
 // ===== ART4: redraws modeled on the Monster Kingdom look (original drawings, same creatures/colors/features) =====
 const ART4={};
